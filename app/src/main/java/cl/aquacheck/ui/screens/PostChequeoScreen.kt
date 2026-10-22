@@ -1,81 +1,110 @@
 package cl.aquacheck.ui.screens
 
+// ARCHIVO: Post-chequeo: cierre de la faena con condición final, saturación y observaciones.
+
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Air
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import cl.aquacheck.viewmodel.AquaCheckViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import cl.aquacheck.ui.components.AquaTopBar
+import cl.aquacheck.ui.components.CampoTexto
+import cl.aquacheck.ui.components.Selector
+import cl.aquacheck.util.Reglas
+import cl.aquacheck.viewmodel.PreChequeoViewModel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
-@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+private val ORDEN = listOf("condicion", "saturacion", "observacion")
+
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun PostChequeoScreen(
-    vm: AquaCheckViewModel,
-    onGuardar: () -> Unit,
-    onVolver: () -> Unit
-) {
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Post-chequeo") },
-                navigationIcon = { androidx.compose.material3.TextButton(onClick = onVolver) { Text("‹") } }
-            )
-        }
-    ) { padding ->
-        Column(
-            modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text("Faena finalizada")
-                    Text(vm.preChequeo.centro.nombre)
-                    Text("${vm.preChequeo.fecha} · Inicio ${vm.preChequeo.hora}")
+fun PostChequeoScreen(id: Long, onVolver: () -> Unit, onGuardado: () -> Unit, vm: PreChequeoViewModel = viewModel()) {
+    LaunchedEffect(id) { vm.cargar(id) }
+    val state by vm.uiState.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    var condicion by rememberSaveable { mutableStateOf("") }
+    var saturacion by rememberSaveable { mutableStateOf("") }
+    var observacion by rememberSaveable { mutableStateOf("") }
+    var intento by rememberSaveable { mutableStateOf(false) }
+
+    val vistas = remember { ORDEN.associateWith { BringIntoViewRequester() } }
+    val focos = remember { ORDEN.associateWith { FocusRequester() } }
+
+    val errores = if (intento) Reglas.validarPost(condicion, saturacion, observacion) else emptyMap()
+
+    fun guardar() {
+        intento = true
+        val fallos = Reglas.validarPost(condicion, saturacion, observacion)
+        val primero = ORDEN.firstOrNull { it in fallos }
+        if (primero != null) {
+            scope.launch {
+                runCatching { vistas.getValue(primero).bringIntoView() }
+                if (primero != "condicion") {
+                    delay(120)
+                    runCatching { focos.getValue(primero).requestFocus() }
                 }
             }
+            return
+        }
+        vm.guardarPost(condicion, saturacion, observacion, onGuardado)
+    }
 
-            Text("Estado final del buzo")
-            Row {
-                RadioButton(vm.estadoFinalBuzo == "Normal", { vm.cambiarEstadoBuzo("Normal") })
-                Text("Normal", modifier = Modifier.padding(top = 12.dp))
-                RadioButton(vm.estadoFinalBuzo == "Observado", { vm.cambiarEstadoBuzo("Observado") })
-                Text("Observado", modifier = Modifier.padding(top = 12.dp))
+    Scaffold(topBar = { AquaTopBar("Cierre de la faena", onVolver) }) { padding ->
+        Column(
+            Modifier.padding(padding).imePadding().verticalScroll(rememberScrollState()).padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Text("Post-chequeo", style = MaterialTheme.typography.headlineSmall)
+            Text("Registra el cierre de la operación y cualquier condición relevante detectada al finalizar.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Faena: ${state.registro?.centro ?: "..."}", style = MaterialTheme.typography.titleMedium)
+                    Text("Buzo: ${state.registro?.buzo ?: "..."}")
+                    Column(Modifier.bringIntoViewRequester(vistas.getValue("condicion"))) {
+                        Selector("Condición final", Reglas.CONDICIONES_POST, condicion, { condicion = it }, errores["condicion"])
+                    }
+                    CampoTexto(
+                        saturacion, { saturacion = it.filter(Char::isDigit).take(3) }, "Saturación final (opcional)",
+                        Modifier.fillMaxWidth().bringIntoViewRequester(vistas.getValue("saturacion")).focusRequester(focos.getValue("saturacion")),
+                        errores["saturacion"], KeyboardType.Number, icono = Icons.Default.Air, sufijo = "%"
+                    )
+                    CampoTexto(
+                        observacion, { observacion = it.take(300) }, "Observaciones de cierre",
+                        Modifier.fillMaxWidth().bringIntoViewRequester(vistas.getValue("observacion")).focusRequester(focos.getValue("observacion")),
+                        errores["observacion"], lineas = 4
+                    )
+                }
             }
-
-            OutlinedTextField(
-                value = vm.horaSalida,
-                onValueChange = vm::cambiarHoraSalida,
-                label = { Text("Hora de salida") },
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            OutlinedTextField(
-                value = vm.profundidadMaxima,
-                onValueChange = vm::cambiarProfundidad,
-                label = { Text("Profundidad máxima") },
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            OutlinedTextField(
-                value = "",
-                onValueChange = {},
-                label = { Text("Observaciones") },
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Button(onClick = onGuardar, modifier = Modifier.fillMaxWidth()) {
-                Text("Guardar cierre ✓")
+            Button(onClick = { guardar() }, modifier = Modifier.fillMaxWidth()) {
+                Text("Guardar cierre de la faena")
             }
         }
     }

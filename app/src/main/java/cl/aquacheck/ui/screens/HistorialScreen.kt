@@ -1,97 +1,51 @@
 package cl.aquacheck.ui.screens
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Card
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import cl.aquacheck.model.EstadoResultado
-import cl.aquacheck.model.Registro
-import cl.aquacheck.ui.theme.AquaAmber
-import cl.aquacheck.ui.theme.AquaGreen
-import cl.aquacheck.ui.theme.AquaRed
-import cl.aquacheck.viewmodel.AquaCheckViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import cl.aquacheck.model.Resultado
+import cl.aquacheck.ui.components.AquaTopBar
+import cl.aquacheck.ui.components.BarraInferior
+import cl.aquacheck.ui.components.RegistroCard
+import cl.aquacheck.ui.components.Seccion
+import cl.aquacheck.viewmodel.HistorialViewModel
 
 @Composable
-fun HistorialScreen(
-    vm: AquaCheckViewModel,
-    onDetalle: (Registro) -> Unit,
-    onInicio: () -> Unit
-) {
-    Scaffold(
-        bottomBar = {
-            NavigationBar {
-                NavigationBarItem(false, onInicio, icon = { Text("⌂") }, label = { Text("Inicio") })
-                NavigationBarItem(true, {}, icon = { Text("↺") }, label = { Text("Historial") })
-            }
-        }
-    ) { padding ->
-        Column(
-            modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Text("‹  Historial", style = androidx.compose.material3.MaterialTheme.typography.headlineSmall)
+fun HistorialScreen(onInicio: () -> Unit, onDetalle: (Long) -> Unit, vm: HistorialViewModel = viewModel()) {
+    val state by vm.uiState.collectAsStateWithLifecycle()
+    Scaffold(topBar = { AquaTopBar("Historial de faenas") }, bottomBar = { BarraInferior(1, onInicio, {}) }) { padding ->
+        Column(Modifier.padding(padding).padding(horizontal = 18.dp)) {
+            Seccion("Registros almacenados", "Consulta por centro, buzo o fecha")
             OutlinedTextField(
-                value = "",
-                onValueChange = {},
-                modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text("Buscar por centro o fecha...") },
-                singleLine = true
+                state.busqueda, vm::buscar, modifier = Modifier.fillMaxWidth().padding(top = 10.dp), singleLine = true,
+                label = { Text("Buscar") }, leadingIcon = { Icon(Icons.Default.Search, null) }
             )
-
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(vm.historial) { registro ->
-                    Card(modifier = Modifier.fillMaxWidth(), onClick = { onDetalle(registro) }) {
-                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            RowHeader(registro)
-                            Text("${registro.fecha} · ${registro.hora} · ${registro.buzo}")
-                        }
-                    }
-                }
+            Row(Modifier.padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(state.filtro == null, { vm.filtrar(null) }, label = { Text("Todos") })
+                Resultado.entries.forEach { r -> FilterChip(state.filtro == r, { vm.filtrar(r) }, label = { Text(r.etiqueta) }) }
+            }
+            LazyColumn(contentPadding = PaddingValues(bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (state.visibles.isEmpty()) item { Text("No hay registros que coincidan con la búsqueda.") }
+                items(state.visibles, key = { it.id }) { registro -> RegistroCard(registro) { onDetalle(registro.id) } }
             }
         }
     }
 }
-
-@Composable
-private fun RowHeader(registro: Registro) {
-    androidx.compose.foundation.layout.Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Text(registro.centro, style = androidx.compose.material3.MaterialTheme.typography.titleMedium)
-        ResultadoChip(registro.estado)
-    }
-}
-@Composable
-private fun ResultadoChip(estado: EstadoResultado) {
-    val (texto, color) = when (estado) {
-        EstadoResultado.AUTORIZADO -> "Autorizado" to AquaGreen
-        EstadoResultado.OBSERVADO -> "Observado" to AquaAmber
-        EstadoResultado.RECHAZADO -> "Rechazado" to AquaRed
-    }
-
-    Text(
-        text = texto,
-        color = color,
-        style = MaterialTheme.typography.labelLarge,
-        modifier = Modifier
-            .background(color.copy(alpha = 0.12f), RoundedCornerShape(12.dp))
-            .padding(horizontal = 10.dp, vertical = 5.dp)
-    )
-}
-

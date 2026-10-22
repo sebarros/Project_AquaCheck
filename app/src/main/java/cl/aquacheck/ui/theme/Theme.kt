@@ -1,44 +1,52 @@
 package cl.aquacheck.ui.theme
 
-import android.os.Build
-import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 
-private val DarkColorScheme = darkColorScheme(
-    primary = AquaTurquoise,
-    secondary = AquaBlue
+val AzulAqua = Color(0xFF006B8F)
+val Turquesa = Color(0xFF00A6A6)
+val FondoAqua = Color(0xFFF5F7F8)
+val TextoAqua = Color(0xFF1F2933)
+val Verde = Color(0xFF22C55E)
+val Rojo = Color(0xFFEF4444)
+val Ambar = Color(0xFFF59E0B)
+val Gris = Color(0xFF64748B)
+val AzulSuave = Color(0xFFE5F3F7)
+val TurquesaSuave = Color(0xFFE4F7F5)
+
+private val Colores = lightColorScheme(
+    primary = AzulAqua,
+    onPrimary = Color.White,
+    primaryContainer = AzulSuave,
+    onPrimaryContainer = AzulAqua,
+    secondary = Turquesa,
+    onSecondary = Color.White,
+    secondaryContainer = TurquesaSuave,
+    onSecondaryContainer = Color(0xFF005A5A),
+    background = FondoAqua,
+    onBackground = TextoAqua,
+    surface = Color.White,
+    onSurface = TextoAqua,
+    surfaceVariant = Color(0xFFE8EEF1),
+    onSurfaceVariant = Color(0xFF52616B),
+    outline = Color(0xFFB7C5CC),
+    outlineVariant = Color(0xFFD7E1E5),
+    error = Rojo,
+    onError = Color.White
 )
 
-private val LightColorScheme = lightColorScheme(
-    primary = AquaBlue,
-    secondary = AquaTurquoise,
-    background = AquaBackground
+private val Formas = Shapes(
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(18.dp),
+    large = RoundedCornerShape(26.dp)
 )
 
 @Composable
-fun AquaCheckTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    dynamicColor: Boolean = false,
-    content: @Composable () -> Unit
-) {
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
-    }
-
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = Typography,
-        content = content
-    )
+fun AquaCheckTheme(content: @Composable () -> Unit) {
+    MaterialTheme(colorScheme = Colores, shapes = Formas, content = content)
 }
