@@ -1,6 +1,18 @@
 [
     {
-        "merged": "cl.aquacheck.app-debug-52:/drawable-nodpi_logo_aquacheck.png.flat",
-        "source": "cl.aquacheck.app-main-54:/drawable-nodpi/logo_aquacheck.png"
+        "merged": "cl.aquacheck.app-debug-42:/mipmap-anydpi-v26_ic_launcher_round.xml.flat",
+        "source": "cl.aquacheck.app-main-44:/mipmap-anydpi-v26/ic_launcher_round.xml"
+    },
+    {
+        "merged": "cl.aquacheck.app-debug-42:/drawable_ic_launcher_foreground.xml.flat",
+        "source": "cl.aquacheck.app-main-44:/drawable/ic_launcher_foreground.xml"
+    },
+    {
+        "merged": "cl.aquacheck.app-debug-42:/xml_file_paths.xml.flat",
+        "source": "cl.aquacheck.app-main-44:/xml/file_paths.xml"
+    },
+    {
+        "merged": "cl.aquacheck.app-debug-42:/mipmap-anydpi-v26_ic_launcher.xml.flat",
+        "source": "cl.aquacheck.app-main-44:/mipmap-anydpi-v26/ic_launcher.xml"
     }
 ]
