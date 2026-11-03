@@ -4,7 +4,7 @@ package cl.aquacheck.viewmodel
 
 import androidx.lifecycle.ViewModel
 import cl.aquacheck.model.Usuario
-import cl.aquacheck.util.DatosDemo
+import cl.aquacheck.util.Catalogos
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -28,7 +28,7 @@ class SesionViewModel : ViewModel() {
             _uiState.update { it.copy(error = "Ingresa tu usuario y clave") }
             return
         }
-        val encontrado = DatosDemo.usuarios.firstOrNull {
+        val encontrado = Catalogos.usuarios.firstOrNull {
             it.usuario == usuario.trim().lowercase() && it.clave == clave
         }
         if (encontrado == null) {

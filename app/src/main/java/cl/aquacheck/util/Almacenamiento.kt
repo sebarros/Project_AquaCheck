@@ -5,6 +5,11 @@ package cl.aquacheck.util
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.RectF
+import android.graphics.Typeface
 import android.graphics.Matrix
 import android.media.ExifInterface
 import android.net.Uri
@@ -41,12 +46,34 @@ object Almacenamiento {
     /** Reduce y corrige la rotación de una foto recién tomada con la cámara (mismo archivo). */
     fun procesarArchivo(archivo: File): Boolean = procesar({ FileInputStream(archivo) }, archivo)
 
-    /** Copia (reducida) una imagen elegida de la galería a nuestro almacenamiento; el permiso de la galería es temporal. */
-    fun copiarDesdeGaleria(context: Context, origen: Uri): String? {
-        val destino = nuevoArchivo(context)
-        val ok = procesar({ context.contentResolver.openInputStream(origen) }, destino)
-        if (!ok) destino.delete()
-        return if (ok) comoTexto(destino) else null
+    /**
+     * Estampa la fecha y la hora en la esquina de la foto. Como solo se pueden adjuntar fotos tomadas en el
+     * momento con la cámara, el sello deja constancia de cuándo se tomó la evidencia.
+     */
+    private fun conSello(origen: Bitmap): Bitmap {
+        val (fecha, hora) = Reglas.marcaTiempo()
+        val texto = "$fecha  $hora"
+        val bitmap = origen.copy(Bitmap.Config.ARGB_8888, true) ?: return origen
+        val canvas = Canvas(bitmap)
+        val lado = max(bitmap.width, bitmap.height).toFloat()
+        val pincel = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE
+            textSize = lado * 0.028f
+            typeface = Typeface.DEFAULT_BOLD
+        }
+        val margen = lado * 0.015f
+        val ancho = pincel.measureText(texto)
+        val alto = pincel.textSize
+        val fondo = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(150, 0, 0, 0) }
+        val izq = margen
+        val abajo = bitmap.height - margen
+        canvas.drawRoundRect(
+            RectF(izq, abajo - alto - margen, izq + ancho + margen * 2, abajo),
+            margen, margen, fondo
+        )
+        canvas.drawText(texto, izq + margen, abajo - margen * 0.9f - alto * 0.12f, pincel)
+        if (bitmap !== origen) origen.recycle()
+        return bitmap
     }
 
     /** Carga una imagen ya reducida para dibujarla en el PDF. */
@@ -103,6 +130,7 @@ object Almacenamiento {
                     true
                 )
             }
+            bitmap = conSello(bitmap)
             // Se escribe al final: con la cámara, origen y destino son el mismo archivo.
             FileOutputStream(destino).use { bitmap.compress(Bitmap.CompressFormat.JPEG, 85, it) }
             return true

@@ -1,48 +1,74 @@
 package cl.aquacheck.ui.components
 
-import androidx.compose.foundation.clickable
+// ARCHIVO: Tarjeta de un registro de faena para listas (inicio e historial).
+
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material3.Card
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import cl.aquacheck.model.PreChequeo
-import cl.aquacheck.ui.theme.Gris
+import cl.aquacheck.ui.theme.Ambar
 
+/**
+ * @param aviso si se entrega, reemplaza al estado (por ejemplo "Post-chequeo pendiente").
+ */
 @Composable
-fun RegistroCard(registro: PreChequeo, onClick: () -> Unit) {
-    Card(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
-        Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(registro.centro, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                Text("Buzo: ${registro.buzo}", style = MaterialTheme.typography.bodyMedium)
-                Text("${registro.fecha} · ${registro.hora}", style = MaterialTheme.typography.bodySmall, color = Gris)
+fun RegistroCard(registro: PreChequeo, onClick: () -> Unit, modifier: Modifier = Modifier, aviso: String? = null) {
+    AquaCard(modifier = modifier, onClick = onClick, contentPadding = PaddingValues(0.dp), espacio = 0.dp) {
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+            // Franja lateral con el color del estado (semáforo)
+            Box(Modifier.width(5.dp).fillMaxHeight().background(if (aviso != null) Ambar else registro.colorEstado()))
+            Row(
+                Modifier.weight(1f).padding(start = 14.dp, end = 10.dp, top = 14.dp, bottom = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        registro.centro,
+                        style = MaterialTheme.typography.titleSmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Icon(Icons.Outlined.Person, null, Modifier.height(14.dp).width(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(registro.buzo, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Icon(Icons.Outlined.Schedule, null, Modifier.height(14.dp).width(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("${registro.fecha} · ${registro.hora}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                Column(horizontalAlignment = Alignment.End) {
+                    when {
+                        aviso != null -> Insignia(aviso, Ambar)
+                        registro.resultado != null -> Insignia(registro.resultado.etiqueta, registro.resultado.color())
+                        else -> Insignia("En proceso", Color(0xFF5B6B7F))
+                    }
+                }
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.outline)
             }
-            if (registro.resultado != null) Insignia(registro.resultado.etiqueta, registro.resultado.color()) else Insignia("En proceso", Gris)
-            Icon(Icons.Default.ChevronRight, contentDescription = null, tint = Gris)
         }
-    }
-}
-
-@Composable
-fun BarraInferior(seleccion: Int, onInicio: () -> Unit, onHistorial: () -> Unit) {
-    NavigationBar {
-        NavigationBarItem(seleccion == 0, onInicio, icon = { Icon(Icons.Default.Home, null) }, label = { Text("Inicio") })
-        NavigationBarItem(seleccion == 1, onHistorial, icon = { Icon(Icons.Default.History, null) }, label = { Text("Historial") })
     }
 }

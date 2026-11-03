@@ -1,5 +1,7 @@
 package cl.aquacheck.ui.theme
 
+// ARCHIVO: Tema Material 3 de AquaCheck: fondo blanco y colores de la marca.
+
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
@@ -8,45 +10,56 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
-val AzulAqua = Color(0xFF006B8F)
-val Turquesa = Color(0xFF00A6A6)
-val FondoAqua = Color(0xFFF5F7F8)
-val TextoAqua = Color(0xFF1F2933)
-val Verde = Color(0xFF22C55E)
-val Rojo = Color(0xFFEF4444)
-val Ambar = Color(0xFFF59E0B)
-val Gris = Color(0xFF64748B)
-val AzulSuave = Color(0xFFE5F3F7)
-val TurquesaSuave = Color(0xFFE4F7F5)
-
+/**
+ * Todos los "surfaceContainer" se fijan en blanco: Material 3 los usa para tarjetas, barra de navegación,
+ * diálogos y menús, y sin esto tomarían tonos grisáceos del esquema base y romperían el fondo blanco.
+ */
 private val Colores = lightColorScheme(
-    primary = AzulAqua,
+    primary = AzulMarino,
     onPrimary = Color.White,
     primaryContainer = AzulSuave,
-    onPrimaryContainer = AzulAqua,
-    secondary = Turquesa,
+    onPrimaryContainer = AzulMarino,
+    secondary = AzulOceano,
     onSecondary = Color.White,
     secondaryContainer = TurquesaSuave,
-    onSecondaryContainer = Color(0xFF005A5A),
-    background = FondoAqua,
-    onBackground = TextoAqua,
+    onSecondaryContainer = Color(0xFF075D68),
+    tertiary = Turquesa,
+    onTertiary = Color.White,
+    background = Color.White,
+    onBackground = Tinta,
     surface = Color.White,
-    onSurface = TextoAqua,
-    surfaceVariant = Color(0xFFE8EEF1),
-    onSurfaceVariant = Color(0xFF52616B),
-    outline = Color(0xFFB7C5CC),
-    outlineVariant = Color(0xFFD7E1E5),
+    onSurface = Tinta,
+    surfaceVariant = Niebla,
+    onSurfaceVariant = TintaSuave,
+    surfaceTint = Color.Transparent,
+    surfaceBright = Color.White,
+    surfaceDim = Niebla,
+    surfaceContainerLowest = Color.White,
+    surfaceContainerLow = Color.White,
+    surfaceContainer = Color.White,
+    surfaceContainerHigh = Color.White,
+    surfaceContainerHighest = Niebla,
+    outline = LineaFuerte,
+    outlineVariant = Linea,
     error = Rojo,
-    onError = Color.White
+    onError = Color.White,
+    errorContainer = Color(0xFFFDECEC),
+    onErrorContainer = Rojo,
+    inverseSurface = Tinta,
+    inverseOnSurface = Color.White,
+    inversePrimary = Color(0xFF9CC7F5),
+    scrim = Color(0xFF000000)
 )
 
 private val Formas = Shapes(
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(18.dp),
-    large = RoundedCornerShape(26.dp)
+    extraSmall = RoundedCornerShape(6.dp),
+    small = RoundedCornerShape(10.dp),
+    medium = RoundedCornerShape(14.dp),
+    large = RoundedCornerShape(20.dp),
+    extraLarge = RoundedCornerShape(28.dp)
 )
 
 @Composable
 fun AquaCheckTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = Colores, shapes = Formas, content = content)
+    MaterialTheme(colorScheme = Colores, typography = Typography, shapes = Formas, content = content)
 }

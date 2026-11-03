@@ -1,6 +1,6 @@
 package cl.aquacheck.viewmodel
 
-// ARCHIVO: ViewModel del historial: lista de registros con búsqueda y filtro por resultado.
+// ARCHIVO: ViewModel del historial: lista de registros con búsqueda y filtro por estado o resultado.
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
@@ -14,20 +14,41 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+/** Filtros del historial: todos, los que aún están en proceso o uno de los tres resultados. */
+enum class FiltroHistorial(val etiqueta: String) {
+    TODOS("Todos"),
+    EN_PROCESO("En proceso"),
+    CUMPLE("Aptas"),
+    OBSERVADO("Con observaciones"),
+    REQUIERE_REVISION("No aptas");
+
+    fun acepta(r: PreChequeo): Boolean = when (this) {
+        TODOS -> true
+        EN_PROCESO -> r.resultado == null
+        CUMPLE -> r.resultado == Resultado.CUMPLE
+        OBSERVADO -> r.resultado == Resultado.OBSERVADO
+        REQUIERE_REVISION -> r.resultado == Resultado.REQUIERE_REVISION
+    }
+}
+
 data class HistorialUiState(
     val registros: List<PreChequeo> = emptyList(),
     val busqueda: String = "",
-    val filtro: Resultado? = null
+    val filtro: FiltroHistorial = FiltroHistorial.TODOS
 ) {
-    /** Lista ya filtrada por texto (buzo, centro o fecha) y por resultado. */
+    /** Lista ya filtrada por texto (buzo, centro, fecha o supervisor) y por el filtro elegido. */
     val visibles: List<PreChequeo>
-        get() = registros.filter { r ->
-            val coincideResultado = filtro == null || r.resultado == filtro
+        get() {
             val texto = busqueda.trim()
-            val coincideTexto = texto.isEmpty() ||
-                listOf(r.buzo, r.centro, r.fecha).any { it.contains(texto, ignoreCase = true) }
-            coincideResultado && coincideTexto
+            return registros.filter { r ->
+                val coincideTexto = texto.isEmpty() ||
+                    listOf(r.buzo, r.centro, r.fecha, r.supervisor, r.empresaBuceo).any { it.contains(texto, ignoreCase = true) }
+                filtro.acepta(r) && coincideTexto
+            }
         }
+
+    /** Cuántos registros hay por filtro (se muestra en los chips). */
+    fun cantidad(f: FiltroHistorial): Int = registros.count { f.acepta(it) }
 }
 
 class HistorialViewModel(app: Application) : AndroidViewModel(app) {
@@ -45,5 +66,5 @@ class HistorialViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun buscar(texto: String) = _uiState.update { it.copy(busqueda = texto) }
-    fun filtrar(resultado: Resultado?) = _uiState.update { it.copy(filtro = resultado) }
+    fun filtrar(filtro: FiltroHistorial) = _uiState.update { it.copy(filtro = filtro) }
 }

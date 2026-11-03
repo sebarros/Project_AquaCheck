@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- La cámara es opcional: la app también permite elegir fotos de la galería.
+    <!-- Las fotos de evidencia se toman solo con la cámara (no hay galería), por eso es requerida.
          No se declara el permiso CAMERA porque usamos la app de cámara del sistema. -->
     <uses-feature
         android:name="android.hardware.camera"
-        android:required="false" />
+        android:required="true" />
 
     <application
         android:name=".AquaCheckApp"

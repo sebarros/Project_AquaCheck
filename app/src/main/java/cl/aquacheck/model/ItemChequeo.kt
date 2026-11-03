@@ -21,6 +21,7 @@ import androidx.room.PrimaryKey
 data class ItemChequeo(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val preChequeoId: Long,
+    val participanteId: Long? = null,   // null = equipo o condición común de la faena; si no, ítem de un buzo
     val categoria: String,
     val nombre: String,
     val critico: Boolean,

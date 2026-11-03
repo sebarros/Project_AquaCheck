@@ -2,19 +2,16 @@ package cl.aquacheck.ui.components
 
 // ARCHIVO: Diálogo para elegir el formato de descarga y manejo de mensajes/archivos listos.
 
-import androidx.compose.foundation.clickable
+import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.TableChart
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
@@ -25,9 +22,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.unit.dp
+import cl.aquacheck.ui.theme.Rojo
 import cl.aquacheck.util.ArchivoExportado
 import cl.aquacheck.util.Exportador
 import cl.aquacheck.util.FormatoExport
@@ -36,26 +36,28 @@ import cl.aquacheck.util.FormatoExport
 fun DialogoDescarga(onElegir: (FormatoExport) -> Unit, onCancelar: () -> Unit) {
     AlertDialog(
         onDismissRequest = onCancelar,
-        title = { Text("Descargar chequeo") },
+        shape = RoundedCornerShape(24.dp),
+        containerColor = Color.White,
+        title = { Text("Descargar chequeo", style = MaterialTheme.typography.titleLarge) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Elige el formato del archivo:")
-                OpcionFormato(Icons.Default.PictureAsPdf, "PDF", "Informe completo con fotos") { onElegir(FormatoExport.PDF) }
-                OpcionFormato(Icons.Default.TableChart, "CSV (Excel)", "Tabla con el detalle del checklist") { onElegir(FormatoExport.CSV) }
+                Text("Elige el formato del archivo:", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                OpcionFormato(Icons.Default.PictureAsPdf, Rojo, "PDF", "Informe completo con fotos") { onElegir(FormatoExport.PDF) }
+                OpcionFormato(Icons.Default.TableChart, Color(0xFF15803D), "CSV (Excel)", "Tabla con el detalle del checklist") { onElegir(FormatoExport.CSV) }
             }
         },
         confirmButton = {},
-        dismissButton = { TextButton(onClick = onCancelar) { Text("Cancelar") } }
+        dismissButton = { TextButton(onClick = onCancelar) { Text("Cancelar", color = MaterialTheme.colorScheme.onSurfaceVariant) } }
     )
 }
 
 @Composable
-private fun OpcionFormato(icono: androidx.compose.ui.graphics.vector.ImageVector, titulo: String, detalle: String, onClick: () -> Unit) {
-    Card(Modifier.fillMaxWidth().clickable(onClick = onClick), shape = RoundedCornerShape(14.dp)) {
-        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Icon(icono, null, tint = MaterialTheme.colorScheme.primary)
+private fun OpcionFormato(icono: ImageVector, color: Color, titulo: String, detalle: String, onClick: () -> Unit) {
+    AquaCard(Modifier.fillMaxWidth(), onClick = onClick, contentPadding = PaddingValues(14.dp), espacio = 0.dp) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            IconoCirculo(icono, color)
             Column {
-                Text(titulo, fontWeight = FontWeight.SemiBold)
+                Text(titulo, style = MaterialTheme.typography.titleSmall)
                 Text(detalle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -72,17 +74,25 @@ fun EfectosMensajes(
     onArchivoConsumido: () -> Unit
 ) {
     val context = LocalContext.current
+    // Primero se muestra el aviso y recién al terminar se limpia el estado. Si se limpiara antes,
+    // el cambio de clave del LaunchedEffect cancelaría este bloque y el snackbar (con su acción
+    // "Abrir") desaparecería al instante, sin que el usuario llegara a verlo.
     LaunchedEffect(mensaje) {
         mensaje?.let {
-            onMensajeConsumido()
             snackbar.showSnackbar(it)
+            onMensajeConsumido()
         }
     }
     LaunchedEffect(archivo) {
         archivo?.let {
-            onArchivoConsumido()
-            val accion = snackbar.showSnackbar("Guardado en Descargas/AquaCheck", actionLabel = "Abrir", duration = SnackbarDuration.Long)
+            val destino = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                "Descargas/AquaCheck"
+            } else {
+                "Download/AquaCheck (carpeta de la app)"
+            }
+            val accion = snackbar.showSnackbar("Guardado en $destino", actionLabel = "Abrir", duration = SnackbarDuration.Long)
             if (accion == SnackbarResult.ActionPerformed) Exportador.abrir(context, it)
+            onArchivoConsumido()
         }
     }
 }
