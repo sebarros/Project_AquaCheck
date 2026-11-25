@@ -1,0 +1,84 @@
+services:
+  - type: web
+    name: aquacheck-catalogo
+    runtime: docker
+    plan: free
+    region: oregon
+    rootDir: AquaCheck-Backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /v3/api-docs
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: catalogo,render
+      - key: DB_SCHEMA
+        value: catalogo
+      - key: DB_HOST
+        fromDatabase:
+          name: aquacheck-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: aquacheck-db
+          property: port
+      - key: DB_NAME
+        fromDatabase:
+          name: aquacheck-db
+          property: database
+      - key: DB_USER
+        fromDatabase:
+          name: aquacheck-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: aquacheck-db
+          property: password
+      - key: SUPERVISOR_PASSWORD
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: OPERACIONES_URL
+        sync: false
+  - type: web
+    name: aquacheck-operaciones
+    runtime: docker
+    plan: free
+    region: oregon
+    rootDir: AquaCheck-Backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /v3/api-docs
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: operaciones,render
+      - key: DB_SCHEMA
+        value: operaciones
+      - key: DB_HOST
+        fromDatabase:
+          name: aquacheck-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: aquacheck-db
+          property: port
+      - key: DB_NAME
+        fromDatabase:
+          name: aquacheck-db
+          property: database
+      - key: DB_USER
+        fromDatabase:
+          name: aquacheck-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: aquacheck-db
+          property: password
+      - key: SUPERVISOR_PASSWORD
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: CATALOGO_URL
+        sync: false
+databases:
+  - name: aquacheck-db
+    plan: free
+    region: oregon
+    ipAllowList: []

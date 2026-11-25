@@ -94,3 +94,6 @@ Antes de publicar, revisa los documentos históricos para eliminar cualquier dat
 - Limitaciones funcionales pendientes de completar/verificar: historial local no descarga automáticamente todas las faenas de otros dispositivos; mapeo de buzos por nombre/empresa y centros por nombre (no una identidad remota persistida en el catálogo local); conflictos requieren revisión manual; primera autenticación requiere conexión; CRUD completo del catálogo de centros disponible por Swagger, no en una pantalla de administración Android; verificación de permisos y concurrencia entre servicios pendiente. Los borradores previos a la versión integrada se conservan, y cierres antiguos se marcan como LEGADO, no como validaciones de servidor.
 
 Por lo anterior, este ZIP es una integración de código avanzada y no una entrega EA4 certificada como 100% funcional. Ejecuta primero los servicios y los builds, corrige los errores que se detecten y reúne evidencia real.
+
+## Despliegue en Render
+Consulta [RENDER.md](RENDER.md).

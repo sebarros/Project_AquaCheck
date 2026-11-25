@@ -5,6 +5,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 @Service
+@org.springframework.transaction.annotation.Transactional
 public class DatosService {
     private final RegistroRepository repo; private final ObjectMapper mapper;
     DatosService(RegistroRepository repo,ObjectMapper mapper){this.repo=repo;this.mapper=mapper;}
