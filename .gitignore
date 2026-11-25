@@ -1,17 +1,18 @@
-*.iml
-.gradle/
-.kotlin/
-build/
-local.properties
+target/
+data/
+.env
 .idea/
-/contexto
-.DS_Store
-captures/
-.externalNativeBuild/
-.cxx/
-# Material del cliente (contiene datos personales y documentos internos de AquaChile): NO se publica
-contexto/
-# Firma: nunca subir claves reales
-keystore.properties
+*.iml
+*.jks
+.gradle/
+.idea/
+**/build/
+**/target/
+**/data/
+local.properties
 *.jks
 *.keystore
+keystore.properties
+.env
+.env.*
+*.apk

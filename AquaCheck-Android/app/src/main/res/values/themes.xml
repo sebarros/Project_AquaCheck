@@ -1,0 +1,8 @@
+<resources>
+    <!-- Tema XML mínimo: todo el diseño real vive en Compose (ui/theme). Fondo blanco desde el primer frame. -->
+    <style name="Theme.AquaCheck" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/fondo</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+</resources>

@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <color name="fondo">#F3F7F9</color>
-    <color name="ic_launcher_background">#0B3D62</color>
-    <string name="app_name">AquaCheck</string>
-    <style name="Theme.AquaCheck" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">@color/fondo</item>
-    </style>
-</resources>
