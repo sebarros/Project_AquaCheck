@@ -1,276 +1,99 @@
- <p align="center">
-  <img src="docs/diseno/encabezado-aquacheck.png" width="100%" alt="AquaCheck — Sistema de gestión de seguridad en operaciones de buceo" />
-</p>
+# AquaCheck · Android + Spring Boot
 
-<h1 align="center">AquaCheck</h1>
+MVP académico de seguridad en operaciones de buceo, basado en los proyectos originales del equipo. No es certificación médica, permiso de inmersión ni sistema para operar buceos reales. Utilizar exclusivamente datos ficticios.
 
-<p align="center">
-  Sistema móvil para la gestión de pre y post chequeos de seguridad en operaciones de buceo
-</p>
+## Estructura
 
-<p align="center">
-  <img src="https://img.shields.io/badge/Kotlin-7F52FF?logo=kotlin&logoColor=white" alt="Kotlin" />
-  <img src="https://img.shields.io/badge/Android-3DDC84?logo=android&logoColor=black" alt="Android" />
-  <img src="https://img.shields.io/badge/Jetpack_Compose-4285F4?logo=jetpackcompose&logoColor=white" alt="Jetpack Compose" />
-  <img src="https://img.shields.io/badge/Material_3-6750A4?logo=materialdesign&logoColor=white" alt="Material 3" />
-  <img src="https://img.shields.io/badge/Room-4479A1?logo=sqlite&logoColor=white" alt="Room SQLite" />
-  <img src="https://img.shields.io/badge/Architecture-MVVM-0D9488" alt="MVVM" />
-</p>
+- `AquaCheck-Android/`: Kotlin, Compose, MVVM, Room, DataStore, Retrofit, WorkManager, pruebas JUnit/MockK y Compose UI Test. Conserva las pantallas del proyecto rediseñado.
+- `AquaCheck-Backend/`: Java 21, Maven, Spring Boot, JPA, H2 (o PostgreSQL), Spring Security, Swagger. Un código base con dos perfiles desplegables independientemente: `catalogo` y `operaciones`. El servicio de operaciones consulta el catálogo vía REST y falla de forma segura si no está disponible. Cada instancia utiliza una BD diferente. El modo sin perfil permite desarrollo integrado en un solo proceso.
+- `verificacion/`: resultados reales de las comprobaciones de esta entrega. Los informes anteriores dentro de cada proyecto son históricos.
 
-<p align="center">
-  <img src="https://img.shields.io/badge/Status-Academic_MVP-0D9488" alt="Academic MVP" />
-  <img src="https://img.shields.io/badge/Minimum_SDK-26%2B-3DDC84" alt="Minimum SDK 26" />
-</p>
+## 1. Backend en Visual Studio Code (dos terminales PowerShell)
 
----
+Requisitos: JDK 21 y Maven 3.9+, red para descargar dependencias. Abre `AquaCheck-Backend` en VS Code. Usa contraseñas de desarrollo diferentes en ambos servicios, mínimo ocho caracteres. Los siguientes valores son ejemplos, no credenciales reales. No compartirlos ni utilizarlos fuera del entorno local.
 
-## Descripción general
+Terminal 1 (catálogo):
 
-**AquaCheck** es una aplicación móvil desarrollada para digitalizar y mejorar la gestión de los controles de seguridad realizados antes y después de las operaciones de buceo en AquaChile.
-
-La solución busca reemplazar los registros manuales en papel por un sistema digital que permita registrar faenas, verificar las condiciones de seguridad de los equipos, evaluar el estado de salud de los buzos y mantener un historial organizado de las operaciones realizadas.
-
-Mediante formularios estructurados, listas de verificación, evidencias fotográficas y reglas de validación, AquaCheck facilita el seguimiento de cada faena y contribuye a fortalecer la trazabilidad de los controles de seguridad.
-
-## Funcionalidades principales
-
-- **Gestión de faenas:** registro de nuevas operaciones de buceo, asignación de participantes y antecedentes de la actividad.
-- **Análisis Seguro del Trabajo (AST):** planificación de la actividad mediante pasos, medidas de control y confirmaciones de seguridad.
-- **Checklist TPR-24:** verificación de equipos, condiciones operativas, elementos de emergencia y entorno de trabajo.
-- **Evidencias fotográficas:** captura de fotografías mediante la cámara del dispositivo, con fecha y hora incorporadas.
-- **Evaluación de salud:** registro de signos vitales y condiciones previas de los participantes.
-- **Indicador de aptitud:** clasificación de la faena según los resultados de seguridad y salud: Apto, Apto con observaciones o No apto.
-- **Post-chequeo:** registro de las condiciones posteriores a la inmersión y control de parámetros de la operación.
-- **Registro de buzos:** administración de fichas, antecedentes, categorías, habilitaciones y restricciones.
-- **Historial de operaciones:** consulta de faenas registradas mediante búsqueda y filtros.
-- **Exportación de informes:** generación de documentos PDF y CSV para respaldar y consultar los registros.
-
-## Flujo de usuario
-
-El siguiente diagrama representa el recorrido principal del usuario dentro de AquaCheck, desde el acceso a la aplicación hasta la ejecución de los controles de seguridad, el registro de resultados y la consulta del historial de faenas.
-
-<p align="center">
-  <img src="docs/diseno/flujo-usuario-uml.png" width="100%" alt="Diagrama de flujo de usuario de AquaCheck" />
-</p>
-
-## Tecnologías utilizadas
-
-| Tecnología | Aplicación en el proyecto |
-|---|---|
-| [Kotlin](https://kotlinlang.org/) | Lenguaje principal de desarrollo. |
-| [Android Studio](https://developer.android.com/studio) | Entorno de desarrollo de la aplicación. |
-| [Jetpack Compose](https://developer.android.com/compose) | Construcción de interfaces mediante componentes declarativos. |
-| [Material 3](https://m3.material.io/) | Componentes visuales, estilos y diseño de la interfaz. |
-| [Room](https://developer.android.com/training/data-storage/room) | Persistencia local de información mediante SQLite. |
-| [ViewModel](https://developer.android.com/topic/libraries/architecture/viewmodel) | Administración del estado y lógica de presentación. |
-| [StateFlow](https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines.flow/-state-flow/) | Observación y actualización reactiva de información. |
-| [Navigation Compose](https://developer.android.com/develop/ui/compose/navigation) | Navegación entre pantallas y flujos de la aplicación. |
-| [KSP](https://kotlinlang.org/docs/ksp-overview.html) | Procesamiento de código utilizado por Room. |
-| [JUnit](https://junit.org/junit4/) | Ejecución de pruebas unitarias. |
-| [Kotlin Coroutines](https://kotlinlang.org/docs/coroutines-overview.html) | Ejecución de operaciones asíncronas. |
-
-## Arquitectura del proyecto
-
-AquaCheck utiliza el patrón arquitectónico **MVVM (Model - View - ViewModel)**, complementado con el patrón Repository para separar las responsabilidades y organizar el acceso a los datos.
-
-La aplicación se estructura de la siguiente manera:
-
-```text
-cl.aquacheck/
-│
-├── model/                 # Entidades y modelos de datos
-│
-├── data/
-│   ├── local/             # Base de datos Room, DAO y conversores
-│   └── repository/        # Acceso y administración de datos
-│
-├── viewmodel/             # Estado y lógica de presentación
-│
-├── navigation/            # Rutas y navegación de la aplicación
-│
-├── ui/
-│   ├── auth/              # Inicio de sesión
-│   ├── home/              # Pantalla principal
-│   ├── faena/             # Flujo de pre y post chequeo
-│   ├── historial/         # Historial y detalle de registros
-│   ├── buzos/             # Registro y gestión de buzos
-│   ├── cuenta/            # Información de la cuenta
-│   ├── components/        # Componentes reutilizables
-│   ├── theme/             # Tema, colores y tipografía
-│   └── splash/            # Pantalla de inicio
-│
-├── util/                  # Validaciones, reglas y exportaciones
-│
-└── MainActivity.kt        # Punto de entrada de la aplicación
+```powershell
+$env:SUPERVISOR_PASSWORD = 'SupervisorLocal123'
+$env:ADMIN_PASSWORD = 'AdminLocal123'
+$env:PORT = '8081'
+$env:DB_URL = 'jdbc:h2:file:./data/catalogo'
+$env:OPERACIONES_URL = 'http://localhost:8080'
+mvn spring-boot:run '-Dspring-boot.run.profiles=catalogo'
 ```
 
-### Responsabilidades de las capas
+Terminal 2 (operaciones):
 
-| Capa | Responsabilidad |
-|---|---|
-| Model | Define las entidades y estructuras de datos. |
-| View | Presenta las interfaces mediante Jetpack Compose. |
-| ViewModel | Administra el estado y la lógica de presentación. |
-| Repository | Centraliza el acceso y la gestión de los datos. |
-| Local Data Source | Gestiona la persistencia mediante Room y SQLite. |
-
-### Flujo de datos
-
-La comunicación entre las capas sigue el siguiente recorrido:
-
-```text
-       VIEW
-  Jetpack Compose
-        │
-        ▼
-    VIEWMODEL
-  StateFlow / State
-        │
-        ▼
-   REPOSITORY
-  Acceso a los datos
-        │
-        ▼
-      ROOM
-     SQLite
+```powershell
+$env:SUPERVISOR_PASSWORD = 'SupervisorLocal123'
+$env:ADMIN_PASSWORD = 'AdminLocal123'
+$env:PORT = '8080'
+$env:DB_URL = 'jdbc:h2:file:./data/operaciones'
+$env:CATALOGO_URL = 'http://localhost:8081'
+mvn spring-boot:run '-Dspring-boot.run.profiles=operaciones'
 ```
 
-Esta separación permite mantener la interfaz independiente del almacenamiento, centralizar las reglas de negocio y facilitar el mantenimiento y las pruebas del proyecto.
+Swagger operaciones: http://localhost:8080/swagger-ui/index.html
 
-## Persistencia de datos
+Swagger catálogo: http://localhost:8081/swagger-ui/index.html
 
-AquaCheck utiliza **Room**, una biblioteca de persistencia de Android que permite almacenar y recuperar información localmente mediante SQLite.
+En Swagger, Authorize con `supervisor` o `admin`. Probar GET `/api/v1/buzos` en catálogo, GET `/api/v1/faenas` en operaciones y GET `/api/v1/alertas` con admin. Los supervisores no editan fichas del catálogo ni revisan alertas; el jefe de centro sí. Los perfiles comparten credenciales académicas de configuración; no hay un servicio de identidad de producción.
 
-La base de datos permite conservar los registros de la aplicación incluso después de cerrarla, facilitando la consulta de información histórica.
+Modo alternativo de desarrollo: iniciar `mvn spring-boot:run` sin perfil ni DB_URL para utilizar un backend combinado en 8080. En ese caso, configurar ambos URL de Android con puerto 8080. No confundir este modo con la demostración de dos servicios.
 
-La implementación utiliza entidades y DAO (Data Access Objects) para organizar las operaciones de almacenamiento, actualización, eliminación y consulta de datos.
+## 2. Android Studio
 
-## Reglas de negocio y controles de seguridad
+Abre `AquaCheck-Android` como proyecto Android. Instala el SDK compatible con el `compileSdk` declarado por el proyecto, sincroniza Gradle y usa la variante debug. Agrega estas propiedades en `AquaCheck-Android/gradle.properties` (solo desarrollo; no contienen credenciales):
 
-La aplicación incorpora reglas de negocio destinadas a verificar las condiciones necesarias para el desarrollo de una faena.
-
-### Habilitación de buzos
-
-La participación de un buzo considera diferentes antecedentes:
-
-- Examen preocupacional vigente.
-- Test de esfuerzo actualizado para mayores de 45 años.
-- Evaluación de la escuela de buceo con un mínimo del 60 %.
-- Ausencia de restricciones vigentes.
-- Categoría compatible con la profundidad prevista.
-
-### Checklist de seguridad
-
-Los elementos críticos contemplan componentes relacionados con el suministro de aire respirable y la capacidad de rescate. Un incumplimiento en estos elementos afecta directamente el resultado de la evaluación.
-
-### Evaluación de salud
-
-Se consideran parámetros como temperatura, presión arterial, saturación de oxígeno, pulso y condiciones previas a la inmersión.
-
-### Post-chequeo
-
-Se verifican las condiciones posteriores de los buzos y parámetros de la inmersión, generando alertas cuando se superan los límites establecidos.
-
-Las principales reglas se centralizan en `util/Reglas.kt`, mientras que los elementos del checklist se definen en `util/Catalogos.kt`.
-
-## Instalación y ejecución
-
-### Requisitos previos
-
-Antes de ejecutar el proyecto, asegúrate de contar con:
-
-- [Android Studio](https://developer.android.com/studio).
-- [JDK 17](https://adoptium.net/).
-- Android SDK 37.
-- Un dispositivo Android o emulador compatible con Android 8.0 (API 26) o superior.
-- Git, para clonar el repositorio.
-
-### Clonar el repositorio
-
-```bash
-git clone https://github.com/sebarros/Project_AquaCheck.git
-cd Project_AquaCheck
+```properties
+AQUACHECK_API_URL=http://10.0.2.2:8080/
+AQUACHECK_CATALOGO_URL=http://10.0.2.2:8081/
 ```
 
-### Abrir el proyecto
+El ejemplo es para el emulador. En teléfono físico conectado a la misma red privada sustituye `10.0.2.2` por la IP LAN del computador (consulta `ipconfig`). Si es necesario habilita los puertos 8080 y 8081 en el firewall únicamente para esa red privada. El HTTP está permitido exclusivamente en la variante debug; release requiere HTTPS válido para ambos servicios. Las rutas base deben terminar en `/` y estar en la raíz del host.
 
-1. Abre Android Studio.
-2. Selecciona **Open**.
-3. Selecciona la carpeta del proyecto que contiene `settings.gradle.kts`.
-4. Espera a que Gradle sincronice las dependencias.
-5. Selecciona un dispositivo Android o inicia un emulador.
-6. Ejecuta la aplicación mediante **Run**.
+Login: usuarios `supervisor` y `admin`, con las contraseñas configuradas al iniciar Spring Boot. No se usa `1234`. Los buzos se descargan al ingresar y se conservan en Room. DataStore recuerda el nombre de usuario, no la contraseña. La primera autenticación y la autenticación después de cerrar el proceso requieren conexión; durante una sesión iniciada es posible registrar faenas offline. Si se reinicia la aplicación, los registros pendientes permanecen y WorkManager se reactiva al iniciar sesión nuevamente. La cola sincroniza la solicitud de cierre y el post-chequeo; los borradores intermedios se mantienen localmente. No existe un mecanismo de login offline persistente.
 
-### Compilación desde terminal
+## 3. Demostración académica
 
-**Windows**
+1. Iniciar los dos servicios y verificar Swagger.
+2. Ingresar como supervisor, crear una faena con dos buzos habilitados, AST, checklist y salud. Los cuatro controles fotográficos específicos de aletas, Census, maleta y filtros son obligatorios, además de las evidencias originales de la app.
+3. Crear una faena normal. Solicitar cierre; el estado queda pendiente hasta que operaciones valida datos y fotos contra el catálogo. Solo un cierre verde aceptado por servidor habilita post-chequeo. Amarillo y rojo permiten registrar el intento/alerta pero no autorizar.
+4. Repetir con compresor o buzo de emergencia en No cumple y comprobar que Solicitar cierre está deshabilitado. Registrar alerta para auditar el intento. El jefe de centro la consulta y revisa desde Inicio.
+5. Registrar una bitácora de una faena aprobada; descenso >24 o ascenso >9 m/min generan alertas. El origen actual es SIMULACION: no existe integración con un dispositivo Census real.
+6. En una sesión iniciada, desactivar Wi-Fi/datos, completar faena y solicitar cierre. Mostrar Pendiente de sincronizar; no mostrar aprobación definitiva. Recuperar conectividad y comprobar la respuesta del servidor. La cola usa UUID persistente, reintentos de red y conflicto visible (no sobreescribe automáticamente). Los registros bloqueados auditados se conservan; si se corrigen condiciones, crear una nueva faena.
+7. Desde una faena sincronizada, Detalle > Evidencia fotográfica > Comparación con línea base. La referencia se selecciona por tipo de equipo en inspección anterior; la primera inspección no tiene comparación. No identifica físicamente cada equipo por número de serie.
+8. Nueva Faena muestra oleaje contextual obtenido por Retrofit desde Open-Meteo Marine (https://open-meteo.com/en/docs/marine-weather-api). Usa puntos costeros aproximados y nunca participa en la decisión de seguridad.
 
-```bash
-gradlew.bat assembleDebug
+## 4. Pruebas y cobertura
+
+En el backend: `mvn verify`; informe JaCoCo en `target/site/jacoco/index.html`.
+
+En Android (PowerShell):
+
+```powershell
+.\gradlew.bat :app:testDebugUnitTest
+.\gradlew.bat :app:logicCoverage
+.\gradlew.bat :app:logicCoverageCheck
+.\gradlew.bat :app:connectedDebugAndroidTest
 ```
 
-**Linux / macOS**
+La última tarea requiere dispositivo o emulador. La tarea `logicCoverageCheck` intenta exigir más de 90% de líneas de ViewModel/Repository y reglas, y falla si no encuentra los datos. Verificar que el informe HTML incluya todas las clases lógicas del proyecto; la ubicación de los archivos de AGP puede requerir ajustar los patrones de la tarea según la versión. No hay un porcentaje acreditado. Los tests incluidos no garantizan alcanzar el objetivo; ampliar especialmente pruebas de repositorios, worker y ViewModels completos después de compilar. El test Compose incluido ejerce el componente de cierre real con estado crítico, no una prueba E2E del flujo completo.
 
-```bash
-./gradlew assembleDebug
-```
+## 5. APK release, GitHub, Trello
 
-El APK de depuración se genera en:
+Configura HTTPS accesible desde teléfono y agrega las URL correspondientes en Gradle. En Android Studio, Build > Generate Signed App Bundle or APK > APK > Create new (o selecciona tu keystore privado). Usa `keystore.properties.example` como guía y mantén `keystore.properties`, `.jks` y claves fuera de GitHub y AVA. `versionCode=2`, `versionName=1.1`. Ejecuta `:app:assembleRelease` y verifica instalación en el dispositivo. No se incluye un APK firmado ni una llave: no se ha podido ejecutar el build.
 
-```text
-app/build/outputs/apk/debug/app-debug.apk
-```
+Antes de publicar, revisa los documentos históricos para eliminar cualquier dato personal o del cliente. GitHub y Trello deben ser actualizados por los integrantes con aportes reales, commits y asignación de tareas. No se simulan contribuciones, capturas de funcionamiento ni entregas AVA.
 
-## Pruebas
+## Estado de verificación de esta entrega
 
-El proyecto incorpora pruebas unitarias mediante JUnit para comprobar el comportamiento de las reglas de negocio y las validaciones de seguridad.
+- Ejecutado: 12 escenarios Java de las reglas de seguridad; 9 escenarios Kotlin de las reglas puras (compilados con stubs de anotaciones Room, no con Android SDK); análisis sintáctico de 74 archivos Kotlin sin errores de parser.
+- No ejecutado: Spring Boot y Swagger, pruebas Maven/JUnit/MockK instrumentadas, pruebas de integración REST entre servicios, compilación Android, pruebas de WorkManager/Room, API externa en ejecución y cobertura. Maven no disponible, descarga Gradle bloqueada por DNS y SDK Android no instalado.
+- Limitaciones funcionales pendientes de completar/verificar: historial local no descarga automáticamente todas las faenas de otros dispositivos; mapeo de buzos por nombre/empresa y centros por nombre (no una identidad remota persistida en el catálogo local); conflictos requieren revisión manual; primera autenticación requiere conexión; CRUD completo del catálogo de centros disponible por Swagger, no en una pantalla de administración Android; verificación de permisos y concurrencia entre servicios pendiente. Los borradores previos a la versión integrada se conservan, y cierres antiguos se marcan como LEGADO, no como validaciones de servidor.
 
-Para ejecutar las pruebas:
+Por lo anterior, este ZIP es una integración de código avanzada y no una entrega EA4 certificada como 100% funcional. Ejecuta primero los servicios y los builds, corrige los errores que se detecten y reúne evidencia real.
 
-**Windows**
-
-```bash
-gradlew.bat test
-```
-
-**Linux / macOS**
-
-```bash
-./gradlew test
-```
-
-Las pruebas se encuentran en:
-
-```text
-app/src/test/
-```
-
-## Contexto del proyecto
-
-AquaCheck se desarrolla en el contexto de una problemática vinculada a AquaChile, donde los controles de seguridad previos y posteriores a las operaciones de buceo requieren una gestión organizada y registros confiables.
-
-La solución busca contribuir a la digitalización de estos procedimientos, disminuyendo la dependencia de documentación física y facilitando el registro, consulta y seguimiento de la información.
-
-El proyecto corresponde a una iniciativa académica de la asignatura **Desarrollo de Aplicaciones Móviles**, de Duoc UC, con enfoque en la aplicación práctica de tecnologías Android para resolver una necesidad identificada en un contexto organizacional real.
-
-## Equipo de desarrollo
-
-| Integrante | GitHub |
-|---|---|
-| Sebastián Barros | [@sebarros](https://github.com/sebarros) |
-| Sebastián Mansilla | [@seba-l1g](https://github.com/seba-l1g) |
-| Alonso Contreras | [@thealonsiiniix](https://github.com/thealonsiiniix) |
-
-## Limitaciones actuales
-
-- La aplicación utiliza una base de datos local Room (SQLite), sin sincronización con un servidor remoto.
-- El inicio de sesión utiliza credenciales de demostración y no cuenta con un sistema de autenticación conectado a un servicio externo.
-- La información almacenada permanece en el dispositivo y no se comparte automáticamente entre distintos usuarios o equipos.
-- La captura de evidencias requiere un dispositivo con cámara compatible.
-- La aplicación corresponde a un MVP académico y no constituye, por sí sola, un sistema de certificación o autorización real para ejecutar operaciones de buceo.
-
-## Estado del proyecto
-
-**Academic MVP · En desarrollo**
-
-Desarrollado en el contexto de la asignatura **Desarrollo de Aplicaciones Móviles**, Duoc UC.
+## Despliegue en Render
+Consulta [RENDER.md](RENDER.md).
