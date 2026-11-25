@@ -26,6 +26,7 @@ public class SecurityConfig {
     @Bean SecurityFilterChain security(HttpSecurity http) throws Exception {
         return http.csrf(c->c.disable()).sessionManagement(s->s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(a->a.requestMatchers("/swagger-ui/**","/swagger-ui.html","/v3/api-docs/**").permitAll()
+                .requestMatchers("/admin", "/admin/**", "/api/v1/panel/**").hasRole("ADMIN")
                 .requestMatchers("/api/v1/alertas/**").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.POST,"/api/v1/buzos/**","/api/v1/centros/**").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.PUT,"/api/v1/buzos/**","/api/v1/centros/**").hasRole("ADMIN")
