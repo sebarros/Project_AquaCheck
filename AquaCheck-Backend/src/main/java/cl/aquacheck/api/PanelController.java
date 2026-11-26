@@ -30,6 +30,11 @@ public class PanelController {
         verificarCabecera(origen);
         return catalogo.editarBuzo(id,ficha);
     }
+    @DeleteMapping("/api/v1/panel/buzos/{id}") @ResponseBody @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void borrarBuzo(@RequestHeader(value="X-AquaCheck-Panel",required=false) String origen,@PathVariable Long id){
+        verificarCabecera(origen);
+        catalogo.borrarBuzo(id);
+    }
     private void verificarCabecera(String origen){
         if(!"1".equals(origen))throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Solicitud de panel no válida");
     }

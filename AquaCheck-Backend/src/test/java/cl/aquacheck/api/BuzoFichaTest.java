@@ -36,4 +36,15 @@ class BuzoFichaTest {
         assertFalse(BuzoFicha.duplicado(List.of(anterior),editado,1L));
         assertEquals("BUZO FICTICIO",BuzoFicha.normalizar(2L,duplicado).nombre());
     }
+    @Test void referenciasDeFaenaImpidenLaBaja(){
+        var p=new Participante(7L,Funcion.OPERATIVO,false,null,null,null,null,null,null,false,false,false,false);
+        var item=new Item(8L,"Ítem",Estado.CUMPLE,"",null);
+        var bitacora=new Bitacora(9L,10,20,10,8,"Sin novedad","","SIMULACION");
+        var d=new DatosFaena(2L,"Empresa","Supervisor",10,"Tarea",true,true,List.of(),List.of(p),List.of(item));
+        var f=new Faena(java.util.UUID.randomUUID(),0L,d,"supervisor",java.time.Instant.now(),false,null,null,List.of(bitacora));
+        assertTrue(BuzoFicha.utilizado(f,7L));
+        assertTrue(BuzoFicha.utilizado(f,8L));
+        assertTrue(BuzoFicha.utilizado(f,9L));
+        assertFalse(BuzoFicha.utilizado(f,10L));
+    }
 }

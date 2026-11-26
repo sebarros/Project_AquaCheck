@@ -29,6 +29,10 @@ class BuzoRepository(private val db: AquaCheckDatabase) {
     suspend fun actualizarCatalogo(remotos: List<BuzoRemoto>) {
         db.withTransaction {
             val locales = dao.observarTodos().first()
+            val identidades = remotos.map { it.nombre to it.empresa }.toSet()
+            for (local in locales) {
+                if ((local.nombre to local.empresa) !in identidades) dao.eliminar(local.id)
+            }
             for (b in remotos) {
                 val previo = locales.singleOrNull { it.nombre == b.nombre && it.empresa == b.empresa }
                 val local = Buzo(previo?.id ?: 0, b.nombre, CategoriaBuzo.valueOf(b.categoria), b.empresa, b.edad, b.examenVigente, b.testEsfuerzo, b.notaEscuela, b.restriccion.orEmpty(), b.imc)

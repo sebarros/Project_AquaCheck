@@ -1,0 +1,5 @@
+Java 21: 7/7 comprobaciones aisladas de referencias superadas.
+Node 22: sintaxis panel.js correcta; 6/6 mensajes de error comprobados.
+Maven no está instalado en este entorno; MockMvc pendiente de ejecución.
+Gradle/Android SDK: compilación, cobertura y prueba Room en dispositivo no ejecutadas.
+No se comprobó el despliegue en Render. Las bajas consultan las faenas del servidor; borradores aún no sincronizados no son visibles para el administrador. No se implementa una transacción distribuida entre ambos servicios.

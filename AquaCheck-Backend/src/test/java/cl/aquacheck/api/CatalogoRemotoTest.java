@@ -32,6 +32,8 @@ class CatalogoRemotoTest {
             assertEquals(b,gateway.crearBuzo(b));assertEquals(basic("admin:admin-test"),auth.get());
             assertEquals(b,gateway.editarBuzo(1L,b));assertEquals("/api/v1/buzos/1",ruta.get());
             for(int c:new int[]{400,404,409,500,204}){codigo.set(c);assertEquals(c==204||c==500?503:c,assertThrows(ResponseStatusException.class,()->gateway.crearBuzo(b)).getStatusCode().value());}
+            codigo.set(204);gateway.borrarBuzo(1L);assertEquals("/api/v1/buzos/1",ruta.get());assertEquals(basic("admin:admin-test"),auth.get());
+            for(int c:new int[]{400,404,409,500}){codigo.set(c);assertEquals(c==500?503:c,assertThrows(ResponseStatusException.class,()->gateway.borrarBuzo(1L)).getStatusCode().value());}
             codigo.set(500);assertEquals(503,assertThrows(ResponseStatusException.class,gateway::buzos).getStatusCode().value());
             codigo.set(204);assertEquals(503,assertThrows(ResponseStatusException.class,gateway::centros).getStatusCode().value());
         }finally{servidor.stop(0);}

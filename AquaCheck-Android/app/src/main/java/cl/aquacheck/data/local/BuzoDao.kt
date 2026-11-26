@@ -23,6 +23,9 @@ interface BuzoDao {
     @Insert
     suspend fun insertar(buzos: List<Buzo>)
 
+    @Query("DELETE FROM buzos WHERE id = :id")
+    suspend fun eliminar(id: Long)
+
     @Update
     suspend fun actualizar(buzo: Buzo)
 }
