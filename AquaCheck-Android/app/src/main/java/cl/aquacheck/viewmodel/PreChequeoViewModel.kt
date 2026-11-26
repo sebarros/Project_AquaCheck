@@ -111,7 +111,8 @@ class PreChequeoViewModel(app: Application) : AndroidViewModel(app) {
                     centro = centro, fecha = fecha, hora = hora,
                     buzo = "${operativo.nombre} / ${emergencia.nombre}",
                     supervisor = responsable, empresaBuceo = empresa,
-                    supervisorBuceo = supervisorBuceo.trim(), profundidad = profundidad.trim().toInt()
+                    supervisorBuceo = supervisorBuceo.trim(), profundidad = profundidad.trim().toInt(),
+                    syncOwner = getApplication<AquaCheckApp>().sesionRepository.actual()?.first?.usuario.orEmpty()
                 ),
                 listOf(operativo to FuncionBuzo.OPERATIVO, emergencia to FuncionBuzo.EMERGENCIA)
             )

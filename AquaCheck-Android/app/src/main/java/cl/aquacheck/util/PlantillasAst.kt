@@ -1,0 +1,23 @@
+package cl.aquacheck.util
+
+object PlantillasAst {
+    fun descripciones(tipo: String): List<String> = listOf(
+        "Revisar la planificación, el área de trabajo y los recursos asignados",
+        "Verificar los equipos y las condiciones previas de la faena",
+        when (tipo) {
+            "Reparación de red pecera" -> "Identificar y registrar los daños en la red pecera"
+            "Cambio de red lobera" -> "Identificar los sectores de la red lobera considerados en el cambio"
+            "Extracción de mortalidad" -> "Identificar el sector y los registros de mortalidad"
+            "Inspección y mantención de estructuras" -> "Identificar las estructuras y puntos de inspección"
+            else -> "Identificar el alcance y los riesgos específicos de la tarea"
+        },
+        when (tipo) {
+            "Reparación de red pecera" -> "Registrar la reparación de la red pecera y las observaciones"
+            "Cambio de red lobera" -> "Registrar el cambio de red lobera y las observaciones"
+            "Extracción de mortalidad" -> "Registrar la extracción de mortalidad y las observaciones"
+            "Inspección y mantención de estructuras" -> "Registrar los hallazgos y trabajos de mantención"
+            else -> "Registrar la actividad específica realizada y las observaciones"
+        },
+        "Registrar el cierre de la tarea y la revisión posterior del equipo"
+    )
+}

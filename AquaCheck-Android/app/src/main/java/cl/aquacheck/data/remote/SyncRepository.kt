@@ -38,7 +38,15 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
     override suspend fun doWork(): Result {
         val app = applicationContext as AquaCheckApp
         val (usuario, api) = app.sesionRepository.actual() ?: return Result.success()
-        return if (app.syncRepository.sincronizar(usuario.usuario, api)) Result.success() else Result.retry()
+        val enviados = app.syncRepository.sincronizar(usuario.usuario, api)
+        if (app.sesionRepository.actual()?.second !== api) return Result.success()
+        try {
+            val copia = app.historialCompartido.actualizar(usuario, api)
+            if (!copia.desdeCache) app.buzoRepositorio.actualizarCatalogo(copia.datos.buzos)
+            if (!copia.desdeCache && usuario.rol == Rol.SUPERVISOR) app.syncRepository.reconciliar(usuario.usuario, api, copia.datos.faenas)
+        } catch (e: CancellationException) { throw e }
+        catch (e: Exception) { /* La descarga no elimina operaciones pendientes. */ }
+        return if (enviados) Result.success() else Result.retry()
     }
 }
 
@@ -65,6 +73,28 @@ class SyncRepository(private val db: AquaCheckDatabase, private val context: Con
             catch (e: Exception) { dao.estadoSync(r.id, "ERROR", e.message ?: "Error de sincronización") }
         }
         return !reintentar
+    }
+    suspend fun reconciliar(owner: String, api: AquaApi, remotas: List<FaenaRemota>) {
+        val locales = dao.observarTodos().first().filter { it.syncOwner == owner && it.syncEstado == "BLOQUEADO" }
+        if (locales.isEmpty()) return
+        val buzos = api.buzos()
+        for (local in locales) {
+            val f = remotas.firstOrNull { it.id == local.remotoId && it.supervisor == owner } ?: continue
+            val e = f.evaluacion ?: continue
+            db.withTransaction {
+                val actual = dao.observar(local.id).first() ?: return@withTransaction
+                if (actual.syncEstado != "BLOQUEADO") return@withTransaction
+                val personas = dao.observarParticipantes(local.id).first()
+                val ids = personas.associate { p -> p.id to (buzos.singleOrNull { it.nombre == p.nombre && it.empresa == local.empresaBuceo }?.id ?: return@withTransaction) }
+                val items = dao.observarItems(local.id).first()
+                val pares = items.map { i -> i to (f.datos.items.singleOrNull { it.nombre == i.nombre && it.participanteId == i.participanteId?.let { pid -> ids[pid] } } ?: return@withTransaction) }
+                if (pares.size != f.datos.items.size) return@withTransaction
+                for ((i, remoto) in pares) { dao.actualizarEstado(i.id, EstadoItem.valueOf(remoto.estado)); dao.actualizarObservacion(i.id, remoto.observacion) }
+                val cierre = f.cierre?.let { java.time.Instant.parse(it).atZone(java.time.ZoneId.systemDefault()) }
+                val conforme = f.cerrado && e.aprobado && e.resultado == "CUMPLE" && cierre != null
+                dao.actualizar(actual.copy(resultado = Resultado.valueOf(e.resultado), cerrado = conforme, cierreFecha = if(conforme) cierre?.format(Reglas.FORMATO_FECHA) else null, cierreHora = if(conforme) cierre?.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")) else null, syncEstado = if(conforme) "SINCRONIZADO" else "BLOQUEADO", syncMensaje = if(conforme) "Reevaluado y validado por servidor" else e.motivos.joinToString("\n")))
+            }
+        }
     }
     private suspend fun enviar(r: PreChequeo, owner: String, api: AquaApi) {
         val id = r.remotoId

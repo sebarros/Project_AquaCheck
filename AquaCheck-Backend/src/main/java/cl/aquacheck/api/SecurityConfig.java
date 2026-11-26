@@ -17,21 +17,28 @@ import org.springframework.security.web.SecurityFilterChain;
 @OpenAPIDefinition(info=@Info(title="AquaCheck API",version="1.0",description="MVP académico; no autoriza buceo real"),security=@SecurityRequirement(name="basicAuth"))
 @SecurityScheme(name="basicAuth",type=SecuritySchemeType.HTTP,scheme="basic")
 public class SecurityConfig {
-    @Bean UserDetailsService users(@Value("${aquacheck.supervisor.password}") String supervisor,@Value("${aquacheck.admin.password}") String admin) {
+    @Bean UserDetailsService users(@Value("${aquacheck.supervisor.password}") String supervisor,@Value("${aquacheck.admin.password}") String admin,@Value("${aquacheck.jefe.password:}") String jefe) {
         if(supervisor.length()<8 || admin.length()<8 || supervisor.equals(admin)) throw new IllegalStateException("Configura SUPERVISOR_PASSWORD y ADMIN_PASSWORD distintos (mínimo 8 caracteres)");
         var encoder=new BCryptPasswordEncoder();
-        return new InMemoryUserDetailsManager(User.withUsername("supervisor").password(encoder.encode(supervisor)).roles("SUPERVISOR").build(),User.withUsername("admin").password(encoder.encode(admin)).roles("ADMIN").build());
+        var manager = new InMemoryUserDetailsManager(User.withUsername("supervisor").password(encoder.encode(supervisor)).roles("SUPERVISOR").build(),User.withUsername("admin").password(encoder.encode(admin)).roles("ADMIN").build());
+        if(!jefe.isBlank()){if(jefe.length()<8||jefe.equals(admin)||jefe.equals(supervisor))throw new IllegalStateException("JEFE_PASSWORD debe ser distinta y de al menos 8 caracteres");manager.createUser(User.withUsername("jefe").password(encoder.encode(jefe)).roles("JEFE_CENTRO").build());}
+        return manager;
     }
     @Bean BCryptPasswordEncoder encoder(){return new BCryptPasswordEncoder();}
     @Bean SecurityFilterChain security(HttpSecurity http) throws Exception {
         return http.csrf(c->c.disable()).sessionManagement(s->s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(a->a.requestMatchers("/swagger-ui/**","/swagger-ui.html","/v3/api-docs/**").permitAll()
                 .requestMatchers("/admin", "/admin/**", "/api/v1/panel/**").hasRole("ADMIN")
-                .requestMatchers("/api/v1/alertas/**").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.PUT,"/api/v1/alertas/**").hasRole("JEFE_CENTRO")
+                .requestMatchers(HttpMethod.GET,"/api/v1/alertas/**").hasAnyRole("ADMIN","JEFE_CENTRO","SUPERVISOR")
+                .requestMatchers(HttpMethod.POST,"/api/v1/faenas/*/revision").hasRole("JEFE_CENTRO")
+                .requestMatchers(HttpMethod.POST,"/api/v1/faenas/**").hasRole("SUPERVISOR")
+                .requestMatchers(HttpMethod.PUT,"/api/v1/faenas/**").hasRole("SUPERVISOR")
                 .requestMatchers(HttpMethod.POST,"/api/v1/buzos/**","/api/v1/centros/**").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.PUT,"/api/v1/buzos/**","/api/v1/centros/**").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.DELETE,"/api/v1/faenas/**").hasRole("SUPERVISOR")
                 .requestMatchers(HttpMethod.DELETE,"/api/v1/**").hasRole("ADMIN")
-                .anyRequest().hasAnyRole("SUPERVISOR","ADMIN"))
+                .anyRequest().hasAnyRole("SUPERVISOR","ADMIN","JEFE_CENTRO"))
             .httpBasic(org.springframework.security.config.Customizer.withDefaults()).build();
     }
 }

@@ -16,8 +16,8 @@ import cl.aquacheck.model.Participante
 import cl.aquacheck.model.PreChequeo
 
 @Database(
-    entities = [PreChequeo::class, ItemChequeo::class, Participante::class, PasoAst::class, Buzo::class],
-    version = 6,
+    entities = [PreChequeo::class, ItemChequeo::class, Participante::class, PasoAst::class, Buzo::class, HistorialCache::class],
+    version = 7,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
@@ -25,6 +25,7 @@ abstract class AquaCheckDatabase : RoomDatabase() {
 
     abstract fun dao(): PreChequeoDao
     abstract fun buzoDao(): BuzoDao
+    abstract fun historialCacheDao(): HistorialCacheDao
 
     companion object {
         @Volatile
@@ -56,6 +57,12 @@ abstract class AquaCheckDatabase : RoomDatabase() {
             override fun migrate(db: SupportSQLiteDatabase) { db.execSQL("ALTER TABLE buzos ADD COLUMN imc REAL") }
         }
 
+        private val MIGRACION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS historial_cache (ambito TEXT NOT NULL, clave TEXT NOT NULL, json TEXT NOT NULL, actualizado INTEGER NOT NULL, PRIMARY KEY(ambito, clave))")
+            }
+        }
+
         /**
          * La versión 3 cambia la estructura de las faenas (varios buzos por faena, AST y evidencias generales).
          * Como todavía no hay registros de producción, al actualizar desde una versión anterior se recrean las tablas.
@@ -66,7 +73,7 @@ abstract class AquaCheckDatabase : RoomDatabase() {
                     context.applicationContext,
                     AquaCheckDatabase::class.java,
                     "aquacheck.db"
-                ).addMigrations(MIGRACION_3_4, MIGRACION_4_5, MIGRACION_5_6).fallbackToDestructiveMigration(true).build().also { instancia = it }
+                ).addMigrations(MIGRACION_3_4, MIGRACION_4_5, MIGRACION_5_6, MIGRACION_6_7).fallbackToDestructiveMigration(true).build().also { instancia = it }
             }
     }
 }

@@ -14,17 +14,17 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 @Composable
-fun ComparacionEvidencia(id: String) {
+fun ComparacionEvidencia(id: String, cache: List<EvidenciaRemota> = emptyList()) {
     val app = LocalContext.current.applicationContext as AquaCheckApp
     val api = app.sesionRepository.actual()?.second
-    var fotos by remember(id) { mutableStateOf<List<EvidenciaRemota>>(emptyList()) }
+    var fotos by remember(id) { mutableStateOf<List<EvidenciaRemota>>(cache) }
     var seleccion by remember(id) { mutableStateOf<EvidenciaRemota?>(null) }
     var actual by remember(id) { mutableStateOf<ByteArray?>(null) }
     var referencia by remember(id) { mutableStateOf<ByteArray?>(null) }
     var mensaje by remember(id) { mutableStateOf("Consultando evidencias…") }
     LaunchedEffect(id) {
-        try { fotos = api?.evidencias(id)?.filter { it.equipo != null }.orEmpty(); mensaje = if (fotos.isEmpty()) "Aún no hay evidencias sincronizadas" else "Selecciona un equipo" }
-        catch (e: CancellationException) { throw e } catch (e: Exception) { mensaje = "No se pudo consultar el servidor" }
+        try { fotos = api?.evidencias(id).orEmpty(); mensaje = if (fotos.isEmpty()) "Aún no hay evidencias sincronizadas" else "Selecciona una evidencia" }
+        catch (e: CancellationException) { throw e } catch (e: Exception) { mensaje = if (fotos.isNotEmpty()) "Metadatos guardados · Las imágenes requieren conexión" else "No se pudo consultar el servidor" }
     }
     LaunchedEffect(seleccion) {
         actual = null; referencia = null
@@ -37,7 +37,7 @@ fun ComparacionEvidencia(id: String) {
     }
     AquaCard {
         Text("Comparación con línea base", style = MaterialTheme.typography.titleMedium)
-        fotos.forEach { f -> TextButton(onClick={ seleccion=f }) { Text(f.nombreItem ?: f.equipo.orEmpty()) } }
+        fotos.forEach { f -> TextButton(onClick={ seleccion=f }) { Text(f.nombreItem ?: f.equipo ?: "Fotografía") } }
         Text(mensaje, style = MaterialTheme.typography.bodySmall)
         seleccion?.let { f ->
             Text("Registro: ${f.fecha}", style=MaterialTheme.typography.labelSmall)

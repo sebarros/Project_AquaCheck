@@ -74,9 +74,9 @@ fun CuentaScreen(usuario: Usuario, onTab: (TabPrincipal) -> Unit, onAccion: () -
             AquaCard(espacio = 6.dp) {
                 DatoFila("Usuario", usuario.usuario, Icons.Outlined.Badge)
                 DatoFila("Organización", "AquaChile · Operaciones marítimas", Icons.Outlined.Business)
-                DatoFila("Zona asignada", "Puerto Montt · Los Lagos", Icons.Outlined.Place)
+                DatoFila("Zona asignada", if (usuario.centroId != null) "Centro asignado #${usuario.centroId}" else "Puerto Montt · Los Lagos", Icons.Outlined.Place)
                 DatoFila("Correo de ejemplo", "${usuario.usuario}@example.com", Icons.Outlined.Email)
-                DatoFila("Identificador simulado", if (usuario.rol == Rol.SUPERVISOR) "AC-SUP-001" else "AC-ADM-001", Icons.Outlined.Badge)
+                DatoFila("Identificador simulado", if (usuario.rol == Rol.SUPERVISOR) "AC-SUP-001" else "AC-JEF-001", Icons.Outlined.Badge)
             }
             AquaCard(espacio = 4.dp) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

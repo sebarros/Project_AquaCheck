@@ -56,7 +56,7 @@ data class AccionCentral(val etiqueta: String, val icono: ImageVector)
 /** El supervisor inicia una faena; el administrador, que solo consulta, va directo al historial. */
 fun Rol.accionCentral(): AccionCentral = when (this) {
     Rol.SUPERVISOR -> AccionCentral("Nueva faena", Icons.Filled.Add)
-    Rol.ADMIN -> AccionCentral("Historial", Icons.Filled.History)
+    Rol.JEFE_CENTRO, Rol.ADMIN -> AccionCentral("Historial", Icons.Filled.History)
 }
 
 @Composable

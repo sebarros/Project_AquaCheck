@@ -23,7 +23,10 @@ class BuzoRepository(private val db: AquaCheckDatabase) {
     }
 
     suspend fun refrescar(api: AquaApi) {
-        val remotos = api.buzos()
+        actualizarCatalogo(api.buzos())
+    }
+
+    suspend fun actualizarCatalogo(remotos: List<BuzoRemoto>) {
         db.withTransaction {
             val locales = dao.observarTodos().first()
             for (b in remotos) {

@@ -13,7 +13,7 @@ enum class EstadoItem(val etiqueta: String) {
 
 /** Resultado de la faena: semáforo verde / amarillo / rojo. */
 enum class Resultado(val etiqueta: String, val indicacion: String) {
-    CUMPLE("Conforme", "Requisitos conformes en la simulación; no constituye una autorización real."),
+    CUMPLE("Apto para la faena", "Cumple los requisitos de seguridad de la simulación; no constituye una autorización real."),
     OBSERVADO("Pendiente de revisión", "Pendiente de revisión de las observaciones; no representa autorización."),
     REQUIERE_REVISION("No apto", "Suspender la faena hasta resolver los puntos críticos.")
 }
@@ -27,7 +27,8 @@ enum class NivelSalud(val etiqueta: String) {
 
 enum class Rol(val etiqueta: String) {
     SUPERVISOR("Supervisor de buceo"),
-    ADMIN("Jefe de centro")
+    JEFE_CENTRO("Jefe de centro"),
+    ADMIN("Administrador web")
 }
 
 /** Matrícula del buzo y profundidad máxima a la que puede operar. */

@@ -27,4 +27,4 @@ Exception in thread "main" java.net.UnknownHostException: services.gradle.org
 	at org.gradle.wrapper.Install.createDist(SourceFile:24)
 	at org.gradle.wrapper.GradleWrapperMain.lambda$prepareWrapper$0(SourceFile:2)
 	at org.gradle.wrapper.GradleWrapperMain.main(SourceFile:2)
-Gradle exit: 1
+Exit code: 1

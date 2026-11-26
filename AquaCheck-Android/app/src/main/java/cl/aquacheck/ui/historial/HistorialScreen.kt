@@ -15,6 +15,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.delay
+import cl.aquacheck.ui.components.EstadoHistorial
+import cl.aquacheck.ui.revision.FaenaEnLineaCard
 import androidx.compose.material.icons.outlined.SearchOff
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -43,14 +50,18 @@ import cl.aquacheck.ui.theme.AzulSuave
 import cl.aquacheck.viewmodel.FiltroHistorial
 import cl.aquacheck.viewmodel.HistorialViewModel
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HistorialScreen(onVolver: () -> Unit, onDetalle: (Long) -> Unit, vm: HistorialViewModel = viewModel()) {
+fun HistorialScreen(onVolver: () -> Unit, onDetalle: (Long) -> Unit, onRemota: (String) -> Unit = {}, vm: HistorialViewModel = viewModel()) {
     val state by vm.uiState.collectAsStateWithLifecycle()
     val teclado = LocalSoftwareKeyboardController.current
     val visibles = state.visibles
+    val remotas = state.remotasVisibles
+    val total = visibles.size + remotas.size
+    LaunchedEffect(vm) { while(true) { vm.actualizar(); delay(45000) } }
 
     Scaffold(
-        topBar = { AquaTopBar("Historial de faenas", onVolver) }
+        topBar = { AquaTopBar("Historial de faenas", onVolver, acciones = { IconButton(onClick = vm::actualizar, enabled = !state.cargando) { Icon(Icons.Default.Refresh, "Actualizar historial") } }) }
     ) { padding ->
         Column(Modifier.padding(padding)) {
             // Búsqueda y filtros (fijos arriba; solo la lista se desplaza)
@@ -93,27 +104,45 @@ fun HistorialScreen(onVolver: () -> Unit, onDetalle: (Long) -> Unit, vm: Histori
                     }
                 }
                 Text(
-                    if (visibles.size == 1) "1 resultado" else "${visibles.size} resultados",
+                    if (total == 1) "1 resultado" else "$total resultados",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 
+            EstadoHistorial(state.actualizado, state.desdeCache, state.cargando)
+            state.error?.let { Text(it, modifier = Modifier.padding(horizontal = 18.dp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error) }
+            PullToRefreshBox(isRefreshing = state.cargando, onRefresh = vm::actualizar, modifier = Modifier.weight(1f)) {
             LazyColumn(
                 contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 6.dp, bottom = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                if (visibles.isEmpty()) {
+                if (total == 0) {
                     item {
                         EstadoVacio(
                             Icons.Outlined.SearchOff,
-                            if (state.registros.isEmpty()) "Todavía no hay registros" else "Sin coincidencias",
-                            if (state.registros.isEmpty()) "Las faenas que se registren aparecerán aquí."
+                            if (state.cantidad(FiltroHistorial.TODOS) == 0) "Todavía no hay registros" else "Sin coincidencias",
+                            if (state.cantidad(FiltroHistorial.TODOS) == 0) "Las faenas que se registren aparecerán aquí."
                             else "Prueba con otro texto o cambia el filtro seleccionado."
                         )
                     }
                 }
-                items(visibles, key = { it.id }) { registro -> RegistroCard(registro, onClick = { onDetalle(registro.id) }) }
+                items(visibles, key = { "local:${it.id}" }) { registro ->
+                    val remoto = state.bandeja.faenas.firstOrNull { it.id == registro.remotoId }
+                    Column {
+                        RegistroCard(registro, onClick = { onDetalle(registro.id) })
+                        if (remoto != null) androidx.compose.material3.TextButton(onClick = { onRemota(remoto.id) }) { Text("Ver versión del servidor") }
+                    }
+                }
+                items(remotas, key = { "remota:${it.id}" }) { f ->
+                    Column {
+                        FaenaEnLineaCard(f, "${state.centro(f)} · ${state.buzos(f)}") { onRemota(f.id) }
+                        state.registros.firstOrNull { it.remotoId == f.id }?.let { local ->
+                            androidx.compose.material3.TextButton(onClick = { onDetalle(local.id) }) { Text("Ver copia local original") }
+                        }
+                    }
+                }
+            }
             }
         }
     }

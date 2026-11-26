@@ -31,6 +31,13 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.CancellationException
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -78,15 +85,25 @@ fun InicioScreen(
     onTab: (TabPrincipal) -> Unit,
     onDetalle: (Long) -> Unit,
     onPostChequeo: (Long) -> Unit,
+    onCompartidas: () -> Unit = {},
+    onRemota: (String) -> Unit = {},
     vm: HistorialViewModel = viewModel()
 ) {
     val state by vm.uiState.collectAsStateWithLifecycle()
-    val registros = state.registros
+    val registros = state.localesEnHistorial
     val esSupervisor = usuario.rol == Rol.SUPERVISOR
+    val compartidas = state.compartidas
+    val correcciones = state.bandeja.alertas.count { it.estado == "PENDIENTE" && it.motivo.startsWith("Corrección solicitada:") }
+    LaunchedEffect(usuario.usuario) {
+        if (esSupervisor) while (true) {
+            vm.actualizar()
+            delay(45000)
+        }
+    }
 
-    val cumplen = registros.count { it.cerrado && it.syncEstado in listOf("SINCRONIZADO", "POST_PENDIENTE") && it.resultado == Resultado.CUMPLE }
-    val observados = registros.count { it.resultado == Resultado.OBSERVADO }
-    val revision = registros.count { it.resultado == Resultado.REQUIERE_REVISION }
+    val cumplen = registros.count { it.cerrado && it.syncEstado in listOf("SINCRONIZADO", "POST_PENDIENTE") && it.resultado == Resultado.CUMPLE } + compartidas.count { it.cerrado && it.evaluacion?.aprobado == true && it.evaluacion.resultado == "CUMPLE" }
+    val observados = registros.count { it.resultado == Resultado.OBSERVADO } + compartidas.count { it.evaluacion?.resultado == "OBSERVADO" }
+    val revision = registros.count { it.resultado == Resultado.REQUIERE_REVISION } + compartidas.count { it.evaluacion?.resultado == "REQUIERE_REVISION" }
     val borradores = registros.filter { !it.cerrado && it.remotoId.isBlank() }
     val pendientesPost = registros.filter { it.cerrado && it.syncEstado == "SINCRONIZADO" && !it.postCompletado }
 
@@ -137,8 +154,8 @@ fun InicioScreen(
                 }
             }
 
-            item { cl.aquacheck.ui.components.EstadoConexion() }
-            if (!esSupervisor) item { cl.aquacheck.ui.components.AlertasCard() }
+            item { cl.aquacheck.ui.components.EstadoConexion(); cl.aquacheck.ui.components.EstadoHistorial(state.actualizado, state.desdeCache, state.cargando) }
+            if (esSupervisor) item { AquaCard(onClick = onCompartidas, fondo = cl.aquacheck.ui.theme.AzulSuave) { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { Icon(Icons.Default.History, null, tint = AzulOceano); Column(Modifier.weight(1f)) { Text("Faenas y revisiones en línea", style = MaterialTheme.typography.titleMedium); Text(if(correcciones > 0) "$correcciones correcciones solicitadas" else "Historial compartido · Correcciones del jefe de centro", style = MaterialTheme.typography.bodySmall, color = if(correcciones > 0) Ambar else MaterialTheme.colorScheme.onSurfaceVariant) }; Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null) } } }
             // Pendientes del supervisor (borradores y post-chequeos)
             if (esSupervisor && (borradores.isNotEmpty() || pendientesPost.isNotEmpty())) {
                 item {
@@ -153,7 +170,7 @@ fun InicioScreen(
             }
 
             // Resumen
-            item { SeccionTitulo("Resumen de faenas", "${registros.size} registro(s) almacenado(s)") }
+            item { SeccionTitulo("Resumen de faenas", "${registros.size + compartidas.size} registro(s) almacenado(s)") }
             item {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     CifraCard("Aptas", cumplen, Verde, Icons.Default.CheckCircle, Modifier.weight(1f))
@@ -213,10 +230,10 @@ fun InicioScreen(
             // Actividad reciente
             item {
                 SeccionTitulo("Actividad reciente", "Últimos registros de la aplicación") {
-                    if (registros.size > 4) TextButton(onClick = onHistorial) { Text("Ver todo") }
+                    if (registros.size + compartidas.size > 4) TextButton(onClick = onHistorial) { Text("Ver todo") }
                 }
             }
-            if (registros.isEmpty()) {
+            if (registros.isEmpty() && compartidas.isEmpty()) {
                 item {
                     EstadoVacio(
                         Icons.Outlined.Description,
@@ -224,6 +241,9 @@ fun InicioScreen(
                         if (esSupervisor) "Crea tu primera faena para comenzar el control de seguridad." else "Cuando los supervisores registren faenas, aparecerán aquí."
                     )
                 }
+            }
+            items(compartidas.sortedByDescending { it.creada }.take(3), key = { "compartida_${it.id}" }) { f ->
+                cl.aquacheck.ui.revision.FaenaEnLineaCard(f, state.centro(f)) { onRemota(f.id) }
             }
             items(registros.take(4), key = { "reciente_${it.id}" }) { registro ->
                 RegistroCard(registro, onClick = { onDetalle(registro.id) })

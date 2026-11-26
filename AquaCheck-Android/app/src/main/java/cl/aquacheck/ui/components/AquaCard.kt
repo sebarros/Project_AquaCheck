@@ -37,7 +37,7 @@ fun AquaCard(
     espacio: Dp = 8.dp,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val forma = RoundedCornerShape(16.dp)
+    val forma = RoundedCornerShape(18.dp)
     val interior: @Composable () -> Unit = {
         Column(
             Modifier.fillMaxWidth().padding(contentPadding),
@@ -46,9 +46,9 @@ fun AquaCard(
         )
     }
     if (onClick != null) {
-        Surface(onClick = onClick, modifier = modifier, shape = forma, color = fondo, border = BorderStroke(1.dp, borde), shadowElevation = 1.dp, content = interior)
+        Surface(onClick = onClick, modifier = modifier, shape = forma, color = fondo, border = BorderStroke(1.dp, borde), shadowElevation = 2.dp, content = interior)
     } else {
-        Surface(modifier = modifier, shape = forma, color = fondo, border = BorderStroke(1.dp, borde), shadowElevation = 1.dp, content = interior)
+        Surface(modifier = modifier, shape = forma, color = fondo, border = BorderStroke(1.dp, borde), shadowElevation = 2.dp, content = interior)
     }
 }
 

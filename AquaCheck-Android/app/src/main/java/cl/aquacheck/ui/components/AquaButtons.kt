@@ -24,7 +24,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 
-private val FormaBoton = RoundedCornerShape(12.dp)
+private val FormaBoton = RoundedCornerShape(15.dp)
 
 @Composable
 private fun ContenidoBoton(texto: String, icono: ImageVector?, cargando: Boolean) {
@@ -51,7 +51,7 @@ fun BotonPrimario(
     Button(
         onClick = onClick,
         enabled = habilitado && !cargando,
-        modifier = modifier.fillMaxWidth().heightIn(min = 48.dp),
+        modifier = modifier.fillMaxWidth().heightIn(min = 50.dp),
         shape = FormaBoton,
         elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp, 0.dp, 0.dp)
     ) { ContenidoBoton(texto, icono, cargando) }
@@ -69,7 +69,7 @@ fun BotonSecundario(
     OutlinedButton(
         onClick = onClick,
         enabled = habilitado,
-        modifier = modifier.fillMaxWidth().heightIn(min = 48.dp),
+        modifier = modifier.fillMaxWidth().heightIn(min = 50.dp),
         shape = FormaBoton,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
     ) { ContenidoBoton(texto, icono, false) }

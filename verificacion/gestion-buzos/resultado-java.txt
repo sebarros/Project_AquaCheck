@@ -1,0 +1,20 @@
+OK Ficha v?lida
+OK Ficha no apta se puede registrar sin autorizar
+OK Rechaza ficha nula
+OK Nombre corto
+OK Edad menor
+OK Edad mayor
+OK Puntaje negativo
+OK Puntaje superior
+OK IMC cero
+OK IMC no finito
+OK Examen omitido
+OK Test omitido
+OK Restricci?n extensa
+OK Identidad estable al editar
+OK Nombre modificado rechazado
+OK Duplicado ignorando espacios y may?sculas
+OK No confunde edici?n con duplicado
+OK Nombre normalizado
+OK ID asignado por servidor
+19/19 comprobaciones superadas

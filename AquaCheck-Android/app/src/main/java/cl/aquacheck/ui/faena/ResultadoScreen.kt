@@ -3,6 +3,9 @@ package cl.aquacheck.ui.faena
 // ARCHIVO: Paso 4: resultado preliminar del pre-chequeo con resumen de ítems y alertas detectadas.
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -89,26 +92,43 @@ fun ResultadoScreen(id: Long, onInicio: () -> Unit, onConfirmado: () -> Unit, vm
         }) {
             PasosFaena(5)
 
-            AquaCard(borde = resultado.color().copy(alpha = 0.5f), fondo = resultado.color().copy(alpha = 0.06f), contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp)) {
-                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            AquaCard(borde = resultado.color().copy(alpha = 0.35f), contentPadding = androidx.compose.foundation.layout.PaddingValues(14.dp), espacio = 12.dp) {
+                val colorEstado = resultado.color()
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     IconoCirculo(
                         when (resultado) {
                             Resultado.CUMPLE -> Icons.Default.CheckCircle
                             Resultado.OBSERVADO -> Icons.Default.Warning
                             Resultado.REQUIERE_REVISION -> Icons.Default.ErrorOutline
-                        },
-                        resultado.color(),
-                        tamano = 48.dp
+                        }, colorEstado, tamano = 56.dp
                     )
-                    Text("Resultado preliminar · no autoriza", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(resultado.etiqueta, style = MaterialTheme.typography.headlineSmall, color = resultado.color())
-                    Text(resultado.indicacion, style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
-                    Text(
-                        "Calculado a partir del checklist y la salud de los buzos",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center
-                    )
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("Resultado preliminar", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(resultado.etiqueta, style = MaterialTheme.typography.headlineSmall, color = colorEstado)
+                    }
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    listOf(Resultado.CUMPLE, Resultado.OBSERVADO, Resultado.REQUIERE_REVISION).forEach { estado ->
+                        androidx.compose.foundation.layout.Box(
+                            Modifier.weight(1f).height(5.dp).background(
+                                estado.color().copy(alpha = if (estado == resultado) 1f else 0.18f),
+                                androidx.compose.foundation.shape.RoundedCornerShape(4.dp)
+                            )
+                        )
+                    }
+                }
+                Text(resultado.indicacion, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+                androidx.compose.material3.Surface(
+                    color = colorEstado.copy(alpha = 0.07f),
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp)
+                ) {
+                    Row(Modifier.fillMaxWidth().padding(10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        androidx.compose.material3.Icon(Icons.Outlined.Info, null, tint = colorEstado, modifier = Modifier.size(20.dp))
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text("No constituye autorización", style = MaterialTheme.typography.labelLarge)
+                            Text("Calculado a partir del checklist y la salud de los buzos", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
                 }
             }
 

@@ -47,6 +47,8 @@ import cl.aquacheck.ui.components.CampoTexto
 import cl.aquacheck.ui.components.MensajeError
 import cl.aquacheck.ui.components.PasosFaena
 import cl.aquacheck.ui.components.Selector
+import cl.aquacheck.ui.components.DialogoConfirmar
+import cl.aquacheck.util.PlantillasAst
 import cl.aquacheck.util.AstBase
 import cl.aquacheck.util.Catalogos
 import cl.aquacheck.util.Reglas
@@ -66,6 +68,7 @@ fun AstScreen(id: Long, onVolver: () -> Unit, onContinuar: () -> Unit, vm: PreCh
     var permisos by rememberSaveable { mutableStateOf(false) }
     var cargado by rememberSaveable { mutableStateOf(false) }
     var intento by rememberSaveable { mutableStateOf(false) }
+    var tipoPendiente by rememberSaveable { mutableStateOf("") }
     // Los pasos sobreviven a la rotación de pantalla (se guardan como lista plana de textos)
     val pasos = rememberSaveable(
         saver = listSaver<SnapshotStateList<PasoForm>, String>(
@@ -76,7 +79,7 @@ fun AstScreen(id: Long, onVolver: () -> Unit, onContinuar: () -> Unit, vm: PreCh
 
     // Se carga una sola vez: lo ya guardado o, si es nuevo, los pasos sugeridos para completar
     LaunchedEffect(registro, state.pasos) {
-        if (registro != null && !cargado) {
+        if (registro != null && registro.id == id && !cargado) {
             cargado = true
             if (registro.astCompletado) {
                 tipo = registro.tipoFaena
@@ -92,6 +95,23 @@ fun AstScreen(id: Long, onVolver: () -> Unit, onContinuar: () -> Unit, vm: PreCh
     }
 
     val errores = if (intento) state.errores else emptyMap()
+
+    fun aplicarTipo(nuevo: String) {
+        tipo = nuevo
+        pasos.clear()
+        pasos.addAll(PlantillasAst.descripciones(nuevo).map { PasoForm(it, "") })
+        entiende = false
+        permisos = false
+        intento = false
+    }
+
+    fun seleccionarTipo(nuevo: String) {
+        if (nuevo == tipo || !cargado) return
+        val iniciales = AstBase.pasosIniciales.map { PasoForm(it, "") }
+        if (tipo.isNotBlank() || pasos.toList() != iniciales || entiende || permisos) {
+            tipoPendiente = nuevo
+        } else aplicarTipo(nuevo)
+    }
 
     fun guardar() {
         intento = true
@@ -114,7 +134,12 @@ fun AstScreen(id: Long, onVolver: () -> Unit, onContinuar: () -> Unit, vm: PreCh
 
             AquaCard(espacio = 8.dp) {
                 Text("Tipo de faena", style = MaterialTheme.typography.titleMedium)
-                Selector("Faena crítica a realizar", Catalogos.tiposFaena, tipo, { tipo = it }, errores["tipo"], Icons.Outlined.Description)
+                Selector("Faena crítica a realizar", Catalogos.tiposFaena, tipo, { seleccionarTipo(it) }, errores["tipo"], Icons.Outlined.Description)
+                Text(
+                    "Al elegir la tarea se sugieren pasos editables. Revisa cada descripción y completa sus medidas de control. Plantilla académica, no procedimiento operativo.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
 
             pasos.forEachIndexed { i, paso ->
@@ -155,6 +180,13 @@ fun AstScreen(id: Long, onVolver: () -> Unit, onContinuar: () -> Unit, vm: PreCh
 
         }
     }
+    if (tipoPendiente.isNotBlank()) DialogoConfirmar(
+        titulo = "Cambiar tipo de faena",
+        texto = "Se reemplazarán los pasos actuales por la nueva plantilla y deberás revisar las medidas de control y confirmaciones nuevamente.",
+        textoConfirmar = "Cambiar tarea",
+        onConfirmar = { aplicarTipo(tipoPendiente); tipoPendiente = "" },
+        onCancelar = { tipoPendiente = "" }
+    )
 }
 
 @Composable

@@ -16,7 +16,8 @@ class SessionRepository(private val context: Context) {
     suspend fun login(usuario: String, clave: String): Usuario {
         val api = ApiFactory.crear(usuario, clave)
         val remota = api.sesion()
-        val u = Usuario(remota.nombre, remota.usuario, "", remota.rol)
+        require(remota.rol != cl.aquacheck.model.Rol.ADMIN) { "Administrador: utiliza el panel web" }
+        val u = Usuario(remota.nombre, remota.usuario, "", remota.rol, remota.centroId?.toLongOrNull())
         context.preferencias.edit { it[claveUsuario] = u.usuario }
         activa = u to api
         return u

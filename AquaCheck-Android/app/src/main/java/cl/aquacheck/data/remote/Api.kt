@@ -14,7 +14,7 @@ import retrofit2.http.*
 
 data class CentroRemoto(val id: Long, val nombre: String)
 data class BuzoRemoto(val id: Long, val nombre: String, val empresa: String, val categoria: String, val edad: Int, val examenVigente: Boolean, val testEsfuerzo: Boolean, val notaEscuela: Int?, val restriccion: String?, val imc: Double?)
-data class SesionRemota(val nombre: String, val usuario: String, val rol: Rol)
+data class SesionRemota(val nombre: String, val usuario: String, val rol: Rol, val centroId: String? = null)
 data class PersonaRemota(val buzoId: Long, val funcion: String, val saludRegistrada: Boolean, val temperatura: Double?, val sistolica: Int?, val diastolica: Int?, val saturacion: Int?, val pulso: Int?, val glicemia: Int?, val sintomas: Boolean, val malDescanso: Boolean, val medicamentos: Boolean, val halito: Boolean)
 data class ItemRemoto(val participanteId: Long?, val nombre: String, val estado: String, val observacion: String, val evidenciaId: String?)
 data class PasoRemoto(val descripcion: String, val medidaControl: String)
@@ -23,13 +23,21 @@ data class CrearRemoto(val id: String, val datos: DatosRemotos)
 data class ActualizarRemoto(val version: Long, val datos: DatosRemotos)
 data class CerrarRemoto(val version: Long)
 data class EvaluacionRemota(val resultado: String, val aprobado: Boolean, val motivos: List<String>)
-data class FaenaRemota(val id: String, val version: Long, val datos: DatosRemotos, val supervisor: String, val cerrado: Boolean, val evaluacion: EvaluacionRemota?, val cierre: String?, val bitacoras: List<BitacoraRemota>)
+data class FaenaRemota(val id: String, val version: Long, val datos: DatosRemotos, val supervisor: String, val cerrado: Boolean, val evaluacion: EvaluacionRemota?, val cierre: String?, val bitacoras: List<BitacoraRemota>, val creada: String? = null)
 data class BitacoraRemota(val buzoId: Long, val postProfundidad: Int?, val postTiempo: Int?, val postVelDescenso: Int?, val postVelAscenso: Int?, val postCondicion: String, val observaciones: String, val origen: String = "SIMULACION")
 data class PostRemoto(val version: Long, val bitacoras: List<BitacoraRemota>)
 data class EvidenciaRemota(val id: String, val faenaId: String, val equipo: String?, val nombreItem: String?, val fecha: String, val referenciaId: String?)
-data class AlertaRemota(val id: String, val motivo: String, val fecha: String, val estado: String)
+data class AlertaRemota(val id: String, val motivo: String, val fecha: String, val estado: String, val faenaId: String? = null)
+
+data class EventoRevisionRemoto(val accion: String, val comentario: String, val fecha: String, val responsable: String)
+data class RevisionRemota(val estado: String, val eventos: List<EventoRevisionRemoto>)
+data class SolicitudRevisionRemota(val version: Long, val comentario: String)
+data class CorreccionRemota(val version: Long, val items: List<ItemRemoto>, val comentario: String)
 
 interface AquaApi {
+    @GET("api/v1/faenas/{id}/revision") suspend fun revision(@Path("id") id: String): RevisionRemota
+    @POST("api/v1/faenas/{id}/revision") suspend fun solicitar(@Path("id") id: String, @Body solicitud: SolicitudRevisionRemota): RevisionRemota
+    @POST("api/v1/faenas/{id}/correccion") suspend fun corregir(@Path("id") id: String, @Body correccion: CorreccionRemota): FaenaRemota
     @GET("api/v1/sesion") suspend fun sesion(): SesionRemota
     @GET("api/v1/centros") suspend fun centros(): List<CentroRemoto>
     @GET("api/v1/buzos") suspend fun buzos(): List<BuzoRemoto>

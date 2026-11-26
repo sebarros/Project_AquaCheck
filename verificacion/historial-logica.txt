@@ -1,0 +1,15 @@
+OK: Faena de otro tel?fono aparece
+OK: Sin duplicado por ID remoto
+OK: Copia local sin cambios sigue visible
+OK: Bit?cora remota posterior visible
+OK: No se altera la bit?cora local
+OK: No se reemplaza estado LOCAL
+OK: No se reemplaza estado PENDIENTE
+OK: No se reemplaza estado POST_PENDIENTE
+OK: No se reemplaza estado ERROR
+OK: No se reemplaza estado BLOQUEADO
+OK: Contador combinado
+OK: Filtro remoto por centro y resultado
+OK: B?squeda sin coincidencias
+OK: Verde preliminar no cuenta como apto
+14 comprobaciones superadas (l?gica aislada, no Android/Room/Retrofit)

@@ -1,0 +1,2 @@
+RevisionScreen.kt: 0 syntax errors
+PerfilAvatar.kt: 0 syntax errors

@@ -18,10 +18,15 @@ import cl.aquacheck.model.Usuario
 
 @Composable
 fun PerfilAvatar(usuario: Usuario, tamano: Dp = 56.dp) {
-    if (usuario.rol == Rol.SUPERVISOR) {
+    val foto = when (usuario.rol) {
+        Rol.SUPERVISOR -> R.drawable.supervisor_demo
+        Rol.JEFE_CENTRO -> R.drawable.jefe_demo
+        else -> null
+    }
+    if (foto != null) {
         Image(
-            painter = painterResource(R.drawable.supervisor_demo),
-            contentDescription = "Fotografía ficticia del supervisor",
+            painter = painterResource(foto),
+            contentDescription = "Fotografía ficticia de perfil",
             contentScale = ContentScale.Crop,
             modifier = Modifier.size(tamano).clip(CircleShape).border(2.dp, Color.White, CircleShape)
         )

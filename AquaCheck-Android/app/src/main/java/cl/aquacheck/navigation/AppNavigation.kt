@@ -80,23 +80,36 @@ fun AppNavigation() {
         // region: pestañas principales
         composable(Rutas.INICIO) {
             sesion.usuario?.let { usuario ->
-                InicioScreen(
+                if (usuario.rol == Rol.JEFE_CENTRO) cl.aquacheck.ui.revision.RevisionScreen(usuario, onTab = nav::irATab, onBuzos = { nav.navigate(Rutas.BUZOS) }, onVolver = null)
+                else InicioScreen(
                     usuario = usuario,
                     onNuevo = { nav.navigate(Rutas.NUEVO) },
                     onHistorial = { nav.navigate(Rutas.HISTORIAL) { launchSingleTop = true } },
                     onBuzos = { nav.navigate(Rutas.BUZOS) { launchSingleTop = true } },
                     onTab = nav::irATab,
                     onDetalle = { nav.navigate(Rutas.detalle(it)) },
-                    onPostChequeo = { nav.navigate(Rutas.post(it)) }
+                    onRemota = { nav.navigate("detalle_remoto/${android.net.Uri.encode(it)}") },
+                    onPostChequeo = { nav.navigate(Rutas.post(it)) },
+                    onCompartidas = { nav.navigate("faenas_compartidas") }
                 )
             }
         }
 
+        composable("faenas_compartidas") {
+            sesion.usuario?.let { cl.aquacheck.ui.revision.RevisionScreen(it, onVolver = { nav.popBackStack() }) }
+        }
         composable(Rutas.HISTORIAL) {
-            HistorialScreen(
+            if (sesion.usuario?.rol == Rol.JEFE_CENTRO) sesion.usuario?.let { cl.aquacheck.ui.revision.RevisionScreen(it, onVolver = { nav.popBackStack() }) }
+            else HistorialScreen(
                 onVolver = { nav.popBackStack() },
-                onDetalle = { nav.navigate(Rutas.detalle(it)) }
+                onDetalle = { nav.navigate(Rutas.detalle(it)) },
+                onRemota = { nav.navigate("detalle_remoto/${android.net.Uri.encode(it)}") }
             )
+        }
+
+        composable("detalle_remoto/{remotoId}") { entry ->
+            val id = entry.arguments?.getString("remotoId")
+            sesion.usuario?.let { u -> if (id != null) cl.aquacheck.ui.revision.RevisionScreen(u, onVolver = { nav.popBackStack() }, idInicial = id) }
         }
 
         composable(Rutas.CUENTA) {
@@ -117,7 +130,7 @@ fun AppNavigation() {
         // region: registro de buzos
         composable(Rutas.BUZOS) {
             BuzosScreen(
-                rol = sesion.usuario?.rol ?: Rol.ADMIN,
+                rol = sesion.usuario?.rol ?: Rol.JEFE_CENTRO,
                 onVolver = { nav.popBackStack() },
                 onNuevo = { nav.navigate(Rutas.buzo(0L)) },
                 onEditar = { nav.navigate(Rutas.buzo(it)) }
@@ -197,7 +210,7 @@ fun AppNavigation() {
             val id = entry.id()
             DetalleScreen(
                 id = id,
-                rol = sesion.usuario?.rol ?: Rol.ADMIN,   // sin sesión: el rol de menos permisos
+                rol = sesion.usuario?.rol ?: Rol.JEFE_CENTRO,   // sin sesión: el rol de menos permisos
                 onVolver = { nav.popBackStack() },
                 onContinuar = { nav.navigate(Rutas.ast(id)) },
                 onPostChequeo = { nav.navigate(Rutas.post(id)) },

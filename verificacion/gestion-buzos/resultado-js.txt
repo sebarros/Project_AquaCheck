@@ -1,0 +1,8 @@
+OK Nombre y restricciones normalizados
+OK Números y booleanos enviados con tipo correcto
+OK Identidad fija en edición
+OK Nombre corto
+OK Edad fuera de rango
+OK IMC inválido
+OK Puntaje fuera de rango
+7/7 comprobaciones superadas
