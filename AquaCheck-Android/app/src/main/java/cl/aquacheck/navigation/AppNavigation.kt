@@ -1,6 +1,6 @@
 package cl.aquacheck.navigation
 
-// ARCHIVO: Navigation Compose: grafo de pantallas, pestañas principales y recorrido del flujo de una faena.
+ 
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -33,7 +33,7 @@ import cl.aquacheck.ui.home.InicioScreen
 import cl.aquacheck.ui.splash.SplashScreen
 import cl.aquacheck.viewmodel.SesionViewModel
 
-/** Cambia de pestaña (Inicio, Historial, Cuenta) sin apilar pantallas repetidas y recordando su estado. */
+ 
 private fun NavHostController.irATab(tab: TabPrincipal) {
     val ruta = when (tab) {
         TabPrincipal.INICIO -> Rutas.INICIO
@@ -49,8 +49,9 @@ private fun NavHostController.irATab(tab: TabPrincipal) {
 @Composable
 fun AppNavigation() {
     val nav = rememberNavController()
+    val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
     val scope = rememberCoroutineScope()
-    // ViewModel de la sesión: vive mientras la Activity esté abierta
+     
     val app = androidx.compose.ui.platform.LocalContext.current.applicationContext as cl.aquacheck.AquaCheckApp
     val sesionVm: SesionViewModel = viewModel(factory = androidx.lifecycle.viewmodel.viewModelFactory {
         initializer {
@@ -76,7 +77,7 @@ fun AppNavigation() {
 
     NavHost(navController = nav, startDestination = Rutas.SPLASH) {
 
-        // region: splash y login
+         
         composable(Rutas.SPLASH) {
             SplashScreen(onTerminado = {
                 scope.launch {
@@ -91,14 +92,14 @@ fun AppNavigation() {
                 nav.navigate(Rutas.INICIO) { popUpTo(Rutas.LOGIN) { inclusive = true } }
             }
         }
-        // endregion
+         
 
-        // region: pestañas principales
+         
         composable(Rutas.INICIO) {
             sesion.usuario?.let {
                 usuario ->
                 if (usuario.rol == Rol.JEFE_CENTRO) cl.aquacheck.ui.revision.RevisionScreen(usuario, onTab = nav::irATab,
-                    onBuzos = { nav.navigate(Rutas.BUZOS) }, onVolver = null, onPuertos = { nav.navigate("puertos") })
+                    onBuzos = { nav.navigate(Rutas.BUZOS) }, onVolver = null, onPuertos = { uriHandler.openUri("https://sitport.directemar.cl/#/general") })
                 else InicioScreen(
                     usuario = usuario,
                     onNuevo = { nav.navigate(Rutas.NUEVO) },
@@ -113,7 +114,7 @@ fun AppNavigation() {
                     },
                     onPostChequeo = { nav.navigate(Rutas.post(it)) },
                     onCompartidas = { nav.navigate("faenas_compartidas") },
-                    onPuertos = { nav.navigate("puertos") }
+                    onPuertos = { uriHandler.openUri("https://sitport.directemar.cl/#/general") }
                 )
             }
         }
@@ -165,9 +166,9 @@ fun AppNavigation() {
                 )
             }
         }
-        // endregion
+         
 
-        // region: registro de buzos
+         
         composable(Rutas.BUZOS) {
             BuzosScreen(
                 rol = sesion.usuario?.rol ?: Rol.JEFE_CENTRO,
@@ -182,9 +183,9 @@ fun AppNavigation() {
             if (sesion.usuario?.rol == Rol.ADMIN) BuzoFormScreen(id = entry.id(), onVolver = { nav.popBackStack() },
                 onGuardado = { nav.popBackStack() })
         }
-        // endregion
+         
 
-        // region: flujo de una faena (nueva → checklist → salud → resultado → confirmación)
+         
         composable(Rutas.NUEVO) {
             sesion.usuario?.takeIf { it.rol == Rol.SUPERVISOR }?.let {
                 usuario ->
@@ -240,7 +241,7 @@ fun AppNavigation() {
                 onInicio = {
                 nav.navigate(Rutas.INICIO) { popUpTo(Rutas.INICIO) { inclusive = true } }
                 },
-                // Al registrar, el flujo de revisión se cierra: "atrás" desde la confirmación lleva al inicio
+                 
                 onConfirmado = {
                 nav.navigate(Rutas.confirmacion(id)) { popUpTo(Rutas.INICIO) }
                 }
@@ -259,15 +260,15 @@ fun AppNavigation() {
                 onPostChequeo = { nav.navigate(Rutas.post(id)) }
             )
         }
-        // endregion
+         
 
-        // region: detalle y post-chequeo
+         
         composable(Rutas.DETALLE, arguments = argumentoId) {
             entry ->
             val id = entry.id()
             DetalleScreen(
                 id = id,
-                rol = sesion.usuario?.rol ?: Rol.JEFE_CENTRO, // sin sesión: el rol de menos permisos
+                rol = sesion.usuario?.rol ?: Rol.JEFE_CENTRO,  
                 onVolver = { nav.popBackStack() },
                 onContinuar = { nav.navigate(Rutas.ast(id)) },
                 onPostChequeo = { nav.navigate(Rutas.post(id)) },
@@ -287,12 +288,12 @@ fun AppNavigation() {
             PostChequeoScreen(
                 id,
                 onVolver = { nav.popBackStack() },
-                // Al guardar se muestra el detalle ya con el cierre; "atrás" vuelve al inicio
+                 
                 onGuardado = {
                 nav.navigate(Rutas.detalle(id)) { popUpTo(Rutas.INICIO) }
                 }
             )
         }
-        // endregion
+         
     }
 }

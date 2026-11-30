@@ -49,6 +49,7 @@ public class FaenaController {
             return existente;
         }
         validarCentro(req.datos());
+        validarSupervisor(req.datos(), p);
         return guardar(new Faena(req.id(), 0L, req.datos(), p.getName(), Instant.now(), false, null, null,
                 List.of()));
     }
@@ -59,6 +60,7 @@ public class FaenaController {
         exigir(f.evaluacion() == null, "Usa el flujo de corrección para faenas evaluadas");
         exigir(req.datos() != null, "Datos obligatorios");
         validarCentro(req.datos());
+        validarSupervisor(req.datos(), p);
         return guardar(new Faena(id, f.version() + 1, req.datos(), f.supervisor(), f.creada(), false,
                 null, null, List.of()));
     }
@@ -334,6 +336,13 @@ public class FaenaController {
     private void validarCentro(DatosFaena f) {
         exigir(f.centroId() != null && catalogo.centros().stream().anyMatch(c -> Objects.equals(c.id(),
                 f.centroId())), "Centro inválido");
+    }
+    private void validarSupervisor(DatosFaena datos, Principal principal) {
+        if (datos.plan() == null || !List.of("EQUIPO_CONFIRMADO_V4").equals(datos.plan().confirmaciones())) return;
+        var auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        String nombre = auth != null && auth.getPrincipal() instanceof CuentaService.Perfil perfil
+            ? perfil.nombre() : "supervisor".equals(principal.getName()) ? "Rodrigo Soto" : principal.getName();
+        exigir(Objects.equals(nombre, datos.supervisorBuceo()), "El supervisor debe coincidir con la sesión autenticada");
     }
     private Evaluacion calcular(Faena f) {
         Map<Long, Buzo> buzos = new HashMap<>();

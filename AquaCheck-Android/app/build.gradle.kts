@@ -10,7 +10,7 @@ plugins {
     jacoco
 }
 
-// Datos de firma opcionales (archivo keystore.properties en la raíz, fuera de git)
+ 
 val keystoreProps = Properties().apply {
     val archivo = rootProject.file("keystore.properties")
     if (archivo.exists()) archivo.inputStream().use { load(it) }
@@ -103,11 +103,11 @@ dependencies {
     implementation("androidx.work:work-runtime-ktx:2.10.1")
     testImplementation("io.mockk:mockk:1.14.2")
 
-    // Testing unitario (src/test)
+     
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
 
-    // Testing funcional/instrumentado (src/androidTest)
+     
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.runner)

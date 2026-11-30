@@ -1,6 +1,6 @@
 package cl.aquacheck.ui.splash
 
-// ARCHIVO: Pantalla de bienvenida: logo de AquaCheck sobre fondo blanco antes del inicio de sesión.
+ 
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing

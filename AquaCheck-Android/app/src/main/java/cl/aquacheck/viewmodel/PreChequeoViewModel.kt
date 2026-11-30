@@ -1,6 +1,6 @@
 package cl.aquacheck.viewmodel
 
-// ARCHIVO: ViewModel del flujo de una faena: crear, AST, checklist, evidencias, salud, resultado y post-chequeo.
+ 
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
@@ -41,11 +41,11 @@ data class PreChequeoUiState(
     val mensaje: String? = null,
     val exportando: Boolean = false,
     val archivo: ArchivoExportado? = null,
-    val archivoCorreo: ArchivoExportado? = null,   // PDF listo para adjuntar a un correo
-    val ultimoPdf: ArchivoExportado? = null        // último respaldo generado (se reutiliza para el correo)
+    val archivoCorreo: ArchivoExportado? = null,    
+    val ultimoPdf: ArchivoExportado? = null         
 )
 
-/** Valores sin procesar de los campos de salud de un buzo (vienen de la pantalla como texto). */
+ 
 data class DatosSalud(
     val temperatura: String, val sistolica: String, val diastolica: String, val saturacion: String,
     val pulso: String, val glicemia: String,
@@ -63,8 +63,8 @@ class PreChequeoViewModel(app: Application) : AndroidViewModel(app) {
     private var jobCarga: Job? = null
     private var creando = false
 
-    // region: cargar
-    /** Room es la fuente de verdad: cada pantalla carga la faena por id y se actualiza sola. */
+     
+     
     fun cargar(id: Long) {
         if (id == idCargado) return
         idCargado = id
@@ -92,22 +92,24 @@ class PreChequeoViewModel(app: Application) : AndroidViewModel(app) {
 
     fun mostrarMensaje(texto: String) = _uiState.update { it.copy(mensaje = texto) }
     fun consumirMensaje() = _uiState.update { it.copy(mensaje = null) }
-    /** El checklist (estados, observaciones y fotos) no se modifica una vez registrado o con la faena cerrada. */
+     
     private fun checklistBloqueado() = _uiState.value.registro?.let {
         it.cerrado || it.checklistConfirmado || it.remotoId.isNotBlank()
     } == true
-    // endregion
+     
 
-    // region: crear
-    /** La fecha y la hora no vienen de la pantalla: se toman automáticamente al crear el registro. */
+     
+     
     fun crear(
         centro: String, empresa: String, supervisorBuceo: String, profundidad: String,
         operativo: Buzo?, emergencia: Buzo?, responsable: String,
         asistente: String = "", adicionales: List<Buzo> = emptyList(), tiempoPrevisto: String = "", tabla: String = "", referencia: String = "", revisada: Boolean = false, limiteReferencia: String = "", onCreado: (Long) -> Unit
     ) {
-        val errores = Reglas.validarFaena(centro, empresa, supervisorBuceo, profundidad, operativo, emergencia).toMutableMap()
+        val sesion = getApplication<AquaCheckApp>().sesionRepository.actual()?.first ?: return
+        val nombreSupervisor = sesion.nombre
+        val errores = Reglas.validarFaena(centro, empresa, nombreSupervisor, profundidad, operativo, emergencia).toMutableMap()
         val personas = listOfNotNull(operativo, emergencia) + adicionales
-        if(asistente.trim().length < 5 || (personas.map { it.nombre } + listOf(supervisorBuceo, asistente)).map { it.trim().lowercase() }.distinct().size != personas.size+2) errores["asistente"] = "Supervisor, asistente y buzos deben ser distintos"
+        if(asistente.trim().length < 5 || (personas.map { it.nombre } + listOf(nombreSupervisor, asistente)).map { it.trim().lowercase() }.distinct().size != personas.size+2) errores["asistente"] = "Supervisor, asistente y buzos deben ser distintos"
         if(adicionales.isEmpty() || personas.map { it.id }.distinct().size != personas.size || adicionales.any {
             it.empresa != empresa || Reglas.motivosHabilitacion(it, profundidad.toIntOrNull()).isNotEmpty()
             }) errores["adicionales"] = "Selecciona al menos un segundo operativo habilitado y distinto"
@@ -121,9 +123,9 @@ class PreChequeoViewModel(app: Application) : AndroidViewModel(app) {
                 PreChequeo(
                     centro = centro, fecha = fecha, hora = hora,
                     buzo = personas.joinToString(" / ") { it.nombre },
-                    supervisor = responsable, empresaBuceo = empresa,
-                    supervisorBuceo = supervisorBuceo.trim(), profundidad = profundidad.trim().toInt(),
-                    syncOwner = getApplication<AquaCheckApp>().sesionRepository.actual()?.first?.usuario.orEmpty(),
+                    supervisor = nombreSupervisor, empresaBuceo = empresa,
+                    supervisorBuceo = nombreSupervisor.trim(), profundidad = profundidad.trim().toInt(),
+                    syncOwner = sesion.usuario,
                     asistente = asistente.trim(), tiempoPrevisto = tiempoPrevisto.toInt(), tablaReferencia = tabla, referenciaPlan = referencia.trim(), planRevisado = revisada, limiteReferencia = limiteReferencia.toInt()
                 ),
                 listOf(operativo to FuncionBuzo.OPERATIVO, emergencia to FuncionBuzo.EMERGENCIA) + adicionales.map { it to FuncionBuzo.OPERATIVO }
@@ -132,10 +134,10 @@ class PreChequeoViewModel(app: Application) : AndroidViewModel(app) {
             onCreado(id)
         }
     }
-    // endregion
+     
 
-    // region: AST
-    /** Guarda el análisis seguro del trabajo (tipo de faena, pasos con su medida de control y confirmaciones). */
+     
+     
     fun guardarAst(tipo: String, pasos: List<Pair<String, String>>, entiende: Boolean, permisos: Boolean, confirmaciones: List<String> = emptyList(), riesgos: List<String> = emptyList(), onOk: () -> Unit) {
         val actual = _uiState.value.registro ?: return
         if (actual.cerrado || actual.checklistConfirmado || actual.remotoId.isNotBlank()) {
@@ -159,9 +161,9 @@ class PreChequeoViewModel(app: Application) : AndroidViewModel(app) {
             onOk()
         }
     }
-    // endregion
+     
 
-    // region: checklist
+     
     fun cambiarEstado(itemId: Long, estado: EstadoItem) {
         if (checklistBloqueado()) return
         viewModelScope.launch { repo.actualizarEstado(itemId, estado) }
@@ -172,7 +174,7 @@ class PreChequeoViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { repo.actualizarObservacion(itemId, texto) }
     }
 
-    /** Foto de un ítem tomada con la cámara (con sello de fecha y hora): se reduce y se asocia al ítem. */
+     
     fun guardarFotoCamara(itemId: Long, archivo: File) {
         if (checklistBloqueado()) {
             archivo.delete();
@@ -186,7 +188,7 @@ class PreChequeoViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** Foto de evidencia general de la faena (equipo, buzos equipados o check firmado). */
+     
     fun guardarFotoGeneral(slot: SlotEvidencia, archivo: File) {
         if (checklistBloqueado()) {
             archivo.delete();
@@ -226,24 +228,24 @@ class PreChequeoViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** La foto reemplazada ya no se usa: se borra para no dejar archivos huérfanos. */
+     
     private suspend fun borrarSiReemplazada(anterior: String, nueva: String) {
         if (anterior.isNotBlank() && anterior != nueva) withContext(Dispatchers.IO) { Almacenamiento.borrar(anterior) }
     }
 
-    /**
-    * Validación del checklist (la lógica vive en [Reglas]). [borradores] trae lo que el usuario
-    * está escribiendo y quizá aún no llegó a la base de datos.
-    */
+    
+
+
+
     fun erroresChecklist(borradores: Map<Long, String> = emptyMap()): List<Reglas.ErrorItem> =
     Reglas.erroresChecklist(_uiState.value.items.map {
         it.copy(observacion = borradores[it.id] ?: it.observacion)
         })
 
-    /**
-    * Deja registrado el checklist al avanzar a la salud de los buzos: desde aquí no se puede modificar.
-    * [borradores] trae lo último que escribió el usuario, para guardarlo antes de bloquear.
-    */
+    
+
+
+
     fun registrarChecklist(borradores: Map<Long, String>, onOk: () -> Unit) {
         val estado = _uiState.value
         val actual = estado.registro ?: return
@@ -261,10 +263,10 @@ class PreChequeoViewModel(app: Application) : AndroidViewModel(app) {
             onOk()
         }
     }
-    // endregion
+     
 
-    // region: salud
-    /** Registra la salud de un buzo. Son datos sensibles: una vez guardados no se pueden modificar. */
+     
+     
     fun guardarSalud(participanteId: Long, datos: DatosSalud, onOk: () -> Unit) {
         val estado = _uiState.value
         val p = estado.participantes.firstOrNull { it.id == participanteId } ?: return
@@ -292,10 +294,10 @@ class PreChequeoViewModel(app: Application) : AndroidViewModel(app) {
             onOk()
         }
     }
-    // endregion
+     
 
-    // region: cierre
-    /** Calcula el resultado de la faena y la cierra: desde aquí el registro ya no se puede modificar. */
+     
+     
     fun confirmar(onOk: () -> Unit) {
         val estado = _uiState.value
         val actual = estado.registro ?: return
@@ -310,10 +312,10 @@ class PreChequeoViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /**
-    * Post-chequeo de todos los buzos. [campos] usa claves "{idBuzo}:{campo}" (condicion, saturacion, profundidad,
-    * tiempo, vDesc, vAsc). Se completa una única vez y solo para faenas ya registradas.
-    */
+    
+
+
+
     fun guardarPost(campos: Map<String, String>, observacion: String, onOk: (ArchivoExportado?) -> Unit) {
         val estado = _uiState.value
         val actual = estado.registro ?: return
@@ -338,7 +340,7 @@ class PreChequeoViewModel(app: Application) : AndroidViewModel(app) {
         _uiState.update { it.copy(errores = errores) }
         if (errores.isNotEmpty()) return
 
-        val (fecha, hora) = Reglas.marcaTiempo()   // sello automático del post-chequeo
+        val (fecha, hora) = Reglas.marcaTiempo()    
         val actualizados = estado.participantes.map {
             p ->
             p.copy(
@@ -352,12 +354,12 @@ class PreChequeoViewModel(app: Application) : AndroidViewModel(app) {
             )
         }
         val registroFinal = actual.copy(postCompletado = true, postObservacion = observacion.trim(), postFecha = fecha, postHora = hora, syncEstado = "POST_PENDIENTE", syncMensaje = "Pendiente de sincronizar")
-        _uiState.update { it.copy(exportando = true) }   // evita doble toque mientras se guarda y respalda
+        _uiState.update { it.copy(exportando = true) }    
         viewModelScope.launch {
             repo.guardarPost(registroFinal, actualizados)
             cl.aquacheck.data.remote.SyncTrabajo.programar(getApplication())
-            // Respaldo automático: PDF completo (con el post-chequeo) en Descargas/AquaCheck.
-            // Si falla, el cierre ya quedó guardado en la base de datos y el flujo continúa.
+             
+             
             val archivo = withContext(Dispatchers.IO) {
                 runCatching {
                     Exportador.exportar(getApplication(), registroFinal, estado.items, actualizados, estado.pasos, FormatoExport.PDF, "_post")
@@ -366,7 +368,7 @@ class PreChequeoViewModel(app: Application) : AndroidViewModel(app) {
             _uiState.update {
                 it.copy(exportando = false, ultimoPdf = archivo ?: it.ultimoPdf)
             }
-            onOk(archivo)   // la pantalla abre el correo con el PDF adjunto y luego navega
+            onOk(archivo)    
         }
     }
 
@@ -381,10 +383,10 @@ class PreChequeoViewModel(app: Application) : AndroidViewModel(app) {
             onOk()
         }
     }
-    // endregion
+     
 
-    // region: exportar
-    /** Genera el informe en el formato elegido y lo guarda en Descargas/AquaCheck. */
+     
+     
     fun exportar(formato: FormatoExport, paraCorreo: Boolean = false) {
         val estado = _uiState.value
         val registro = estado.registro ?: return
@@ -416,7 +418,7 @@ class PreChequeoViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** Prepara el informe PDF para enviarlo por correo; reutiliza el respaldo ya generado si existe. */
+     
     fun enviarPorCorreo() {
         val existente = _uiState.value.ultimoPdf
         if (existente != null) _uiState.update { it.copy(archivoCorreo = existente) }
@@ -425,5 +427,5 @@ class PreChequeoViewModel(app: Application) : AndroidViewModel(app) {
 
     fun consumirArchivo() = _uiState.update { it.copy(archivo = null) }
     fun consumirArchivoCorreo() = _uiState.update { it.copy(archivoCorreo = null) }
-    // endregion
+     
 }

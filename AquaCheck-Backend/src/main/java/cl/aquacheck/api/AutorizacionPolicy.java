@@ -2,7 +2,7 @@ package cl.aquacheck.api;
 import java.time.*;
 import java.util.*;
 import static cl.aquacheck.api.Model.*;
-/** Solo decisiones internas de una simulación. No es una autorización marítima. */
+ 
 final class AutorizacionPolicy {
     static final String SITPORT = "https://sitport.directemar.cl/#/general";
     static final String TABLAS = "https://www.directemar.cl/directemar/site/docs/20210827/20210827121836/8330_1_160821_directemar.pdf";
@@ -33,9 +33,10 @@ final class AutorizacionPolicy {
             if (persona == null || persona.buzoId() == null || !buzos.containsKey(persona.buzoId()) || !nombres.add(nombre(buzos.get(persona.buzoId()).nombre())))errores.add("Integrantes repetidos o no registrados");
         }
         var confirmaciones = Reglas.lista(p.confirmaciones());
+        if (confirmaciones.equals(List.of("EQUIPO_CONFIRMADO_V4")) && buzos.values().stream().noneMatch(x -> nombre(x.nombre()).equals(nombre(p.asistente())) && Objects.equals(x.empresa(), f.empresaBuceo()))) errores.add("Asistente de superficie no registrado en la empresa");
         var confirmados = new HashSet<String>();
         confirmaciones.forEach(x -> confirmados.add(nombre(x)));
-        if (!confirmaciones.equals(List.of("EQUIPO_CONFIRMADO_V3")) && (!nombres.equals(confirmados) || confirmaciones.size() != nombres.size()))errores.add("Falta confirmación del equipo en el AST");
+        if (!confirmaciones.equals(List.of("EQUIPO_CONFIRMADO_V3")) && !confirmaciones.equals(List.of("EQUIPO_CONFIRMADO_V4")) && (!nombres.equals(confirmados) || confirmaciones.size() != nombres.size()))errores.add("Falta confirmación del equipo en el AST");
         if (!Reglas.rango(p.tiempoPrevisto(), 1, 600) || !Set.of("ESPANOLA", "AMERICANA").contains(Objects.toString(p.tabla(),
                 "")) || !Reglas.texto(p.referencia()) || p.referencia().strip().length()<8 || !Reglas.si(p.revisada()) || !Reglas.rango(p.limiteReferencia(),
                 1, 600) || p.tiempoPrevisto() == null || p.limiteReferencia() == null || p.tiempoPrevisto()>p.limiteReferencia())errores.add("Planificación incompleta: tiempo, tabla y revisión documentada");

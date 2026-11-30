@@ -1,6 +1,6 @@
 package cl.aquacheck.ui.faena
 
-// ARCHIVO: Confirmación del registro guardado, con descarga del informe y accesos rápidos.
+ 
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -66,7 +66,7 @@ fun ConfirmacionScreen(id: Long, onInicio: () -> Unit, onDetalle: () -> Unit, on
     var descargando by remember { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
 
-    // El check aparece con un pequeño rebote al entrar
+     
     val escala = remember { Animatable(0.6f) }
     LaunchedEffect(Unit) {
         escala.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy))
@@ -74,7 +74,7 @@ fun ConfirmacionScreen(id: Long, onInicio: () -> Unit, onDetalle: () -> Unit, on
 
     EfectosMensajes(state.mensaje, state.archivo, snackbar, vm::consumirMensaje, vm::consumirArchivo)
 
-    // Respaldo automático: al registrar la faena se guarda un PDF en Descargas/AquaCheck (una sola vez)
+     
     var respaldado by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(registro?.id, registro?.cerrado) {
         if (registro != null && registro.cerrado && !respaldado) {
@@ -83,7 +83,7 @@ fun ConfirmacionScreen(id: Long, onInicio: () -> Unit, onDetalle: () -> Unit, on
         }
     }
 
-    // Envío del informe por correo (abre el selector de apps de correo con el PDF adjunto)
+     
     val context = LocalContext.current
     LaunchedEffect(state.archivoCorreo) {
         state.archivoCorreo?.let {

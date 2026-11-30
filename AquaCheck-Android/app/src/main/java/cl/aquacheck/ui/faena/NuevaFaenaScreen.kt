@@ -1,6 +1,6 @@
 package cl.aquacheck.ui.faena
 
-// ARCHIVO: Paso 1 del flujo: datos de la faena, equipo de buceo (operativo y emergencia) y registro automático.
+ 
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -71,11 +71,12 @@ fun NuevaFaenaScreen(
     }
     var centro by rememberSaveable { mutableStateOf("") }
     var empresa by rememberSaveable { mutableStateOf("") }
-    var supervisorBuceo by rememberSaveable { mutableStateOf("") }
+    val supervisorBuceo = usuario.nombre
     var profundidad by rememberSaveable { mutableStateOf("") }
     var operativoId by rememberSaveable { mutableStateOf<Long?>(null) }
     var emergenciaId by rememberSaveable { mutableStateOf<Long?>(null) }
-    var asistente by rememberSaveable { mutableStateOf("") }
+    var asistenteId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var plazasAdicionales by rememberSaveable { mutableStateOf(1) }
     var adicionales by rememberSaveable { mutableStateOf(arrayListOf<Long>()) }
     var tiempo by rememberSaveable { mutableStateOf("") }
     var tabla by rememberSaveable { mutableStateOf("") }
@@ -83,8 +84,8 @@ fun NuevaFaenaScreen(
     var referencia by rememberSaveable { mutableStateOf("") }
     var revisada by rememberSaveable { mutableStateOf(false) }
 
-    // Fecha y hora automáticas (solo lectura): el reloj de la pantalla avanza solo; el registro
-    // toma su sello de tiempo en el instante en que se crea (ver PreChequeoViewModel.crear).
+     
+     
     var ahora by remember { mutableStateOf(Reglas.marcaTiempo()) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -93,7 +94,7 @@ fun NuevaFaenaScreen(
         }
     }
 
-    // Solo se ofrecen los buzos de la empresa elegida; la etiqueta avisa si no están habilitados.
+     
     val deLaEmpresa = buzos.buzos.filter { it.empresa == empresa }
     fun etiqueta(b: Buzo): String {
         val estado = if (Reglas.estaHabilitado(b)) "" else " · No habilitado"
@@ -101,6 +102,13 @@ fun NuevaFaenaScreen(
     }
     val operativo = deLaEmpresa.firstOrNull { it.id == operativoId }
     val emergencia = deLaEmpresa.firstOrNull { it.id == emergenciaId }
+    val asistente = deLaEmpresa.firstOrNull { it.id == asistenteId }
+    val ocupados = listOfNotNull(operativoId, emergenciaId, asistenteId).toSet() + adicionales
+    fun opciones(actual: Long?) = deLaEmpresa.filter {
+        it.nombre.trim().lowercase() != usuario.nombre.trim().lowercase() &&
+            (it.id == actual || it.id !in ocupados)
+    }
+    fun idElegido(texto: String) = deLaEmpresa.firstOrNull { etiqueta(it) == texto }?.id
 
     Scaffold(topBar = { AquaTopBar("Nueva faena", onVolver) }) {
         padding ->
@@ -109,7 +117,7 @@ fun NuevaFaenaScreen(
                 "Crear faena y planificar el AST",
                 onClick = {
                 vm.crear(centro, empresa, supervisorBuceo, profundidad, operativo, emergencia, usuario.nombre,
-                    asistente, deLaEmpresa.filter { it.id in adicionales }, tiempo, tabla, referencia,
+                    asistente?.nombre.orEmpty(), deLaEmpresa.filter { it.id in adicionales }, tiempo, tabla, referencia,
                     revisada, limite, onCreado)
                 },
                 icono = Icons.AutoMirrored.Filled.ArrowForward
@@ -138,64 +146,63 @@ fun NuevaFaenaScreen(
                         empresa = nueva
                         operativoId = null
                         emergenciaId = null
+                        asistenteId = null
+                        plazasAdicionales = 1
                         adicionales = arrayListOf()
                     }
                     },
                     state.errores["empresa"], Icons.Outlined.Engineering
                 )
                 CampoTexto(
-                    supervisorBuceo, { supervisorBuceo = it.take(60) }, "Supervisor de buceo",
-                    error = state.errores["supervisorBuceo"], icono = Icons.Outlined.Badge, imeAction = ImeAction.Next
-                )
-                CampoTexto(asistente, { asistente = it.take(60) }, "Asistente de superficie", error = state.errores["asistente"])
-                CampoTexto(
-                    profundidad, { profundidad = it.filter(Char::isDigit).take(2) }, "Profundidad prevista",
+                    profundidad, { profundidad = it.filter(Char::isDigit).take(2); revisada = false }, "Profundidad prevista",
                     error = state.errores["profundidad"], teclado = KeyboardType.Number, icono = Icons.Outlined.Straighten,
                     sufijo = "m", ayuda = "Profundidad máxima que alcanzará la faena", imeAction = ImeAction.Done
                 )
             }
 
-            cl.aquacheck.ui.components.MarineCard(centro)
             AquaCard(espacio = 8.dp) {
-                Text("Equipo de buceo", style = MaterialTheme.typography.titleMedium)
-                Text(
-                    "Mínimo 5 integrantes · supervisor y asistente en superficie.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                Text("Equipo de trabajo", style = MaterialTheme.typography.titleMedium)
+                DatoFila("Supervisor responsable", supervisorBuceo, Icons.Outlined.Badge)
+                Text("Asignado desde tu sesión", style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary)
+                HorizontalDivider()
                 if (empresa.isBlank()) {
-                    Text("Elige primero la empresa de buceo.", style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("Selecciona la empresa para asignar el equipo.", style = MaterialTheme.typography.bodyMedium)
                 } else {
-                    Selector(
-                        "Buzo operativo", deLaEmpresa.map(::etiqueta), operativo?.let(::etiqueta).orEmpty(),
-                        {
-                        elegido ->
-                        operativoId = deLaEmpresa.firstOrNull { etiqueta(it) == elegido }?.id
-                        adicionales = ArrayList(adicionales.filter { it != operativoId })
-                        },
-                        state.errores["operativo"], Icons.Outlined.Person
-                    )
-                    Selector(
-                        "Buzo de emergencia", deLaEmpresa.map(::etiqueta), emergencia?.let(::etiqueta).orEmpty(),
-                        {
-                        elegido ->
-                        emergenciaId = deLaEmpresa.firstOrNull { etiqueta(it) == elegido }?.id
-                        adicionales = ArrayList(adicionales.filter { it != emergenciaId })
-                        },
-                        state.errores["emergencia"], Icons.Outlined.Support
-                    )
-                    Text("Segundo operativo y adicionales", style = MaterialTheme.typography.titleSmall)
-                    deLaEmpresa.filter { it.id != operativoId && it.id != emergenciaId }.forEach {
-                        b ->
-                        androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                            androidx.compose.material3.Checkbox(checked = b.id in adicionales, onCheckedChange = {
-                                marcado -> adicionales = ArrayList(if (marcado) adicionales + b.id else adicionales.filter { it != b.id })
-                                })
-                            Text(etiqueta(b))
-                        }
+                    Selector("Asistente de superficie", opciones(asistenteId).map(::etiqueta),
+                        asistente?.let(::etiqueta).orEmpty(), { asistenteId = idElegido(it) },
+                        state.errores["asistente"], Icons.Outlined.Person)
+                    Selector("Buzo operativo 1", opciones(operativoId).map(::etiqueta),
+                        operativo?.let(::etiqueta).orEmpty(), { operativoId = idElegido(it) },
+                        state.errores["operativo"], Icons.Outlined.Person)
+                    Selector("Buzo de emergencia", opciones(emergenciaId).map(::etiqueta),
+                        emergencia?.let(::etiqueta).orEmpty(), { emergenciaId = idElegido(it) },
+                        state.errores["emergencia"], Icons.Outlined.Support)
+                    repeat(plazasAdicionales) { indice ->
+                        val actual = adicionales.getOrNull(indice)
+                        Selector("Buzo operativo ${indice + 2}", opciones(actual).map(::etiqueta),
+                            deLaEmpresa.firstOrNull { it.id == actual }?.let(::etiqueta).orEmpty(),
+                            { elegido ->
+                                idElegido(elegido)?.let { id ->
+                                    adicionales = ArrayList(adicionales.toMutableList().apply {
+                                        if (indice < size) set(indice, id) else add(id)
+                                    })
+                                }
+                            }, if (indice == 0) state.errores["adicionales"] else null, Icons.Outlined.Person)
                     }
-                    state.errores["adicionales"]?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                    androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        androidx.compose.material3.TextButton(onClick = { plazasAdicionales++ },
+                            enabled = adicionales.size == plazasAdicionales && opciones(null).isNotEmpty()) {
+                            Text("+ Agregar operativo")
+                        }
+                        if (plazasAdicionales > 1) androidx.compose.material3.TextButton(onClick = {
+                            plazasAdicionales--
+                            adicionales = ArrayList(adicionales.take(plazasAdicionales))
+                        }) { Text("Quitar último") }
+                    }
+                    if (deLaEmpresa.size < 4) Text("Se requieren cuatro personas distintas del catálogo. Solicita al administrador completar las fichas de la empresa.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                    Text("Mínimo cinco integrantes. Supervisor y asistente permanecen en superficie.",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
 

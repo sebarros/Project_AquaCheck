@@ -38,7 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cl.aquacheck.AquaCheckApp
 import cl.aquacheck.R
-import cl.aquacheck.ui.components.AquaMark
+import cl.aquacheck.ui.components.AquaLogo
 import cl.aquacheck.ui.components.CampoTexto
 import cl.aquacheck.ui.theme.AzulMarino
 import cl.aquacheck.viewmodel.SesionViewModel
@@ -171,12 +171,7 @@ private fun EncabezadoLogin() {
                 Color(0xFF064773), Color(0xF0064F80), Color(0xB0096399), Color(0x35168BCB)))))
         Column(Modifier.widthIn(max = 560.dp).padding(start = 26.dp, end = 26.dp, top = 22.dp, bottom = 42.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Surface(shape = RoundedCornerShape(14.dp), color = Color.White) {
-                    AquaMark(ancho = 30.dp, modifier = Modifier.padding(7.dp))
-                }
-                Text("AquaChile", color = Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            }
+            AquaLogo(ancho = 150.dp)
             Spacer(Modifier.height(5.dp))
             Text("AquaCheck", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold,
                 color = Color.White)

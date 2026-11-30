@@ -59,6 +59,19 @@ public final class Checklist {
         new Plantilla("Oxígeno de contingencia disponible", true, false),
         new Plantilla("Señalización, comunicaciones y condiciones del mar verificadas", false, false)
     );
+    public static final List<Plantilla> POR_ROL = List.of(
+        new Plantilla("Regulador, botella de emergencia, umbilical y manifold block", true, true),
+        new Plantilla("Máscara facial con comunicaciones, arnés y lastre de escape rápido, traje, cuchillo, profundímetro, reloj, aletas y dispositivo de buceo", false, true),
+        new Plantilla("Aletas (evidencia)", true, false),
+        new Plantilla("Dispositivo Census (evidencia)", true, false),
+        new Plantilla("Maleta de suministro de aire (evidencia)", true, false),
+        new Plantilla("Filtros del compresor (evidencia)", true, false),
+        new Plantilla("Compresor operativo, filtros Kaeser y ubicación de toma de aire", true, false),
+        new Plantilla("Filtros tomadores de aire y consola", false, false),
+        new Plantilla("Buzo de emergencia disponible y equipado", true, false),
+        new Plantilla("Oxígeno de contingencia disponible", true, false),
+        new Plantilla("Señalización, comunicaciones y condiciones del mar verificadas", false, false)
+    );
     public static final Map<String, String> TAREAS = Map.of(
         "Reparación de red pecera", "Verificación específica de reparación de red pecera",
         "Cambio de red lobera", "Verificación específica de cambio de red lobera",
@@ -76,9 +89,10 @@ public final class Checklist {
     public static List<Plantilla> para(Model.DatosFaena f) {
         if (f.plan() == null)return ITEMS;
         boolean v3 = List.of("EQUIPO_CONFIRMADO_V3").equals(f.plan().confirmaciones());
-        var r = new ArrayList<>(v3 ? RESUMIDO : COMPACTO);
-        var tareas = v3 ? TAREAS_RESUMIDAS : TAREAS;
-        r.add(new Plantilla(tareas.getOrDefault(Objects.toString(f.tipoFaena(), ""), v3 ? TAREAS_RESUMIDAS.get("Otra faena crítica de buceo") : "Verificación específica de la tarea declarada"),
+        boolean v4 = List.of("EQUIPO_CONFIRMADO_V4").equals(f.plan().confirmaciones());
+        var r = new ArrayList<>(v4 ? POR_ROL : v3 ? RESUMIDO : COMPACTO);
+        var tareas = v3 || v4 ? TAREAS_RESUMIDAS : TAREAS;
+        r.add(new Plantilla(tareas.getOrDefault(Objects.toString(f.tipoFaena(), ""), v3 || v4 ? TAREAS_RESUMIDAS.get("Otra faena crítica de buceo") : "Verificación específica de la tarea declarada"),
                 false, false));
         return List.copyOf(r);
     }
@@ -86,6 +100,7 @@ public final class Checklist {
         var r = new ArrayList<>(ITEMS);
         r.addAll(COMPACTO);
         r.addAll(RESUMIDO);
+        r.addAll(POR_ROL);
         TAREAS.values().forEach(t -> r.add(new Plantilla(t, false, false)));
         TAREAS_RESUMIDAS.values().forEach(t -> r.add(new Plantilla(t, false, false)));
         return r;

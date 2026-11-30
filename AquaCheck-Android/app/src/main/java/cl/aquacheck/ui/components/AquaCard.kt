@@ -1,6 +1,6 @@
 package cl.aquacheck.ui.components
 
-// ARCHIVO: Bloques base de diseño: tarjeta con borde fino, títulos de sección, filas de datos e iconos.
+ 
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -26,7 +26,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-/** Tarjeta blanca con borde fino (sin sombras pesadas). Si recibe [onClick] es tocable. */
+ 
 @Composable
 fun AquaCard(
     modifier: Modifier = Modifier,
@@ -54,7 +54,7 @@ fun AquaCard(
     }
 }
 
-/** Título de sección con descripción opcional y una acción a la derecha (por ejemplo "Ver todo"). */
+ 
 @Composable
 fun SeccionTitulo(
     titulo: String,
@@ -73,7 +73,7 @@ fun SeccionTitulo(
     }
 }
 
-/** Icono dentro de un círculo suave: se usa en tarjetas, listas y estados vacíos. */
+ 
 @Composable
 fun IconoCirculo(
     icono: ImageVector,
@@ -86,7 +86,7 @@ fun IconoCirculo(
     }
 }
 
-/** Fila "etiqueta + valor" con icono opcional, para tarjetas de datos. */
+ 
 @Composable
 fun DatoFila(etiqueta: String, valor: String, icono: ImageVector? = null, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -98,7 +98,7 @@ fun DatoFila(etiqueta: String, valor: String, icono: ImageVector? = null, modifi
     }
 }
 
-/** Círculo con iniciales (perfil del usuario). */
+ 
 @Composable
 fun Avatar(nombre: String, tamano: Dp = 44.dp, modifier: Modifier = Modifier) {
     val iniciales = nombre.trim().split(" ").filter { it.isNotBlank() }.take(2).joinToString("") { it.first().uppercase() }

@@ -150,7 +150,7 @@ class InformeFaena {
                     nodo("", x);
                 }
                 if (n.isEmpty())linea("Sin registros");
-            } else linea((clave.isEmpty()?"":clave + ": ") + ("EQUIPO_CONFIRMADO_V3".equals(n.asText())?"Comprensión confirmada por el equipo":n.asText()));
+            } else linea((clave.isEmpty()?"":clave + ": ") + (Set.of("EQUIPO_CONFIRMADO_V3", "EQUIPO_CONFIRMADO_V4").contains(n.asText())?"Comprensión confirmada por el equipo":n.asText()));
         }
         void logo(byte[] bytes)throws IOException {
             try {

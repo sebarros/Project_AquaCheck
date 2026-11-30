@@ -1,6 +1,6 @@
 package cl.aquacheck.ui.home
 
-// ARCHIVO: Pantalla de inicio: saludo, acción principal, resumen de resultados y actividad reciente.
+ 
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -140,7 +140,7 @@ fun InicioScreen(
             contentPadding = PaddingValues(horizontal = 18.dp, vertical = 18.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // Bienvenida: el bloque azul saluda al usuario (la acción "Nueva faena" ya está en la barra inferior)
+             
             item {
                 Row(
                     Modifier
@@ -157,7 +157,7 @@ fun InicioScreen(
                         Text(usuario.nombre, style = MaterialTheme.typography.titleLarge, color = Color.White)
                         Text(usuario.rol.etiqueta, style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.85f))
                         Text(
-                            if (esSupervisor) "Inicia una faena con el botón «Nueva faena»: AST, checklist TPR-24 y salud de los buzos."
+                            if (esSupervisor) "Inicia una faena con el botón «Nueva faena»: AST, checklist DPR-24 y salud de los buzos."
                             else "Consulta el historial de faenas, su checklist y sus evidencias.",
                             style = MaterialTheme.typography.bodySmall,
                             color = Color.White.copy(alpha = 0.9f),
@@ -177,12 +177,13 @@ fun InicioScreen(
                         Icon(Icons.Default.Info, contentDescription = null, tint = AzulOceano)
                         Column(Modifier.weight(1f)) {
                             Text("Consultar puerto", style = MaterialTheme.typography.titleMedium)
-                            Text("Situación portuaria y condiciones marítimas", style = MaterialTheme.typography.bodySmall)
+                            Text("Abrir SITPORT · DIRECTEMAR", style = MaterialTheme.typography.bodySmall)
                         }
                         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
                     }
                 }
             }
+            item { cl.aquacheck.ui.components.OleajeInicio(state.bandeja.centros.map { it.nombre }.ifEmpty { cl.aquacheck.util.Catalogos.centros }) }
             if (esSupervisor) item {
                 AquaCard(onClick = onCompartidas, fondo = cl.aquacheck.ui.theme.AzulSuave) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -196,7 +197,7 @@ fun InicioScreen(
                     }
                 }
             }
-            // Pendientes del supervisor (borradores y post-chequeos)
+             
             if (esSupervisor && (borradores.isNotEmpty() || pendientesPost.isNotEmpty())) {
                 item {
                     SeccionTitulo("Requieren tu atención", "${borradores.size + pendientesPost.size} faena(s) por completar")
@@ -211,7 +212,7 @@ fun InicioScreen(
                 }
             }
 
-            // Resumen
+             
             item {
                 SeccionTitulo("Resumen de faenas", "${registros.size + compartidas.size} registro(s) almacenado(s)")
             }
@@ -235,7 +236,7 @@ fun InicioScreen(
                 }
             }
 
-            // Acceso al historial completo (búsqueda y filtros)
+             
             item {
                 AquaCard(onClick = onHistorial) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -253,7 +254,7 @@ fun InicioScreen(
                 }
             }
 
-            // Registro de buzos y su habilitación
+             
             item {
                 AquaCard(onClick = onBuzos) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -271,7 +272,7 @@ fun InicioScreen(
                 }
             }
 
-            // Actividad reciente
+             
             item {
                 SeccionTitulo("Actividad reciente", "Últimos registros de la aplicación") {
                     if (registros.size + compartidas.size > 4) TextButton(onClick = onHistorial) { Text("Ver todo") }

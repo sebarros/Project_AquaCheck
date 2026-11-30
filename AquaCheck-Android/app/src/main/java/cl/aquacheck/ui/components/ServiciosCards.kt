@@ -3,6 +3,7 @@ package cl.aquacheck.ui.components
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import cl.aquacheck.AquaCheckApp
 import cl.aquacheck.data.remote.*
 import kotlinx.coroutines.CancellationException
@@ -24,7 +25,7 @@ fun EstadoConexion() {
 }
 
 @Composable
-fun MarineCard(centro: String) {
+fun MarineCard(centro: String, integrado: Boolean = false) {
     var datos by remember(centro) { mutableStateOf<MarineCurrent?>(null) }
     var estado by remember(centro) { mutableStateOf("Consultando…") }
     val repo = remember { MarineRepository() }
@@ -34,14 +35,17 @@ fun MarineCard(centro: String) {
             estado = "Sin datos disponibles"
         } catch (e: CancellationException) { throw e } catch (e: Exception) { estado = "Sin conexión al servicio marítimo" }
     }
-    if (centro.isNotBlank()) AquaCard {
-        Text("Contexto marítimo · Open-Meteo", style = MaterialTheme.typography.titleSmall)
-        val d = datos
-        if (d == null) Text(estado) else {
-            Text("Oleaje: ${d.wave_height?.let { "$it m" } ?: "Sin dato"} · Dirección: ${d.wave_direction?.let { "$it°" } ?: "Sin dato"} · Período: ${d.wave_period?.let { "$it s" } ?: "Sin dato"}")
-            Text(d.time.orEmpty(), style = MaterialTheme.typography.labelSmall)
+    if (centro.isNotBlank()) {
+        val contenido: @Composable () -> Unit = {
+            Text("Contexto marítimo · Open-Meteo", style = MaterialTheme.typography.titleSmall)
+            val d = datos
+            if (d == null) Text(estado) else {
+                Text("Oleaje: ${d.wave_height?.let { "$it m" } ?: "Sin dato"} · Dirección: ${d.wave_direction?.let { "$it°" } ?: "Sin dato"} · Período: ${d.wave_period?.let { "$it s" } ?: "Sin dato"}")
+                Text(d.time.orEmpty(), style = MaterialTheme.typography.labelSmall)
+            }
+            Text("Punto costero aproximado. Solo informativo; no autoriza faenas.", style = MaterialTheme.typography.bodySmall)
         }
-        Text("Punto costero aproximado. Solo informativo; no autoriza faenas.", style = MaterialTheme.typography.bodySmall)
+        if (integrado) contenido() else AquaCard { contenido() }
     }
 }
 
@@ -82,4 +86,19 @@ fun AlertasCard() {
                 }) { Text("Marcar revisada") }
         }
     }
+}
+
+@Composable
+fun OleajeInicio(centros: List<String>) {
+    val opciones = centros.distinct()
+    var seleccionado by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
+    val centro = seleccionado.takeIf { it in opciones } ?: opciones.firstOrNull().orEmpty()
+    if (centro.isNotBlank()) {
+        AquaCard(espacio = 8.dp) {
+            Text("Condiciones marítimas", style = MaterialTheme.typography.titleMedium)
+            if (opciones.size > 1) Selector("Centro", opciones, centro, { seleccionado = it })
+            else Text(centro, style = MaterialTheme.typography.bodySmall)
+            MarineCard(centro, integrado = true)
+        }
+    } else AquaCard { Text("Oleaje · selecciona un centro disponible al sincronizar.") }
 }

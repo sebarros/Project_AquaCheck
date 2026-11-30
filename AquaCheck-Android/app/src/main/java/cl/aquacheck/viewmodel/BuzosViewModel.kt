@@ -1,6 +1,6 @@
 package cl.aquacheck.viewmodel
 
-// ARCHIVO: ViewModel de las fichas de buzos: lista con búsqueda y filtros, y guardado con validación.
+ 
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
@@ -22,7 +22,7 @@ data class BuzosUiState(
     val soloNoHabilitados: Boolean = false,
     val errores: Map<String, String> = emptyMap()
 ) {
-    /** Lista filtrada por texto (nombre o empresa), categoría y habilitación. */
+     
     val visibles: List<Buzo>
     get() {
         val texto = busqueda.trim()
@@ -53,7 +53,7 @@ class BuzosViewModel(app: Application) : AndroidViewModel(app) {
     fun filtrarCategoria(categoria: CategoriaBuzo?) = _uiState.update { it.copy(categoria = categoria) }
     fun filtrarNoHabilitados(activo: Boolean) = _uiState.update { it.copy(soloNoHabilitados = activo) }
 
-    /** Valida y guarda la ficha. [id] = 0 crea un buzo nuevo; otro valor actualiza el existente. */
+     
     fun guardar(
         id: Long, nombre: String, categoria: CategoriaBuzo, empresa: String, edad: String, nota: String,
         examenVigente: Boolean, testEsfuerzo: Boolean, restriccion: String, imc: String, onOk: () -> Unit

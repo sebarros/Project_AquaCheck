@@ -1,6 +1,6 @@
 package cl.aquacheck.ui.components
 
-// ARCHIVO: Diálogo para elegir el formato de descarga y manejo de mensajes/archivos listos.
+ 
 
 import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
@@ -70,7 +70,7 @@ private fun OpcionFormato(icono: ImageVector, color: Color, titulo: String, deta
     }
 }
 
-/** Muestra en el snackbar los mensajes del ViewModel y el aviso "archivo guardado" con la acción Abrir. */
+ 
 @Composable
 fun EfectosMensajes(
     mensaje: String?,
@@ -80,9 +80,9 @@ fun EfectosMensajes(
     onArchivoConsumido: () -> Unit
 ) {
     val context = LocalContext.current
-    // Primero se muestra el aviso y recién al terminar se limpia el estado. Si se limpiara antes,
-    // el cambio de clave del LaunchedEffect cancelaría este bloque y el snackbar (con su acción
-    // "Abrir") desaparecería al instante, sin que el usuario llegara a verlo.
+     
+     
+     
     LaunchedEffect(mensaje) {
         mensaje?.let {
             snackbar.showSnackbar(it)

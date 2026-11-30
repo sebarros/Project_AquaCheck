@@ -1,0 +1,1 @@
+Java: 0 errores de sintaxis; la única diferencia en árbol textual al retirar comentarios correspondió al Javadoc de AutorizacionPolicy.

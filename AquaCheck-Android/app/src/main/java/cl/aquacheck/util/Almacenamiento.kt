@@ -1,6 +1,6 @@
 package cl.aquacheck.util
 
-// ARCHIVO: Guarda, reduce y carga las fotos de evidencia en el almacenamiento privado de la app.
+ 
 
 import android.content.Context
 import android.graphics.Bitmap
@@ -20,7 +20,7 @@ import java.io.FileOutputStream
 import java.io.InputStream
 import kotlin.math.max
 
-/** Manejo de las fotos de evidencia: se guardan en filesDir/evidencias (privado de la app). */
+ 
 object Almacenamiento {
 
     private const val MAX_LADO = 1280
@@ -32,7 +32,7 @@ object Almacenamiento {
 
     fun comoTexto(archivo: File): String = Uri.fromFile(archivo).toString()
 
-    /** Uri que la app de cámara usa para escribir la foto en nuestro almacenamiento. */
+     
     fun uriParaCamara(context: Context, archivo: File): Uri =
     FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", archivo)
 
@@ -43,13 +43,13 @@ object Almacenamiento {
         runCatching { rutaDe(fotoUri)?.let { File(it).delete() } }
     }
 
-    /** Reduce y corrige la rotación de una foto recién tomada con la cámara (mismo archivo). */
+     
     fun procesarArchivo(archivo: File): Boolean = procesar({ FileInputStream(archivo) }, archivo)
 
-    /**
-    * Estampa la fecha y la hora en la esquina de la foto. Como solo se pueden adjuntar fotos tomadas en el
-    * momento con la cámara, el sello deja constancia de cuándo se tomó la evidencia.
-    */
+    
+
+
+
     private fun conSello(origen: Bitmap): Bitmap {
         val (fecha, hora) = Reglas.marcaTiempo()
         val texto = "$fecha  $hora"
@@ -76,7 +76,7 @@ object Almacenamiento {
         return bitmap
     }
 
-    /** Carga una imagen ya reducida para dibujarla en el PDF. */
+     
     fun cargar(fotoUri: String, maxLado: Int): Bitmap? = runCatching {
         val ruta = rutaDe(fotoUri) ?: return@runCatching null
         if (!File(ruta).exists()) return@runCatching null
@@ -131,7 +131,7 @@ object Almacenamiento {
                 )
             }
             bitmap = conSello(bitmap)
-            // Se escribe al final: con la cámara, origen y destino son el mismo archivo.
+             
             FileOutputStream(destino).use { bitmap.compress(Bitmap.CompressFormat.JPEG, 85, it) }
             return true
         } catch (e: Exception) {

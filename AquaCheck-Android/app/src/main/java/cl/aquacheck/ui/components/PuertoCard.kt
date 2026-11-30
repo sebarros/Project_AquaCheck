@@ -50,7 +50,7 @@ fun PuertoCard(centro: String, centroId: Long? = null, editable: Boolean = false
 
     LaunchedEffect(centro, centroId) { cargar() }
     AquaCard(espacio = 12.dp) {
-        Text("Estado portuario", style = MaterialTheme.typography.titleMedium)
+        Text("Comprobación portuaria para autorizar", style = MaterialTheme.typography.titleMedium)
         val ahora = Instant.now()
         val vigente = runCatching {
             puerto?.fecha?.let { Instant.parse(it) }?.let {
@@ -86,7 +86,7 @@ fun PuertoCard(centro: String, centroId: Long? = null, editable: Boolean = false
         TextButton(onClick = { scope.launch { cargar() } }, enabled = !ocupado) { Text("Actualizar registro") }
         if (editable) {
             HorizontalDivider()
-            Text("Registrar verificación", style = MaterialTheme.typography.titleSmall)
+            Text("Confirmar consulta oficial", style = MaterialTheme.typography.titleSmall)
             Selector("Estado consultado", estados.keys.toList(), estado, { estado = it })
             CampoTexto(motivo, { motivo = it.take(1000) }, "Referencia y observación", lineas = 2)
             BotonPrimario("Guardar verificación", onClick = {

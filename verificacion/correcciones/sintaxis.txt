@@ -1,0 +1,2 @@
+Java: 43 archivos analizados; 0 errores de sintaxis.
+Kotlin/Gradle: 102 archivos analizados; 0 errores de sintaxis.

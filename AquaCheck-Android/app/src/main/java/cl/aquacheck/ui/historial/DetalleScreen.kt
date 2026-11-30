@@ -1,6 +1,6 @@
 package cl.aquacheck.ui.historial
 
-// ARCHIVO: Detalle completo de una faena y acciones según rol y estado.
+ 
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -157,7 +157,12 @@ fun DetalleScreen(
                     Text("FOLIO AC-%05d".format(registro.id), style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary)
                     Text(registro.centro, style = MaterialTheme.typography.headlineSmall)
-                    Text("${registro.fecha} · ${registro.hora} · ${registro.profundidad} m", style = MaterialTheme.typography.bodySmall)
+                    Text(registro.tipoFaena.ifBlank { "Faena en preparación" }, style = MaterialTheme.typography.titleMedium)
+                    HorizontalDivider()
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Dato("Fecha y hora", "${registro.fecha} · ${registro.hora}", Modifier.weight(1f))
+                        Dato("Profundidad", "${registro.profundidad} m", Modifier.weight(1f))
+                    }
                     Text("Sincronización: ${registro.syncEstado}", style = MaterialTheme.typography.labelMedium)
                     if (registro.syncMensaje.isNotBlank()) Text(registro.syncMensaje, style = MaterialTheme.typography.bodySmall)
                     if (registro.syncEstado != "LEGADO") registro.resultado?.let {
@@ -173,12 +178,24 @@ fun DetalleScreen(
                 SeccionDetalle("Datos de la faena", "Responsables y fechas", seccion == "datos") { alternar("datos") }
             }
             if (seccion == "datos") item { Cabecera(registro) }
+            if (registro.asistente.isNotBlank()) {
+                item { SeccionDetalle("Plan de inmersión", "Profundidad, tiempo y tabla", seccion == "plan") { alternar("plan") } }
+                if (seccion == "plan") item {
+                    AquaCard {
+                        DatoFila("Tiempo previsto", "${registro.tiempoPrevisto} min")
+                        DatoFila("Límite de referencia", "${registro.limiteReferencia} min")
+                        DatoFila("Tabla", registro.tablaReferencia)
+                        DatoFila("Referencia", registro.referenciaPlan)
+                        DatoFila("Revisión", if (registro.planRevisado) "Registrada" else "Pendiente")
+                    }
+                }
+            }
             if (registro.astCompletado) {
                 item {
                     SeccionDetalle("Análisis seguro del trabajo", "${state.pasos.size} pasos", seccion == "ast") { alternar("ast") }
                 }
                 if (seccion == "ast") item {
-                    AstResumen(registro, state.pasos.map { it.descripcion to it.medidaControl })
+                    AstResumen(registro, state.pasos)
                 }
             }
             item {
@@ -188,7 +205,7 @@ fun DetalleScreen(
             if (seccion == "buzos") items(state.participantes, key = { "buzo_${it.id}" }) { BuzoResumen(it,
                     registro.profundidad) }
             item {
-                SeccionDetalle("Checklist TPR-24", "${state.items.size} puntos de revisión", seccion == "check") { alternar("check") }
+                SeccionDetalle("Checklist DPR-24", "${state.items.size} puntos de revisión", seccion == "check") { alternar("check") }
             }
             if (seccion == "check") {
                 state.items.groupBy { it.participanteId to it.categoria }.forEach {
@@ -279,8 +296,18 @@ internal fun SeccionDetalle(titulo: String, subtitulo: String, expandida: Boolea
     AquaCard(onClick = onClick, fondo = if (expandida) MaterialTheme.colorScheme.primaryContainer else Color.White,
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 9.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Box(Modifier.size(36.dp).clip(RoundedCornerShape(11.dp)).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
+                val icono = when {
+                    titulo.startsWith("Datos") -> Icons.Outlined.CalendarMonth
+                    titulo.startsWith("Buzos") -> Icons.Outlined.Person
+                    titulo.startsWith("Plan") -> Icons.Outlined.Straighten
+                    titulo.startsWith("Checklist") || titulo.startsWith("Análisis") -> Icons.Outlined.Engineering
+                    else -> Icons.Outlined.Badge
+                }
+                Icon(icono, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(19.dp))
+            }
             Column(Modifier.weight(1f)) {
-                Text(titulo, style = MaterialTheme.typography.titleSmall)
+                Text(titulo, style = MaterialTheme.typography.titleMedium)
                 Text(subtitulo, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Icon(if (expandida) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
@@ -307,6 +334,7 @@ private fun Cabecera(r: PreChequeo) {
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         DatoFila("Empresa de buceo", r.empresaBuceo, Icons.Outlined.Engineering)
         DatoFila("Supervisor de buceo", r.supervisorBuceo, Icons.Outlined.Person)
+        if (r.asistente.isNotBlank()) DatoFila("Asistente de superficie", r.asistente, Icons.Outlined.Person)
         DatoFila("Profundidad prevista", "${r.profundidad} m", Icons.Outlined.Straighten)
         DatoFila("Responsable del registro", r.supervisor, Icons.Outlined.Badge)
         DatoFila("Inicio del registro", "${r.fecha} · ${r.hora}", Icons.Outlined.CalendarMonth)
@@ -316,15 +344,16 @@ private fun Cabecera(r: PreChequeo) {
 }
 
 @Composable
-private fun AstResumen(r: PreChequeo, pasos: List<Pair<String, String>>) {
+private fun AstResumen(r: PreChequeo, pasos: List<cl.aquacheck.model.PasoAst>) {
     AquaCard(espacio = 8.dp) {
         Text("Análisis seguro del trabajo", style = MaterialTheme.typography.titleMedium)
         Text(r.tipoFaena, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
         pasos.forEachIndexed {
-            i, (descripcion, control) ->
+            i, paso ->
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("${i + 1}. $descripcion", style = MaterialTheme.typography.bodyMedium)
-                Text("Control: $control", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("${i + 1}. ${paso.descripcion}", style = MaterialTheme.typography.bodyMedium)
+                Text("Riesgo: ${paso.riesgo.ifBlank { "Sin registro" }}", style = MaterialTheme.typography.bodySmall)
+                Text("Control: ${paso.medidaControl}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }

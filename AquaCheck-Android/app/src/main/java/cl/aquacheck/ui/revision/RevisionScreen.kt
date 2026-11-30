@@ -272,9 +272,10 @@ private fun InicioJefe(
         }
         item { EstadoConexion() }
         item {
-            AccesoJefe(Icons.Default.Info, "Consultar puerto", "Revisa SITPORT y registra restricciones de tu centro.",
+            AccesoJefe(Icons.Default.Info, "Consultar puerto", "Abrir SITPORT · DIRECTEMAR",
                 onClick = onPuertos)
         }
+        item { OleajeInicio(listOfNotNull(centros[usuario.centroId])) }
         item {
             SeccionTitulo("Requieren tu atención", "Observaciones y alertas del centro")
         }
@@ -396,7 +397,7 @@ private fun DetalleRevision(
     val corregibles = datos.items.withIndex().filter { it.value.corregible() }
     var comentario by rememberSaveable(f.id, f.version) { mutableStateOf("") }
     var elegidos by remember(f.id, f.version) { mutableStateOf(setOf<Int>()) }
-    var seccion by rememberSaveable(f.id) { mutableStateOf("") }
+    var seccion by rememberSaveable(f.id) { mutableStateOf(if (decidir) "revision" else "") }
     val lista = rememberLazyListState()
     val scope = rememberCoroutineScope()
     fun alternar(clave: String) { seccion = if (seccion == clave) "" else clave }
@@ -411,11 +412,14 @@ private fun DetalleRevision(
         ) {
             item {
                 AquaCard(fondo = MaterialTheme.colorScheme.primaryContainer, espacio = 6.dp) {
-                    Text("REGISTRO DEL SERVIDOR", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                    Text("FAENA · ${f.id.take(8).uppercase()}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                     Text(centro, style = MaterialTheme.typography.headlineSmall)
                     Text(datos.tipoFaena, style = MaterialTheme.typography.titleSmall)
-                    Text("${fecha(f.creada).ifBlank { "Fecha no registrada" }} · ${datos.profundidad} m",
-                        style = MaterialTheme.typography.bodySmall)
+                    HorizontalDivider()
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Dato("Fecha y hora", fecha(f.creada).ifBlank { "Sin fecha" }, Modifier.weight(1f))
+                        Dato("Profundidad", "${datos.profundidad} m", Modifier.weight(1f))
+                    }
                     Insignia(etiqueta(f), color(f))
                     Text(estadoRevision, style = MaterialTheme.typography.titleSmall)
                     Text("La evaluación no sustituye la autorización marítima ni profesional.", style = MaterialTheme.typography.bodySmall)
@@ -480,6 +484,7 @@ private fun DetalleRevision(
                             if (solicitar) vm.solicitar(comentario) else vm.corregir(elegidos, comentario)
                             }, habilitado = !ocupado && comentario.trim().length >= 5 && (solicitar || elegidos.isNotEmpty()))
                         if (decidir) {
+                            PuertoCard(centro, datos.centroId, editable = !ocupado)
                             BotonPrimario("Autorizar internamente", onClick = { vm.decidir("AUTORIZADA",
                                     comentario) }, habilitado = !ocupado && comentario.trim().length >= 5 && resultado?.aprobado == true && f.datos.plan != null)
                             BotonSecundario("Rechazar faena", onClick = { vm.decidir("RECHAZADA", comentario) },
@@ -496,7 +501,7 @@ private fun DetalleRevision(
                     DatoFila("Tiempo previsto", "${datos.plan.tiempoPrevisto} min");
                     DatoFila("Tabla", datos.plan.tabla);
                     Text(datos.plan.referencia);
-                    Text(if (datos.plan.confirmaciones == listOf("EQUIPO_CONFIRMADO_V3")) "AST: comprensión confirmada por el equipo" else "Confirmaciones AST: ${datos.plan.confirmaciones.joinToString()}")
+                    Text(if (datos.plan.confirmaciones in listOf(listOf("EQUIPO_CONFIRMADO_V3"), listOf("EQUIPO_CONFIRMADO_V4"))) "AST: comprensión confirmada por el equipo" else "Confirmaciones AST: ${datos.plan.confirmaciones.joinToString()}")
                 }
             }
             item {
@@ -575,7 +580,7 @@ private fun DetalleRevision(
                 }
             }
             item {
-                SeccionDetalle("Checklist TPR-24", "${datos.items.size} puntos de revisión", seccion == "check") { alternar("check") }
+                SeccionDetalle("Checklist DPR-24", "${datos.items.size} puntos de revisión", seccion == "check") { alternar("check") }
             }
             if (seccion == "check") {
                 if (datos.items.isEmpty()) item { AquaCard { Text("Sin ítems registrados") } }

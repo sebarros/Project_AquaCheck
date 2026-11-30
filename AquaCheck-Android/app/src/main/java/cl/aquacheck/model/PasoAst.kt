@@ -1,6 +1,6 @@
 package cl.aquacheck.model
 
-// ARCHIVO: Entidad Room: un paso del Análisis Seguro del Trabajo (AST) con su medida de control.
+ 
 
 import androidx.room.Entity
 import androidx.room.ForeignKey

@@ -1,6 +1,6 @@
 package cl.aquacheck.ui.cuenta
 
-// ARCHIVO: Cuenta del usuario: datos de la sesión, información de la aplicación y cierre de sesión.
+ 
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -92,7 +92,7 @@ fun CuentaScreen(usuario: Usuario, onTab: (TabPrincipal) -> Unit, onAccion: () -
                     TextButton(onClick = { acercaDe = !acercaDe }) { Text(if (acercaDe) "Ocultar" else "Ver más") }
                 }
                 if (acercaDe) {
-                    Text("Control de seguridad previo y posterior a operaciones de buceo: checklist TPR-24, evidencia fotográfica y trazabilidad de cada faena.",
+                    Text("Control de seguridad previo y posterior a operaciones de buceo: checklist DPR-24, evidencia fotográfica y trazabilidad de cada faena.",
                         style = MaterialTheme.typography.bodyMedium)
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     DatoFila("Versión", "1.0", Icons.Outlined.Info)

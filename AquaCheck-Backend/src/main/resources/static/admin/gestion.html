@@ -1,50 +1,62 @@
-<!doctype html><html lang="es">
-    <head>
-        <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width,initial-scale=1">
-        <title>AquaCheck | Gestión</title>
-        <link rel="stylesheet" href="/admin/panel.css">
-        <script defer src="/admin/gestion.js"></script>
-    </head>
-    <body>
-        <aside>
-            <div class="brand"><img src="/admin/logo.png" alt=""><div>Aqua<span>Check</span><small>ADMINISTRACIÓN</small></div>
-            </div>
-            <p class="nav-label">GESTIÓN</p><a class="gestion-link" href="/admin">← Volver a faenas</a><footer>Gestión de seguridad operacional</footer>
-        </aside>
-        <main>
-            <header>
-                <div>
-                    <p class="eyebrow">GESTIÓN CENTRALIZADA</p>
-                    <h1>Usuarios y centros</h1>
-                    <p class="muted">Cuentas individuales, permisos y asignaciones.</p>
-                </div><button id="refreshG" class="primary">Actualizar</button></header>
-            <p id="statusG" role="status">
-            </p>
-            <section class="surface">
-                <div class="toolbar">
-                    <h2>Usuarios</h2><button class="primary" id="newUser">+ Crear cuenta</button></div>
-                <div class="scroll" id="users">
-                </div>
-            </section>
-            <section class="surface">
-                <div class="toolbar">
-                    <h2>Centros</h2><button class="primary" id="newCenter">+ Nuevo centro</button></div>
-                <div class="scroll" id="centers">
-                </div>
-            </section>
-            <p class="muted">Las cuentas iniciales de Render se conservan. Utiliza únicamente datos de prueba, sin información médica real.</p>
-        </main>
-        <dialog id="formDialog" class="diver-dialog">
-            <form id="formG">
-                <h2 id="formTitle">
-                </h2>
-                <div id="fields" class="diver-fields">
-                </div>
-                <p id="formError" role="alert" class="error">
-                </p>
-                <div class="diver-actions"><button id="cancelG" type="button">Cancelar</button><button class="primary" type="submit">Guardar</button></div>
-            </form>
-        </dialog>
-    </body>
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>AquaCheck | Gestión</title>
+  <link rel="stylesheet" href="/admin/panel.css">
+  <script defer src="/admin/gestion.js"></script>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand brand-admin">
+      <img class="brand-wordmark" src="/admin/aquachile-logo.png" alt="AquaChile">
+      <div class="brand-divider"></div>
+      <div class="brand-copy">
+        <div class="brand-title-row">
+          <img class="brand-mark" src="/admin/logo.png" alt="AquaCheck">
+          <div>
+            <strong>AquaCheck</strong>
+            <small>Gestión de catálogo</small>
+          </div>
+        </div>
+        <p>Administración de cuentas, roles y centros de trabajo.</p>
+      </div>
+    </div>
+    <p class="nav-label">GESTIÓN</p>
+    <a class="gestion-link" href="/admin">← Volver a faenas</a>
+    <section class="sidebar-card">
+      <span class="footer-label">Configuración</span>
+      <strong>Usuarios y centros</strong>
+      <p>Permisos, asignaciones y operación centralizada del sistema.</p>
+    </section>
+  </aside>
+  <main>
+    <header class="hero-header">
+      <div>
+        <p class="eyebrow">AQUACHILE · ADMINISTRACIÓN</p>
+        <h1>Usuarios y centros</h1>
+        <p class="muted">Gestiona cuentas individuales, permisos y asignaciones para la operación.</p>
+      </div>
+      <button id="refreshG" class="primary">Actualizar</button>
+    </header>
+    <p id="statusG" role="status"></p>
+    <section class="surface surface-main">
+      <div class="toolbar"><h2>Usuarios</h2><button class="primary" id="newUser">+ Crear cuenta</button></div>
+      <div class="scroll" id="users"></div>
+    </section>
+    <section class="surface surface-main">
+      <div class="toolbar"><h2>Centros</h2><button class="primary" id="newCenter">+ Nuevo centro</button></div>
+      <div class="scroll" id="centers"></div>
+    </section>
+  </main>
+  <dialog id="formDialog" class="diver-dialog">
+    <form id="formG">
+      <h2 id="formTitle"></h2>
+      <div id="fields" class="diver-fields"></div>
+      <p id="formError" role="alert" class="error"></p>
+      <div class="diver-actions"><button id="cancelG" type="button">Cancelar</button><button class="primary" type="submit">Guardar</button></div>
+    </form>
+  </dialog>
+</body>
 </html>

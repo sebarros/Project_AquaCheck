@@ -15,10 +15,10 @@ import org.junit.runner.RunWith
 import androidx.test.ext.junit.runners.AndroidJUnit4
 
 @RunWith(AndroidJUnit4::class)
-/**
-* Test funcional instrumentado: ejecuta la pantalla real de login en Android
-* y valida el recorrido del usuario hasta iniciar sesión.
-*/
+
+
+
+
 class LoginFuncionalTest {
 
     @get:Rule

@@ -1,21 +1,21 @@
 package cl.aquacheck.util
 
-// ARCHIVO: Plantilla del checklist TPR-24, del AST y catálogos de la operación (centros, empresas, buzos, usuarios).
+ 
 
 import cl.aquacheck.model.Buzo
 import cl.aquacheck.model.CategoriaBuzo
 import cl.aquacheck.model.Rol
 import cl.aquacheck.model.Usuario
 
-/**
-* Un ítem de la plantilla del checklist (equipo de buceo intermedio, hasta 36 m).
-*
-* Criterio de "crítico": si el ítem falla, la inmersión NO puede comenzar porque el buzo pierde el suministro de
-* aire respirable (o su calidad) o la capacidad de ser rescatado. Una falla en los demás ítems se informa como
-* observación, pero no bloquea la faena. Los ítems críticos se definen aquí, en un solo lugar.
-*
-* [porBuzo]: el ítem se evalúa una vez por cada buzo de la faena (equipo personal); si no, es común.
-*/
+
+
+
+
+
+
+
+
+
 data class PlantillaItem(
     val categoria: String,
     val nombre: String,
@@ -30,7 +30,7 @@ object ChecklistBase {
     private const val ENTORNO = "Entorno y señalización"
 
     val items = listOf(
-        // Equipo personal: se revisa para cada buzo (operativo y de emergencia)
+         
         PlantillaItem(EQUIPO, "Máscara facial con comunicaciones", porBuzo = true),
         PlantillaItem(EQUIPO, "Regulador", critico = true, porBuzo = true),
         PlantillaItem(EQUIPO, "Botella de emergencia", critico = true, porBuzo = true),
@@ -40,7 +40,7 @@ object ChecklistBase {
         PlantillaItem(EQUIPO, "Profundímetro y reloj de buceo", porBuzo = true),
         PlantillaItem(EQUIPO, "Traje térmico, aletas y cuchillo", porBuzo = true),
         PlantillaItem(EQUIPO, "Dispositivo de seguimiento de la inmersión", porBuzo = true),
-        // Equipo y condiciones comunes de la faena
+         
         PlantillaItem(EQUIPO, "Aletas (evidencia)", critico = true),
         PlantillaItem(EQUIPO, "Dispositivo Census (evidencia)", critico = true),
         PlantillaItem(AIRE, "Maleta de suministro de aire (evidencia)", critico = true),
@@ -81,7 +81,7 @@ object ChecklistBase {
         "Inspección y mantención de estructuras" to "Verificación específica de inspección y mantención",
         "Otra faena crítica de buceo" to "Verificación específica de la tarea declarada"
     )
-    // V3: grupos relacionados. Cumple únicamente si todos los elementos del grupo cumplen.
+     
     val resumido = listOf(
         PlantillaItem(EQUIPO, "Regulador, botella de emergencia y umbilical", true, true),
         PlantillaItem(EQUIPO, "Máscara y comunicaciones, arnés, lastre, traje, cuchillo, profundímetro, reloj, aletas y seguimiento", false, true),
@@ -96,6 +96,20 @@ object ChecklistBase {
         PlantillaItem(ENTORNO, "Señalización, comunicaciones y condiciones del mar verificadas")
     )
 
+    val porRol = listOf(
+        PlantillaItem(EQUIPO, "Regulador, botella de emergencia, umbilical y manifold block", true, true),
+        PlantillaItem(EQUIPO, "Máscara facial con comunicaciones, arnés y lastre de escape rápido, traje, cuchillo, profundímetro, reloj, aletas y dispositivo de buceo", false, true),
+        PlantillaItem(EQUIPO, "Aletas (evidencia)", true),
+        PlantillaItem(EQUIPO, "Dispositivo Census (evidencia)", true),
+        PlantillaItem(AIRE, "Maleta de suministro de aire (evidencia)", true),
+        PlantillaItem(AIRE, "Filtros del compresor (evidencia)", true),
+        PlantillaItem(AIRE, "Compresor operativo, filtros Kaeser y ubicación de toma de aire", true),
+        PlantillaItem(AIRE, "Filtros tomadores de aire y consola", false),
+        PlantillaItem(EMERGENCIA, "Buzo de emergencia disponible y equipado", true),
+        PlantillaItem(EMERGENCIA, "Oxígeno de contingencia disponible", true),
+        PlantillaItem(ENTORNO, "Señalización, comunicaciones y condiciones del mar verificadas", false)
+    )
+
     val tareasResumidas = mapOf(
         "Reparación de red pecera" to "Zona de reparación, recursos y riesgos de la red revisados",
         "Cambio de red lobera" to "Área de cambio, recursos y riesgos de la red revisados",
@@ -104,13 +118,13 @@ object ChecklistBase {
         "Otra faena crítica de buceo" to "Alcance, recursos y riesgos específicos de la tarea revisados"
     )
 
-    fun para(tipo: String, equipoV3: Boolean = false) = (if (equipoV3) resumido else compacto) +
-    PlantillaItem("Tarea específica", if (equipoV3) tareasResumidas[tipo] ?: tareasResumidas.getValue("Otra faena crítica de buceo") else tareas[tipo] ?: "Verificación específica de la tarea declarada")
+    fun para(tipo: String, equipoV3: Boolean = false, equipoV4: Boolean = false) = (if (equipoV4) porRol else if (equipoV3) resumido else compacto) +
+    PlantillaItem("Tarea específica", if (equipoV3 || equipoV4) tareasResumidas[tipo] ?: tareasResumidas.getValue("Otra faena crítica de buceo") else tareas[tipo] ?: "Verificación específica de la tarea declarada")
 
-    val todas get() = items + compacto + resumido + (tareas.values + tareasResumidas.values).map { PlantillaItem("Tarea específica", it) }
+    val todas get() = items + compacto + resumido + porRol + (tareas.values + tareasResumidas.values).map { PlantillaItem("Tarea específica", it) }
 }
 
-/** Pasos sugeridos para iniciar el AST; el responsable los ajusta a la tarea real. */
+ 
 object AstBase {
     val pasosIniciales = listOf(
         "Montar los equipos de buceo en la estructura de trabajo",
@@ -120,7 +134,7 @@ object AstBase {
     )
 }
 
-/** Catálogos de la operación. En producción vendrían de un servicio central; aquí se cargan localmente. */
+ 
 object Catalogos {
     val centros = listOf("Centro Calbuco", "Centro Puerto Montt", "Centro Chiloé")
 
@@ -134,7 +148,7 @@ object Catalogos {
         "Otra faena crítica de buceo"
     )
 
-    /** Fichas iniciales de buzos (se cargan una sola vez). Incluyen casos no habilitados para probar las restricciones. */
+     
     val buzosIniciales = listOf(
         Buzo(nombre = "Marcelo Andrade", categoria = CategoriaBuzo.INTERMEDIO, empresa = empresasBuceo[0], edad = 34, notaEscuela = 92),
         Buzo(nombre = "Cristian Oyarzún", categoria = CategoriaBuzo.INTERMEDIO, empresa = empresasBuceo[0], edad = 41, notaEscuela = 85),

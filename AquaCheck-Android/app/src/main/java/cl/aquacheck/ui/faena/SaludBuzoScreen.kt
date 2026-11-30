@@ -1,6 +1,6 @@
 package cl.aquacheck.ui.faena
 
-// ARCHIVO: Evaluación de salud de un buzo: signos vitales y condiciones previas, con validación por campo.
+ 
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
@@ -68,7 +68,7 @@ fun SaludBuzoScreen(id: Long, participanteId: Long, onVolver: () -> Unit, onGuar
     val scope = rememberCoroutineScope()
     val participante = state.participantes.firstOrNull { it.id == participanteId }
 
-    // Estado local de cada campo: lo que se escribe se ve al instante.
+     
     var temperatura by rememberSaveable { mutableStateOf("") }
     var sistolica by rememberSaveable { mutableStateOf("") }
     var diastolica by rememberSaveable { mutableStateOf("") }
@@ -83,10 +83,10 @@ fun SaludBuzoScreen(id: Long, participanteId: Long, onVolver: () -> Unit, onGuar
     var intento by rememberSaveable { mutableStateOf(false) }
     var confirmar by remember { mutableStateOf(false) }
 
-    // Datos sensibles: una vez registrados, los valores se muestran pero ya no se pueden modificar.
+     
     val bloqueado = participante?.saludRegistrada == true
 
-    // Si la salud ya estaba registrada, se precargan los valores una sola vez.
+     
     LaunchedEffect(participante) {
         val p = participante
         if (p != null && !cargado) {
@@ -114,7 +114,7 @@ fun SaludBuzoScreen(id: Long, participanteId: Long, onVolver: () -> Unit, onGuar
     fun datos() = DatosSalud(temperatura, sistolica, diastolica, saturacion, pulso, glicemia, sintomas,
         malDescanso, medicamentos, halito)
 
-    // Validación centralizada en Reglas; aquí solo se muestra.
+     
     val errores = if (intento && !bloqueado) Reglas.validarSalud(sistolica, diastolica, saturacion, pulso,
         temperatura, glicemia) else emptyMap()
 
@@ -134,7 +134,7 @@ fun SaludBuzoScreen(id: Long, participanteId: Long, onVolver: () -> Unit, onGuar
             }
             return
         }
-        // Todo válido: se pide confirmación porque después los datos no se podrán modificar.
+         
         confirmar = true
     }
 

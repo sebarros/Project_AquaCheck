@@ -1,87 +1,146 @@
-<!doctype html><html lang="es">
-    <head>
-        <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width,initial-scale=1">
-        <title>AquaCheck | Panel administrativo</title>
-        <link rel="stylesheet" href="/admin/panel.css">
-        <script defer src="/admin/export.js"></script>
-        <script defer src="/admin/panel.js"></script>
-    </head>
-    <body>
-<aside>
-            <div class="brand"><img src="/admin/logo.png" alt=""><div>Aqua<span>Check</span><small>GESTIÓN DE OPERACIONES</small></div>
-            </div>
-            <p class="nav-label">ESPACIO DE TRABAJO</p>
-            <nav aria-label="Navegación administrativa"><button data-tab="faenas" class="active"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 10h6M9 14h6M9 18h4"/></svg>Faenas e historial</button><button data-tab="buzos"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg>Buzos</button><button data-tab="centros"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 16c3-3 6 3 9 0s6 3 9 0M3 20c3-3 6 3 9 0s6 3 9 0M4 12l8-8 8 8M8 12h8"/></svg>Centros</button><button data-tab="alertas"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20L12 3ZM12 9v4M12 16v.5"/></svg>Alertas</button></nav><a class="gestion-link" href="/admin/gestion.html">Gestión de usuarios y centros →</a><footer><span class="footer-label">Acceso administrativo</span><strong>AquaCheck</strong>Gestión de seguridad operacional</footer>
-        </aside>
-<main>
-            <header>
-                <div>
-                    <p class="eyebrow">CONTROL DE SEGURIDAD MARÍTIMA</p>
-                    <h1>Panel administrativo</h1>
-                    <p class="muted">Consulta las faenas y administra las fichas del catálogo.</p>
-                </div><button id="refresh" class="primary">↻ Actualizar datos</button></header>
-            <div id="notice" role="status" aria-live="polite">
-            </div>
-            <div class="overview-heading">
-                <h2>Resumen de operaciones</h2><span>Información de todos los centros</span></div>
-            <section id="metrics" class="metrics" aria-label="Resumen de operaciones">
-            </section>
-            <section class="surface">
-                <div class="toolbar">
-                    <h2 id="sectionTitle">Faenas e historial</h2><input id="search" type="search" placeholder="Buscar registros…" aria-label="Buscar registros"><select id="filter" aria-label="Filtrar estado"><option value="">Todos los estados</option><option value="verde">Verde</option><option value="amarillo">Amarillo</option><option value="rojo">Rojo</option><option value="pendiente">Sin evaluar</option></select><select id="diverFilter" aria-label="Filtrar categoría de buzo" hidden><option value="">Todas las categorías</option><option value="BASICO">Básico</option><option value="INTERMEDIO">Intermedio</option><option value="PROFESIONAL">Profesional</option></select><button id="exportDivers" hidden>Exportar buzos</button><button id="newDiver" class="primary" hidden>+ Nuevo buzo</button><input id="desde" type="date" aria-label="Desde"><input id="hasta" type="date" aria-label="Hasta"><select id="regionFiltro" aria-label="Región"><option value="">Todas las regiones</option></select><select id="centroFiltro" aria-label="Centro"><option value="">Todos los centros</option></select><button id="exportCsv">Descargar CSV</button></div>
-                <div class="listmeta" id="listmeta" aria-live="polite">
-                </div>
-                <div id="content" class="scroll">
-                </div>
-            </section>
-            <p class="muted foot">Registro de apoyo a la seguridad. No sustituye la autorización marítima ni profesional.</p>
-        </main>
-<dialog id="detail">
-            <div class="dialoghead">
-                <h2>Detalle de faena</h2>
-                <div class="detail-actions"><button id="exportOne">Descargar JSON</button><button id="pdfDirecto" class="primary">Descargar PDF</button><button id="printOne">Imprimir</button><button id="close" aria-label="Cerrar detalle">Cerrar</button></div>
-            </div>
-            <div id="detailBody">
-            </div>
-        </dialog>
-<dialog id="diverDialog" class="diver-dialog" aria-labelledby="diverTitle">
-  <form id="diverForm">
-    <div class="diver-heading">
-                    <div>
-                        <p class="eyebrow">CATÁLOGO DE BUZOS</p>
-                        <h2 id="diverTitle">Nueva ficha</h2>
-                        <p class="muted">Utiliza únicamente datos de prueba, sin información médica real.</p>
-                    </div><button type="button" id="cancelDiverTop" aria-label="Cerrar ficha">✕</button></div>
-    <p class="diver-help" id="diverIdentityHelp">El nombre y la empresa identifican al buzo en las faenas. Verifica estos datos antes de guardar.</p>
-    <div class="diver-fields">
-      <label class="wide">Nombre completo<input id="diverName" required minlength="5" maxlength="120" autocomplete="off"></label>
-      <label>Empresa<select id="diverCompany" required><option value="">Seleccionar empresa</option></select></label>
-      <label>Categoría<select id="diverCategory" required><option value="">Seleccionar categoría</option><option value="BASICO">Básico</option><option value="INTERMEDIO">Intermedio</option><option value="PROFESIONAL">Profesional</option></select></label>
-      <label>Edad (años)<input id="diverAge" required type="number" min="18" max="70" step="1"></label>
-      <label>IMC<input id="diverImc" required type="number" min="0.01" step="any" placeholder="24.5"></label>
-      <label class="wide">Puntaje escuela de Calbuco (%)<input id="diverScore" required type="number" min="0" max="100" step="1"></label>
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>AquaCheck | Panel administrativo</title>
+  <link rel="stylesheet" href="/admin/panel.css">
+  <script defer src="/admin/export.js"></script>
+  <script defer src="/admin/panel.js"></script>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand brand-admin">
+      <img class="brand-wordmark" src="/admin/aquachile-logo.png" alt="AquaChile">
+      <div class="brand-divider"></div>
+      <div class="brand-copy">
+        <div class="brand-title-row">
+          <img class="brand-mark" src="/admin/logo.png" alt="AquaCheck">
+          <div>
+            <strong>AquaCheck</strong>
+            <small>Panel administrativo</small>
+          </div>
+        </div>
+        <p>Gestión centralizada de faenas, buzos, centros y evidencias.</p>
+      </div>
     </div>
-    <h3>Antecedentes de salud</h3>
-    <div class="diver-fields">
-      <label>Examen preocupacional<select id="diverExam" required><option value="">Seleccionar</option><option value="true">Vigente</option><option value="false">No vigente</option></select></label>
-      <label>Test de esfuerzo<select id="diverStress" required><option value="">Seleccionar</option><option value="true">Vigente</option><option value="false">No vigente / no registrado</option></select></label>
-      <label class="wide">Restricciones vigentes<textarea id="diverRestriction" rows="3" maxlength="500" placeholder="Dejar vacío si no hay restricciones registradas"></textarea></label>
+
+    <p class="nav-label">MÓDULOS</p>
+    <nav aria-label="Navegación administrativa">
+      <button data-tab="faenas" class="active"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 10h6M9 14h6M9 18h4"/></svg>Faenas e historial</button>
+      <button data-tab="buzos"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg>Buzos</button>
+      <button data-tab="centros"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 16c3-3 6 3 9 0s6 3 9 0M3 20c3-3 6 3 9 0s6 3 9 0M4 12l8-8 8 8M8 12h8"/></svg>Centros</button>
+      <button data-tab="alertas"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20L12 3ZM12 9v4M12 16v.5"/></svg>Alertas</button>
+    </nav>
+
+    <a class="gestion-link" href="/admin/gestion.html">Gestión de usuarios y centros →</a>
+
+    <section class="sidebar-card">
+      <span class="footer-label">Administración</span>
+      <strong>AquaCheck</strong>
+      <p>Monitoreo de operaciones, trazabilidad documental y control del catálogo operativo.</p>
+    </section>
+  </aside>
+
+  <main>
+    <header class="hero-header">
+      <div>
+        <p class="eyebrow">AQUACHILE · OPERACIONES DE BUCEO</p>
+        <h1>Panel administrativo</h1>
+        <p class="muted">Consulta el estado de las faenas, revisa evidencias y administra el catálogo operativo desde una vista centralizada.</p>
+      </div>
+      <button id="refresh" class="primary">↻ Actualizar datos</button>
+    </header>
+
+    <div id="notice" role="status" aria-live="polite"></div>
+
+    <div class="overview-heading">
+      <h2>Resumen general</h2>
+      <span>Información consolidada de todos los centros</span>
     </div>
-    <p class="diver-help">La ficha no autoriza inmersiones. Las validaciones de seguridad siguen a cargo del motor de evaluación.</p>
-    <div id="diverError" role="alert" class="error" hidden>
-                </div>
-    <div class="diver-actions"><button type="button" id="cancelDiver">Cancelar</button><button type="submit" id="saveDiver" class="primary">Guardar ficha</button></div>
-  </form>
-</dialog>
-<dialog id="deleteDiverDialog" class="diver-dialog delete-dialog" aria-labelledby="deleteDiverTitle">
-  <p class="eyebrow">GESTIÓN DEL CATÁLOGO</p>
-            <h2 id="deleteDiverTitle">Eliminar buzo</h2>
-  <p>¿Quieres retirar del catálogo a <strong id="deleteDiverName"></strong>?</p>
-  <p class="diver-help">Solo se permite eliminar fichas que no estén asociadas a faenas del servidor. Los registros históricos se conservan. Los borradores sin conexión de otros dispositivos podrían quedar pendientes de corrección.</p>
-  <p id="deleteDiverError" role="alert" class="error" hidden>
-            </p>
-  <div class="diver-actions"><button type="button" id="cancelDeleteDiver">Cancelar</button><button type="button" id="confirmDeleteDiver" class="danger-solid">Eliminar buzo</button></div>
-</dialog>
-    </body>
+
+    <section id="metrics" class="metrics" aria-label="Resumen de operaciones"></section>
+
+    <section class="surface surface-main">
+      <div class="toolbar">
+        <h2 id="sectionTitle">Faenas e historial</h2>
+        <input id="search" type="search" placeholder="Buscar registros…" aria-label="Buscar registros">
+        <select id="filter" aria-label="Filtrar estado">
+          <option value="">Todos los estados</option>
+          <option value="verde">Verde</option>
+          <option value="amarillo">Amarillo</option>
+          <option value="rojo">Rojo</option>
+          <option value="pendiente">Sin evaluar</option>
+        </select>
+        <select id="diverFilter" aria-label="Filtrar categoría de buzo" hidden>
+          <option value="">Todas las categorías</option>
+          <option value="BASICO">Básico</option>
+          <option value="INTERMEDIO">Intermedio</option>
+          <option value="PROFESIONAL">Profesional</option>
+        </select>
+        <button id="exportDivers" hidden>Exportar buzos</button>
+        <button id="newDiver" class="primary" hidden>+ Nuevo buzo</button>
+        <input id="desde" type="date" aria-label="Desde">
+        <input id="hasta" type="date" aria-label="Hasta">
+        <select id="regionFiltro" aria-label="Región"><option value="">Todas las regiones</option></select>
+        <select id="centroFiltro" aria-label="Centro"><option value="">Todos los centros</option></select>
+        <button id="exportCsv">Descargar CSV</button>
+      </div>
+      <div class="listmeta" id="listmeta" aria-live="polite"></div>
+      <div id="content" class="scroll"></div>
+    </section>
+  </main>
+
+  <dialog id="detail">
+    <div class="dialoghead">
+      <h2>Detalle de faena</h2>
+      <div class="detail-actions">
+        <button id="exportOne">Descargar JSON</button>
+        <button id="pdfDirecto" class="primary">Descargar PDF</button>
+        <button id="printOne">Imprimir</button>
+        <button id="close" aria-label="Cerrar detalle">Cerrar</button>
+      </div>
+    </div>
+    <div id="detailBody"></div>
+  </dialog>
+
+  <dialog id="diverDialog" class="diver-dialog" aria-labelledby="diverTitle">
+    <form id="diverForm">
+      <div class="diver-heading">
+        <div>
+          <p class="eyebrow">CATÁLOGO DE BUZOS</p>
+          <h2 id="diverTitle">Nueva ficha</h2>
+          <p class="muted">Completa los datos de identificación y control del buzo.</p>
+        </div>
+        <button type="button" id="cancelDiverTop" aria-label="Cerrar ficha">✕</button>
+      </div>
+      <p class="diver-help" id="diverIdentityHelp">El nombre y la empresa identifican al buzo en las faenas. Verifica estos datos antes de guardar.</p>
+      <div class="diver-fields">
+        <label class="wide">Nombre completo<input id="diverName" required minlength="5" maxlength="120" autocomplete="off"></label>
+        <label>Empresa<select id="diverCompany" required><option value="">Seleccionar empresa</option></select></label>
+        <label>Categoría<select id="diverCategory" required><option value="">Seleccionar categoría</option><option value="BASICO">Básico</option><option value="INTERMEDIO">Intermedio</option><option value="PROFESIONAL">Profesional</option></select></label>
+        <label>Edad (años)<input id="diverAge" required type="number" min="18" max="70" step="1"></label>
+        <label>IMC<input id="diverImc" required type="number" min="0.01" step="any" placeholder="24.5"></label>
+        <label class="wide">Puntaje escuela de Calbuco (%)<input id="diverScore" required type="number" min="0" max="100" step="1"></label>
+      </div>
+      <h3>Antecedentes de salud</h3>
+      <div class="diver-fields">
+        <label>Examen preocupacional<select id="diverExam" required><option value="">Seleccionar</option><option value="true">Vigente</option><option value="false">No vigente</option></select></label>
+        <label>Test de esfuerzo<select id="diverStress" required><option value="">Seleccionar</option><option value="true">Vigente</option><option value="false">No vigente / no registrado</option></select></label>
+        <label class="wide">Restricciones vigentes<textarea id="diverRestriction" rows="3" maxlength="500" placeholder="Dejar vacío si no hay restricciones registradas"></textarea></label>
+      </div>
+      <div id="diverError" role="alert" class="error" hidden></div>
+      <div class="diver-actions"><button type="button" id="cancelDiver">Cancelar</button><button type="submit" id="saveDiver" class="primary">Guardar ficha</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="deleteDiverDialog" class="diver-dialog delete-dialog" aria-labelledby="deleteDiverTitle">
+    <p class="eyebrow">GESTIÓN DEL CATÁLOGO</p>
+    <h2 id="deleteDiverTitle">Eliminar buzo</h2>
+    <p>¿Quieres retirar del catálogo a <strong id="deleteDiverName"></strong>?</p>
+    <p class="diver-help">Solo se permite eliminar fichas que no estén asociadas a faenas del servidor. Los registros históricos se conservan.</p>
+    <p id="deleteDiverError" role="alert" class="error" hidden></p>
+    <div class="diver-actions"><button type="button" id="cancelDeleteDiver">Cancelar</button><button type="button" id="confirmDeleteDiver" class="danger-solid">Eliminar buzo</button></div>
+  </dialog>
+</body>
 </html>

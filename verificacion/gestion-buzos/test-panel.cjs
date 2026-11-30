@@ -5,7 +5,7 @@ const get = id => fields[id] ?? (fields[id] = { value:'', addEventListener() {} 
 const ctx = vm.createContext({
     document: { getElementById:get, querySelectorAll:() => [] }, console, Number, Error
     });
-// Prevent initial network request; evaluate the full script and test actual form serialization.
+
 vm.runInContext(source.replace(/refresh\(\);\s*$/, ''), ctx);
 const set = (id, value) => get(id).value = String(value);
 Object.entries({

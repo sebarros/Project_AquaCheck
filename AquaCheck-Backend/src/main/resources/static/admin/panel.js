@@ -136,7 +136,7 @@ function metrics(failed = []) {
             'faenas'], ['Alertas pendientes', data.alertas.filter(a => a.estado === 'PENDIENTE').length,
             'alertas'], ['Buzos registrados', data.buzos.length, 'buzos']];
     $('metrics').replaceChildren(...stats.map(([k, v, source]) => {
-        const n = el('div', undefined, 'metric');
+        const n = el('div', undefined, 'metric metric-' + source);
         n.append(el('span', k, 'muted'), el('strong', failed.includes(source)?'—':v));
         return n;
             }));
@@ -212,66 +212,123 @@ async function detail(f) {
     const dialog = $('detail'), body = $('detailBody'), d = f.datos ?? {};
     const marker = Symbol();
     dialog.marker = marker;
-    body.replaceChildren(facts([['ID', f.id], ['Centro', center(d.centroId)], ['Faena', d.tipoFaena],
-            ['Empresa', d.empresaBuceo], ['Supervisor', f.supervisor], ['Profundidad', d.profundidad == null?'—':`${d.profundidad} m`],
-            ['Fecha', date(f.creada)], ['Estado', state(f)[0]]]));
-    if (!dialog.open)dialog.showModal();
+
+    const stateLabel = state(f)[0];
+    const stateTone = state(f)[1];
+    const hero = el('section', undefined, 'detail-hero');
+    const heroText = el('div');
+    heroText.append(
+        el('p', center(d.centroId) + ' · ' + date(f.creada), 'eyebrow'),
+        el('h3', d.tipoFaena ?? 'Faena'),
+        el('p', `Supervisor: ${f.supervisor ?? '—'} · Empresa: ${d.empresaBuceo ?? '—'}`, 'detail-subtitle')
+    );
+    const heroState = el('div', undefined, 'detail-state');
+    heroState.append(
+        tag(stateLabel, stateTone),
+        el('span', `ID: ${f.id}`, 'muted')
+    );
+    hero.append(heroText, heroState);
+
+    const mini = el('div', undefined, 'detail-mini');
+    const miniEntries = [
+        ['Profundidad planificada', d.profundidad == null ? '—' : `${d.profundidad} m`],
+        ['Centro', center(d.centroId)],
+        ['Fecha de registro', date(f.creada)]
+    ];
+    miniEntries.forEach(([label, value]) => {
+        const item = el('div', undefined, 'mini-card');
+        item.append(el('small', label), el('strong', value));
+        mini.append(item);
+    });
+    hero.append(mini);
+
+    body.replaceChildren(hero);
+    body.append(facts([
+        ['ID', f.id],
+        ['Centro', center(d.centroId)],
+        ['Faena', d.tipoFaena],
+        ['Empresa', d.empresaBuceo],
+        ['Supervisor', f.supervisor],
+        ['Profundidad', d.profundidad == null ? '—' : `${d.profundidad} m`],
+        ['Fecha', date(f.creada)],
+        ['Estado', stateLabel]
+    ]));
+
     const reasons = el('ul');
     (f.evaluacion?.motivos ?? []).forEach(m => reasons.append(el('li', m)));
-    if (reasons.childElementCount)section(body, 'Motivos de evaluación', reasons).open = true;
-    section(body, 'Participantes y salud', table(['Buzo', 'Función', 'Salud registrada', 'Temperatura',
-            'Saturación'], (d.participantes ?? []).map(p => [diver(p.buzoId), p.funcion, p.saludRegistrada?'Sí':'No',
-            p.temperatura, p.saturacion])));
-    section(body, 'AST', facts([['Entiende AST', d.astEntiende?'Sí':'No'], ['Permisos', d.astPermisos?'Sí':'No']]));
-    section(body, 'Pasos AST', table(['Descripción', 'Control'], (d.pasos ?? []).map(p => [p.descripcion,
-            p.medidaControl])));
-    section(body, 'Checklist TPR-24', table(['Ítem', 'Buzo', 'Estado', 'Observación'], (d.items ?? []).map(i => [i.nombre,
-            i.participanteId?diver(i.participanteId):'General', i.estado, i.observacion])));
-    section(body, 'Bitácora post-inmersión', table(['Buzo', 'Profundidad (m)', 'Tiempo (min)', 'Descenso (m/min)',
-            'Ascenso (m/min)', 'Condición', 'Observaciones'], (f.bitacoras ?? []).map(b => [diver(b.buzoId),
-            b.postProfundidad, b.postTiempo, b.postVelDescenso, b.postVelAscenso, b.postCondicion, b.observaciones])));
+    if (reasons.childElementCount) section(body, 'Motivos de evaluación', reasons).open = true;
+
+    section(body, 'Participantes y salud', table(['Buzo', 'Función', 'Salud registrada', 'Temperatura', 'Saturación'],
+        (d.participantes ?? []).map(p => [diver(p.buzoId), p.funcion, p.saludRegistrada ? 'Sí' : 'No', p.temperatura, p.saturacion])));
+    section(body, 'AST', facts([['Entiende AST', d.astEntiende ? 'Sí' : 'No'], ['Permisos', d.astPermisos ? 'Sí' : 'No']]));
+    section(body, 'Pasos AST', table(['Descripción', 'Control'], (d.pasos ?? []).map(p => [p.descripcion, p.medidaControl])));
+    section(body, 'Checklist TPR-24', table(['Ítem', 'Buzo', 'Estado', 'Observación'], (d.items ?? []).map(i => [i.nombre, i.participanteId ? diver(i.participanteId) : 'General', i.estado, i.observacion])));
+    section(body, 'Bitácora post-inmersión', table(['Buzo', 'Profundidad (m)', 'Tiempo (min)', 'Descenso (m/min)', 'Ascenso (m/min)', 'Condición', 'Observaciones'],
+        (f.bitacoras ?? []).map(b => [diver(b.buzoId), b.postProfundidad, b.postTiempo, b.postVelDescenso, b.postVelAscenso, b.postCondicion, b.observaciones])));
+
     const gallery = el('div', 'Cargando evidencias…', 'gallery');
     section(body, 'Evidencias fotográficas', gallery).open = true;
     const attempts = el('div', 'Cargando intentos…');
     section(body, 'Auditoría de aprobación', attempts);
     const revisiones = el('div', 'Cargando revisiones…');
     section(body, 'Revisión del jefe de centro', revisiones).open = true;
+
     const prefix = `/faenas/${encodeURIComponent(f.id)}`;
-    const results = await Promise.allSettled([get(prefix + '/evidencias'), get(prefix + '/intentos'),
-            get(prefix + '/revision')]);
-    if (dialog.marker !== marker)return;
+    const results = await Promise.allSettled([get(prefix + '/evidencias'), get(prefix + '/intentos'), get(prefix + '/revision')]);
+    if (dialog.marker !== marker) return;
     detailExport = {
-        faena:f, evidencias:results[0].status === 'fulfilled'?results[0].value:null, intentos:results[1].status === 'fulfilled'?results[1].value:null, revision:results[2].status === 'fulfilled'?results[2].value:null
+        faena: f,
+        evidencias: results[0].status === 'fulfilled' ? results[0].value : null,
+        intentos: results[1].status === 'fulfilled' ? results[1].value : null,
+        revision: results[2].status === 'fulfilled' ? results[2].value : null
     };
     $('exportOne').disabled = false;
     $('printOne').disabled = false;
+
     gallery.replaceChildren();
     if (results[0].status === 'fulfilled') {
         const photos = results[0].value;
-        if (!photos.length)gallery.append(el('p', 'Sin evidencias sincronizadas.', 'muted'));
+        if (!photos.length) gallery.append(el('p', 'Sin evidencias sincronizadas.', 'muted'));
         photos.forEach(p => {
             const card = el('article', undefined, 'photo');
-            card.append(el('strong', p.equipo ?? p.nombreItem ?? 'Evidencia'), el('p', `${date(p.fecha)} · ${p.responsable??'—'}`,
-                    'muted'));
+            card.append(el('strong', p.equipo ?? p.nombreItem ?? 'Evidencia'));
+            const meta = el('div', undefined, 'photo-meta');
+            meta.append(
+                el('span', `Registro: ${date(p.fecha)}`, 'photo-chip'),
+                el('span', `Responsable: ${p.responsable ?? '—'}`, 'photo-chip')
+            );
+            if (p.nombreItem) meta.append(el('span', `Ítem: ${p.nombreItem}`, 'photo-chip'));
+            if (p.equipo) meta.append(el('span', `Equipo: ${p.equipo}`, 'photo-chip'));
+            if (p.referenciaId) meta.append(el('span', 'Incluye referencia', 'photo-chip'));
+            card.append(meta);
+            const group = el('div', undefined, 'photo-group');
             const base = api + prefix + '/evidencias/' + encodeURIComponent(p.id);
-            photoLink(base + '/archivo', 'Abrir fotografía', card);
-            if (p.referenciaId)photoLink(base + '/referencia', 'Abrir referencia', card);
-            if (p.observaciones)card.append(el('p', p.observaciones));
+            const actual = el('div', undefined, 'photo-block');
+            actual.append(el('span', 'Evidencia registrada', 'photo-label'));
+            photoLink(base + '/archivo', 'Abrir evidencia actual', actual);
+            group.append(actual);
+            if (p.referenciaId) {
+                const ref = el('div', undefined, 'photo-block');
+                ref.append(el('span', 'Fotografía de referencia', 'photo-label'));
+                photoLink(base + '/referencia', 'Abrir fotografía de referencia', ref);
+                group.append(ref);
+            }
+            card.append(group);
+            if (p.observaciones) card.append(el('p', p.observaciones));
             gallery.append(card);
-            });
+        });
     } else gallery.append(el('p', 'No se pudieron recuperar las evidencias.', 'error'));
+
     revisiones.replaceChildren();
     if (results[2].status === 'fulfilled') {
         const r = results[2].value;
-        revisiones.append(el('p', r.estado === 'CONFORME'?'Apto para la faena':r.estado.replaceAll('_',
-                ' '), 'muted'));
-        revisiones.append(table(['Fecha', 'Responsable', 'Acción', 'Comentario'], (r.eventos ?? []).map(e => [date(e.fecha),
-                e.responsable, e.accion, e.comentario])));
+        revisiones.append(el('p', r.estado === 'CONFORME' ? 'Apto para la faena' : r.estado.replaceAll('_', ' '), 'muted'));
+        revisiones.append(table(['Fecha', 'Responsable', 'Acción', 'Comentario'], (r.eventos ?? []).map(e => [date(e.fecha), e.responsable, e.accion, e.comentario])));
     } else revisiones.append(el('p', 'No se pudo consultar la revisión.', 'error'));
-    attempts.replaceChildren(results[1].status === 'fulfilled'?table(['Fecha', 'Responsable', 'Resultado',
-            'Motivos'], results[1].value.map(i => [date(i.fecha), i.responsable, i.evaluacion?.resultado,
-            (i.evaluacion?.motivos ?? []).join(' · ')])):el('p', 'No se pudo consultar la auditoría.',
-            'error'));
+
+    attempts.replaceChildren(results[1].status === 'fulfilled' ? table(['Fecha', 'Responsable', 'Resultado', 'Motivos'],
+        results[1].value.map(i => [date(i.fecha), i.responsable, i.evaluacion?.resultado, (i.evaluacion?.motivos ?? []).join(' · ')])) :
+        el('p', 'No se pudo consultar la auditoría.', 'error'));
 }
 document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => {
     tab = b.dataset.tab;

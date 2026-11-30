@@ -1,0 +1,9 @@
+OK: 16 verificaciones, tres buzos
+OK: Dos grupos por buzo
+OK: Manifold personal
+OK: Consola com?n
+OK: Cuatro evidencias conservadas
+OK: Versi?n anterior conservada
+OK: Control seg?n tarea
+OK: Bloqueo cr?tico
+OK: Evidencia cr?tica obligatoria

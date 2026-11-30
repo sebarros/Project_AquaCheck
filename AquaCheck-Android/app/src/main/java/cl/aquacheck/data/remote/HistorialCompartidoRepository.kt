@@ -32,7 +32,7 @@ class HistorialCompartidoRepository(private val dao: HistorialCacheDao, private 
         val ambito = ambitoHistorial(u)
         val bandeja = leer(ambito, "bandeja", BandejaRemota::class.java)
         if (bandeja != null && bandeja.datos.faenas.none { it.id == id }) {
-            // La lista autorizada más reciente ya no contiene esta faena.
+             
             dao.eliminar(ambito, "detalle:$id")
         }
         try {
