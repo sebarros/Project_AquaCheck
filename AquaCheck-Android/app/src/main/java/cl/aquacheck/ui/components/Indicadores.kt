@@ -1,6 +1,6 @@
 package cl.aquacheck.ui.components
 
-// ARCHIVO: Indicadores de resumen: tarjeta de cifra, barra de proporciones y estado vacío.
+ 
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -21,7 +21,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
-/** Cifra grande con su etiqueta y un icono de color. */
+ 
 @Composable
 fun CifraCard(titulo: String, valor: Int, color: Color, icono: ImageVector, modifier: Modifier = Modifier) {
     AquaCard(modifier = modifier, contentPadding = androidx.compose.foundation.layout.PaddingValues(14.dp), espacio = 8.dp) {
@@ -31,7 +31,7 @@ fun CifraCard(titulo: String, valor: Int, color: Color, icono: ImageVector, modi
     }
 }
 
-/** Barra horizontal dividida en partes proporcionales a [partes] (valor, color). Gris si no hay datos. */
+ 
 @Composable
 fun BarraProporcion(partes: List<Pair<Int, Color>>, modifier: Modifier = Modifier) {
     val total = partes.sumOf { it.first }
@@ -47,7 +47,7 @@ fun BarraProporcion(partes: List<Pair<Int, Color>>, modifier: Modifier = Modifie
     }
 }
 
-/** Estado vacío: icono suave, título y una explicación breve. */
+ 
 @Composable
 fun EstadoVacio(icono: ImageVector, titulo: String, detalle: String, modifier: Modifier = Modifier) {
     Column(

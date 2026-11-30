@@ -1,6 +1,6 @@
 package cl.aquacheck.ui.faena
 
-// ARCHIVO: Post-chequeo: condición final de cada buzo y datos del dispositivo de seguimiento de la inmersión.
+ 
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -55,7 +55,7 @@ fun PostChequeoScreen(id: Long, onVolver: () -> Unit, onGuardado: () -> Unit, vm
     val state by vm.uiState.collectAsStateWithLifecycle()
     var observacion by rememberSaveable { mutableStateOf("") }
     var intento by rememberSaveable { mutableStateOf(false) }
-    // Campos de todos los buzos con clave "{idBuzo}:{campo}"; sobreviven a la rotación de pantalla
+     
     val campos = rememberSaveable(
         saver = mapSaver(
             save = { mapa: SnapshotStateMap<String, String> -> mapa.toMap() },
@@ -70,7 +70,7 @@ fun PostChequeoScreen(id: Long, onVolver: () -> Unit, onGuardado: () -> Unit, vm
     fun guardar() {
         intento = true
         vm.guardarPost(campos, observacion) { archivo ->
-            // Al guardar el cierre se abre el correo con el PDF adjunto y los destinatarios ya cargados
+             
             if (archivo != null) {
                 val registro = state.registro
                 Exportador.enviarPorCorreo(

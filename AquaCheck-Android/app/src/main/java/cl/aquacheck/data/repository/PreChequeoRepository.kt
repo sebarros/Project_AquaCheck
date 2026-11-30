@@ -1,6 +1,6 @@
 package cl.aquacheck.data.repository
 
-// ARCHIVO: Repositorio de faenas: único acceso a los datos; crea la faena con sus buzos e ítems.
+ 
 
 import androidx.room.withTransaction
 import cl.aquacheck.data.local.AquaCheckDatabase
@@ -13,7 +13,7 @@ import cl.aquacheck.model.Participante
 import cl.aquacheck.model.PreChequeo
 import cl.aquacheck.util.ChecklistBase
 
-/** Único punto de acceso a los datos de faenas: los ViewModels no conocen Room. */
+ 
 class PreChequeoRepository(private val db: AquaCheckDatabase) {
 
     private val dao = db.dao()
@@ -24,10 +24,10 @@ class PreChequeoRepository(private val db: AquaCheckDatabase) {
     fun participantes(id: Long) = dao.observarParticipantes(id)
     fun pasos(id: Long) = dao.observarPasos(id)
 
-    /**
-     * Crea la faena con sus buzos y todos los ítems del checklist, en una transacción:
-     * los ítems "por buzo" se generan una vez por cada participante y los comunes una sola vez.
-     */
+     
+
+
+
     suspend fun crear(preChequeo: PreChequeo, buzos: List<Pair<Buzo, FuncionBuzo>>): Long = db.withTransaction {
         val id = dao.insertar(preChequeo)
         val participantes = buzos.map { (buzo, funcion) ->
@@ -48,14 +48,14 @@ class PreChequeoRepository(private val db: AquaCheckDatabase) {
         id
     }
 
-    /** Reemplaza los pasos del AST y guarda los datos de la faena en la misma transacción. */
+     
     suspend fun guardarAst(preChequeo: PreChequeo, pasos: List<PasoAst>) = db.withTransaction {
         dao.borrarPasos(preChequeo.id)
         dao.insertarPasos(pasos)
         dao.actualizar(preChequeo)
     }
 
-    /** Guarda el post-chequeo de todos los buzos y el cierre de la faena de forma atómica. */
+     
     suspend fun guardarPost(preChequeo: PreChequeo, participantes: List<Participante>) = db.withTransaction {
         dao.actualizarParticipantes(participantes)
         dao.actualizar(preChequeo)

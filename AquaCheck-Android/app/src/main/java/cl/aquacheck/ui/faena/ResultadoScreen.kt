@@ -1,6 +1,6 @@
 package cl.aquacheck.ui.faena
 
-// ARCHIVO: Paso 4: resultado preliminar del pre-chequeo con resumen de ítems y alertas detectadas.
+ 
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -71,11 +71,11 @@ fun ResultadoScreen(id: Long, onInicio: () -> Unit, onConfirmado: () -> Unit, vm
     }
     val alertas = Reglas.alertas(state.items, state.participantes.associate { it.id to it.nombre })
 
-    // Desde aquí no se vuelve a revisar: los datos ya están completos y la salida es el registro o el inicio.
-    // (La faena queda como borrador y se puede retomar desde el inicio.)
+     
+     
     BackHandler(onBack = onInicio)
 
-    // Mensajes del ViewModel (por ejemplo, si falta completar algo al registrar)
+     
     LaunchedEffect(state.mensaje) {
         state.mensaje?.let {
             snackbar.showSnackbar(it)

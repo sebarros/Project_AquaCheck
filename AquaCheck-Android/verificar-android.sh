@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")"
-# Usa un JDK completo, no el JRE incluido en la extensión Java de VS Code.
 validar_jdk() {
   local p="$1"
   [[ -n "$p" && ( -f "$p/bin/jlink.exe" || -x "$p/bin/jlink" ) && ( -f "$p/bin/javac.exe" || -x "$p/bin/javac" ) ]] || return 1
@@ -43,7 +42,6 @@ if [[ ! -f local.properties && -z "${ANDROID_HOME:-}" && -n "${LOCALAPPDATA:-}" 
   sdk="$(normalizar "$LOCALAPPDATA")/Android/Sdk"
   if [[ -d "$sdk/platforms" ]]; then printf 'sdk.dir=%s\n' "$(cygpath -m "$sdk")" > local.properties; fi
 fi
-# Fuerza el JDK del daemon aunque VS Code haya seleccionado otro.
 if [[ $# -eq 0 ]]; then set -- :app:testDebugUnitTest :app:logicCoverageCheck; fi
 bash ./gradlew "-Dorg.gradle.java.home=$JAVA_HOME" --stop
 bash ./gradlew "-Dorg.gradle.java.home=$JAVA_HOME" "$@"

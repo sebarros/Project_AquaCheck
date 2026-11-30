@@ -1,6 +1,6 @@
 package cl.aquacheck.ui.faena
 
-// ARCHIVO: Paso 4: salud de los buzos de la faena (operativo y de emergencia): estado de cada evaluación.
+ 
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column

@@ -1,6 +1,6 @@
 package cl.aquacheck.navigation
 
-// ARCHIVO: Nombres de las rutas de navegación. Las pantallas con id usan el patrón "ruta/{id}".
+ 
 
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavType

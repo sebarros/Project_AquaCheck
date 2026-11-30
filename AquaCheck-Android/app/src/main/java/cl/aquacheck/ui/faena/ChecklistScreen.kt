@@ -1,6 +1,6 @@
 package cl.aquacheck.ui.faena
 
-// ARCHIVO: Paso 3: checklist TPR-24 (una columna) por buzo y común, con evidencias; la cámara es la única fuente de fotos.
+ 
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -58,7 +58,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.io.File
 
-/** Fila de la lista: título de sección, un punto a revisar o una evidencia general. */
+ 
 private sealed interface Fila {
     val clave: String
 
@@ -75,10 +75,10 @@ private sealed interface Fila {
     }
 }
 
-/**
- * Los ítems llegan ordenados: primero los de cada buzo y luego los comunes. Se abre una sección nueva cada vez
- * que cambia el buzo o la categoría; las evidencias generales van al final.
- */
+ 
+
+
+
 private fun armarFilas(items: List<ItemChequeo>, participantes: List<Participante>): List<Fila> = buildList {
     val porId = participantes.associateBy { it.id }
     var actual: Pair<Long?, String>? = null
@@ -107,16 +107,16 @@ fun ChecklistScreen(id: Long, onVolver: () -> Unit, onContinuar: () -> Unit, vm:
     val listState = rememberLazyListState()
     val registro = state.registro
 
-    // Lo que el usuario está escribiendo (puede ir unos milisegundos por delante de la base de datos)
+     
     val borradores = remember { mutableStateMapOf<Long, String>() }
     val focos = remember { mutableMapOf<Long, FocusRequester>() }
     var intentoContinuar by rememberSaveable { mutableStateOf(false) }
 
-    // Destino de la próxima foto: "item:{id}" o "slot:{NOMBRE}" (se guarda para sobrevivir a la cámara)
+     
     var destino by rememberSaveable { mutableStateOf<String?>(null) }
 
-    // Se muestra primero y se limpia después: si se limpiara antes, el cambio de clave cancelaría
-    // este bloque y el aviso desaparecería al instante.
+     
+     
     LaunchedEffect(state.mensaje) {
         state.mensaje?.let {
             snackbar.showSnackbar(it)
@@ -137,12 +137,12 @@ fun ChecklistScreen(id: Long, onVolver: () -> Unit, onContinuar: () -> Unit, vm:
         onError = { vm.mostrarMensaje("No se pudo abrir la cámara") }
     )
 
-    // Hasta que carguen los datos la lista va vacía: si se armara solo con las evidencias, Compose conservaría
-    // esa posición (por clave) al llegar los ítems y la pantalla abriría al final en vez de en el primero.
+     
+     
     val filas = remember(state.items, state.participantes, state.cargando) {
         if (state.cargando) emptyList() else armarFilas(state.items, state.participantes)
     }
-    // Una vez registrado (al avanzar a la salud de los buzos) el checklist queda de solo lectura
+     
     val bloqueado = registro?.let { it.cerrado || it.checklistConfirmado } == true
     fun fotoDe(r: PreChequeo, slot: SlotEvidencia) = when (slot) {
         SlotEvidencia.EQUIPO -> r.fotoEquipo
@@ -154,7 +154,7 @@ fun ChecklistScreen(id: Long, onVolver: () -> Unit, onContinuar: () -> Unit, vm:
     val total = state.items.size + SlotEvidencia.entries.size
     val avance by animateFloatAsState(if (total == 0) 0f else completos / total.toFloat(), label = "avance")
 
-    /** Valida con las reglas centralizadas; si algo falta, lleva al usuario al primer campo incompleto. */
+     
     fun continuar() {
         val actual = registro ?: return
         if (bloqueado) {
@@ -189,7 +189,7 @@ fun ChecklistScreen(id: Long, onVolver: () -> Unit, onContinuar: () -> Unit, vm:
     Scaffold(
         topBar = {
             AquaTopBar("Checklist TPR-24", onVolver, acciones = {
-                // Solo para la presentación: avanza sin completar ni fotografiar nada (ver ModoPresentacion)
+                 
                 if (ModoPresentacion.ACTIVO && !bloqueado) {
                     TextButton(onClick = onContinuar) {
                         Text("Saltar")

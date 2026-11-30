@@ -1,6 +1,6 @@
 package cl.aquacheck.data.local
 
-// ARCHIVO: DAO de las fichas de buzos.
+ 
 
 import androidx.room.Dao
 import androidx.room.Insert

@@ -1,6 +1,6 @@
 package cl.aquacheck.ui.components
 
-// ARCHIVO: Tarjeta de un registro de faena para listas (inicio e historial).
+ 
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -30,14 +30,14 @@ import androidx.compose.ui.unit.dp
 import cl.aquacheck.model.PreChequeo
 import cl.aquacheck.ui.theme.Ambar
 
-/**
- * @param aviso si se entrega, reemplaza al estado (por ejemplo "Post-chequeo pendiente").
- */
+ 
+
+
 @Composable
 fun RegistroCard(registro: PreChequeo, onClick: () -> Unit, modifier: Modifier = Modifier, aviso: String? = null) {
     AquaCard(modifier = modifier, onClick = onClick, contentPadding = PaddingValues(0.dp), espacio = 0.dp) {
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
-            // Franja lateral con el color del estado (semáforo)
+             
             Box(Modifier.width(5.dp).fillMaxHeight().background(if (aviso != null) Ambar else registro.colorEstado()))
             Row(
                 Modifier.weight(1f).padding(start = 14.dp, end = 10.dp, top = 14.dp, bottom = 14.dp),

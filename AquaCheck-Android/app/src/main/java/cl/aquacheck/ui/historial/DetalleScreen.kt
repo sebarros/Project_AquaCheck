@@ -1,6 +1,6 @@
 package cl.aquacheck.ui.historial
 
-// ARCHIVO: Detalle completo de una faena y acciones según rol y estado.
+ 
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable

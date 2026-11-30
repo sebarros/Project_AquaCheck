@@ -1,6 +1,6 @@
 package cl.aquacheck.ui.components
 
-// ARCHIVO: Logo de AquaCheck: versión completa (con nombre) y solo el emblema.
+ 
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.aspectRatio
@@ -13,7 +13,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import cl.aquacheck.R
 
-/** Logo completo (emblema + "AquaCheck"). Se da el ancho; el alto sale de la proporción real de la imagen. */
+ 
 @Composable
 fun AquaLogo(ancho: Dp, modifier: Modifier = Modifier) {
     Image(
@@ -24,7 +24,7 @@ fun AquaLogo(ancho: Dp, modifier: Modifier = Modifier) {
     )
 }
 
-/** Solo el emblema (cola de ballena con check), para barras y encabezados pequeños. */
+ 
 @Composable
 fun AquaMark(ancho: Dp = 34.dp, modifier: Modifier = Modifier) {
     Image(

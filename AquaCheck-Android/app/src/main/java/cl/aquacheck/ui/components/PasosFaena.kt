@@ -1,6 +1,6 @@
 package cl.aquacheck.ui.components
 
-// ARCHIVO: Indicador de pasos del flujo de una faena (Faena, AST, Checklist, Salud, Resultado).
+ 
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -28,7 +28,7 @@ import androidx.compose.foundation.background
 
 private val PASOS = listOf("Faena", "AST", "Checklist", "Salud", "Resultado")
 
-/** @param actual paso en curso, de 1 a 5. Los anteriores se muestran completados. */
+ 
 @Composable
 fun PasosFaena(actual: Int, modifier: Modifier = Modifier) {
     val primario = MaterialTheme.colorScheme.primary

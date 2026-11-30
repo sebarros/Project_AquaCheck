@@ -20,7 +20,7 @@ class ReglasChecklistTest {
         ItemChequeo(id = 1, preChequeoId = 1, categoria = "C", nombre = "Regulador", critico = critico,
             estado = estado, observacion = obs, fotoUri = foto)
 
-    // region: checklist y fotos
+     
 
     @Test
     fun puntoCriticoSinFoto_pideFoto() {
@@ -68,9 +68,9 @@ class ReglasChecklistTest {
         assertTrue(Reglas.evidenciasFaltantes(r.copy(fotoEquipo = "a", fotoBuzos = "b", fotoCheck = "c")).isEmpty())
     }
 
-    // endregion
+     
 
-    // region: resultado (semáforo)
+     
 
     private fun punto(critico: Boolean, estado: EstadoItem) =
         ItemChequeo(id = 1, preChequeoId = 1, categoria = "C", nombre = "P", critico = critico, estado = estado)
@@ -122,9 +122,9 @@ class ReglasChecklistTest {
         )
     }
 
-    // endregion
+     
 
-    // region: salud
+     
 
     @Test
     fun signosNormales_noSonCriticos() {
@@ -173,9 +173,9 @@ class ReglasChecklistTest {
         assertTrue(Reglas.validarSalud("120", "80", "98", "70", temperatura = "36,6", glicemia = "").isEmpty())
     }
 
-    // endregion
+     
 
-    // region: buzos, faena y AST
+     
 
     private fun buzo(
         id: Long = 1, categoria: CategoriaBuzo = CategoriaBuzo.INTERMEDIO, edad: Int = 30,
@@ -250,9 +250,9 @@ class ReglasChecklistTest {
         assertTrue(Reglas.validarBuzo("Marcelo Andrade", "E", "34", "90").isEmpty())
     }
 
-    // endregion
+     
 
-    // region: post-chequeo
+     
 
     private fun participante(funcion: FuncionBuzo = FuncionBuzo.OPERATIVO, desc: Int? = null, asc: Int? = null, prof: Int? = null) =
         Participante(preChequeoId = 1, buzoId = 1, nombre = "B", categoria = CategoriaBuzo.INTERMEDIO, funcion = funcion,
@@ -284,9 +284,9 @@ class ReglasChecklistTest {
         assertEquals(null, Reglas.validarObservacionPost(listOf("Molestias leves"), "Dolor de oído leve"))
     }
 
-    // endregion
+     
 
-    // region: sello de tiempo automático
+     
 
     @Test
     fun marcaTiempo_tieneFormatoFechaYHora() {
@@ -295,5 +295,5 @@ class ReglasChecklistTest {
         assertTrue(Regex("""\d{2}:\d{2}""").matches(hora))
     }
 
-    // endregion
+     
 }

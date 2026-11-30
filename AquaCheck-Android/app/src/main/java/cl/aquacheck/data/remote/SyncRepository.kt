@@ -45,7 +45,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
             if (!copia.desdeCache) app.buzoRepositorio.actualizarCatalogo(copia.datos.buzos)
             if (!copia.desdeCache && usuario.rol == Rol.SUPERVISOR) app.syncRepository.reconciliar(usuario.usuario, api, copia.datos.faenas)
         } catch (e: CancellationException) { throw e }
-        catch (e: Exception) { /* La descarga no elimina operaciones pendientes. */ }
+        catch (e: Exception) {   }
         return if (enviados) Result.success() else Result.retry()
     }
 }
@@ -144,7 +144,7 @@ class SyncRepository(private val db: AquaCheckDatabase, private val context: Con
             if (remota.datos != final) remota = api.editar(id,ActualizarRemoto(remota.version,final))
             val cierre = api.cerrar(id,CerrarRemoto(remota.version))
             if (!cierre.isSuccessful && cierre.code()!=409) throw HttpException(cierre)
-            // Releer estado persistido, incluso si la respuesta del cierre fue un bloqueo.
+             
             val actual = api.faena(id)
             if (!actual.isSuccessful) throw HttpException(actual)
             remota = actual.body() ?: error("Respuesta vacía")

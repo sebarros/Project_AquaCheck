@@ -1,6 +1,6 @@
 package cl.aquacheck.ui.components
 
-// ARCHIVO: Barra superior blanca con el emblema de AquaCheck y una línea divisoria fina.
+ 
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -24,9 +24,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
-/**
- * @param onVolver si se entrega, aparece la flecha de retroceso; si no, se muestra el emblema de la marca.
- */
+ 
+
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AquaTopBar(

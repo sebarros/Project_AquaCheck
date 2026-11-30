@@ -1,6 +1,6 @@
 package cl.aquacheck.ui.faena
 
-// ARCHIVO: Paso 1 del flujo: datos de la faena, equipo de buceo (operativo y emergencia) y registro automático.
+ 
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -67,8 +67,8 @@ fun NuevaFaenaScreen(
     var operativoId by rememberSaveable { mutableStateOf<Long?>(null) }
     var emergenciaId by rememberSaveable { mutableStateOf<Long?>(null) }
 
-    // Fecha y hora automáticas (solo lectura): el reloj de la pantalla avanza solo; el registro
-    // toma su sello de tiempo en el instante en que se crea (ver PreChequeoViewModel.crear).
+     
+     
     var ahora by remember { mutableStateOf(Reglas.marcaTiempo()) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -77,7 +77,7 @@ fun NuevaFaenaScreen(
         }
     }
 
-    // Solo se ofrecen los buzos de la empresa elegida; la etiqueta avisa si no están habilitados.
+     
     val deLaEmpresa = buzos.buzos.filter { it.empresa == empresa }
     fun etiqueta(b: Buzo): String {
         val estado = if (Reglas.estaHabilitado(b)) "" else " · No habilitado"

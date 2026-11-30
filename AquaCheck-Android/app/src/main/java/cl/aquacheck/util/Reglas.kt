@@ -1,6 +1,6 @@
 package cl.aquacheck.util
 
-// ARCHIVO: Reglas de negocio y validaciones puras (fáciles de probar con tests unitarios).
+ 
 
 import cl.aquacheck.model.Buzo
 import cl.aquacheck.model.EstadoItem
@@ -14,42 +14,42 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.ResolverStyle
 
-/**
- * Reglas de negocio y validaciones. Son funciones puras (no dependen de Android),
- * por eso se pueden probar con pruebas unitarias simples.
- * Los umbrales de salud son parámetros preventivos internos: la aplicación informa el nivel y sus motivos,
- * pero nunca muestra al usuario los rangos de los signos vitales.
- */
+ 
+
+
+
+
+
 object Reglas {
 
-    // Parámetros operacionales (un solo lugar para ajustarlos)
-    const val NOTA_MINIMA_ESCUELA = 60       // % mínimo de la evaluación de la escuela de buceo
-    const val EDAD_TEST_ESFUERZO = 45        // sobre esta edad se exige test de esfuerzo
-    const val PROFUNDIDAD_MAX_OPERACION = 40 // profundidad máxima de las faenas de la empresa
-    const val VEL_MAX_DESCENSO = 24          // m/min
-    const val VEL_MAX_ASCENSO = 9            // m/min
+     
+    const val NOTA_MINIMA_ESCUELA = 60        
+    const val EDAD_TEST_ESFUERZO = 45         
+    const val PROFUNDIDAD_MAX_OPERACION = 40  
+    const val VEL_MAX_DESCENSO = 24           
+    const val VEL_MAX_ASCENSO = 9             
 
     val FORMATO_FECHA: DateTimeFormatter =
         DateTimeFormatter.ofPattern("dd-MM-uuuu").withResolverStyle(ResolverStyle.STRICT)
     private val FORMATO_HORA = DateTimeFormatter.ofPattern("HH:mm")
 
-    /**
-     * Fecha (dd-MM-aaaa) y hora (HH:mm) actuales del dispositivo, tomadas del mismo instante para que
-     * no se desfasen si el reloj cruza la medianoche. Es el sello de tiempo automático del registro.
-     */
+     
+
+
+
     fun marcaTiempo(): Pair<String, String> {
         val ahora = LocalDateTime.now()
         return ahora.format(FORMATO_FECHA) to ahora.format(FORMATO_HORA)
     }
 
-    /** El mensaje no revela el rango permitido: solo indica que el valor no es válido. */
+     
     private fun rango(texto: String, min: Int, max: Int): String? {
         val n = texto.trim().toIntOrNull() ?: return "Ingresa un valor"
         return if (n in min..max) null else "Valor no válido, revísalo"
     }
 
-    // region: buzos y faena
-    /** Motivos por los que un buzo no puede participar (vacía = habilitado). [profundidad] valida su categoría. */
+     
+     
     fun motivosHabilitacion(b: Buzo, profundidad: Int? = null): List<String> = buildList {
         if (b.imc != null && (!b.imc.isFinite() || b.imc !in 18.5..30.0)) add("IMC fuera de rango académico")
         if (!b.examenVigente) add("examen preocupacional vencido")
@@ -65,7 +65,7 @@ object Reglas {
 
     fun estaHabilitado(b: Buzo): Boolean = motivosHabilitacion(b).isEmpty()
 
-    /** Validación de la ficha de un buzo. Claves: nombre, empresa, edad, nota. */
+     
     fun validarBuzo(nombre: String, empresa: String, edad: String, nota: String): Map<String, String> {
         val errores = mutableMapOf<String, String>()
         if (nombre.trim().length < 5) errores["nombre"] = "Ingresa el nombre completo"
@@ -77,10 +77,10 @@ object Reglas {
         return errores
     }
 
-    /**
-     * Validación de la nueva faena. Claves: centro, empresa, supervisorBuceo, profundidad, operativo, emergencia.
-     * Cada faena exige un buzo operativo y otro de emergencia, ambos habilitados para la profundidad prevista.
-     */
+     
+
+
+
     fun validarFaena(
         centro: String, empresa: String, supervisorBuceo: String, profundidad: String,
         operativo: Buzo?, emergencia: Buzo?
@@ -108,16 +108,16 @@ object Reglas {
         }
         return errores
     }
-    // endregion
+     
 
-    // region: análisis seguro del trabajo (AST)
+     
     const val MIN_PASOS_AST = 3
     const val MAX_PASOS_AST = 8
 
-    /**
-     * Validación del AST. Claves: tipo, pasos, paso_{i}_desc, paso_{i}_ctrl, entiende, permisos.
-     * [pasos] es la lista de (descripción, medida de control).
-     */
+     
+
+
+
     fun validarAst(tipo: String, pasos: List<Pair<String, String>>, entiende: Boolean, permisos: Boolean): Map<String, String> {
         val errores = mutableMapOf<String, String>()
         if (tipo.isBlank()) errores["tipo"] = "Selecciona el tipo de faena"
@@ -130,13 +130,13 @@ object Reglas {
         if (!permisos) errores["permisos"] = "Confirma que se cuenta con los permisos necesarios"
         return errores
     }
-    // endregion
+     
 
-    // region: salud
-    /**
-     * Validación de los signos vitales. La glicemia es opcional. Los mensajes no incluyen rangos.
-     * Claves: temperatura, sistolica, diastolica, saturacion, pulso, glicemia.
-     */
+     
+     
+
+
+
     fun validarSalud(
         sistolica: String, diastolica: String, saturacion: String, pulso: String,
         temperatura: String = "36.5", glicemia: String = ""
@@ -158,7 +158,7 @@ object Reglas {
         return errores
     }
 
-    /** Un motivo por el que el nivel de salud no es normal. El texto nunca incluye valores ni rangos. */
+     
     data class MotivoSalud(val nivel: NivelSalud, val texto: String)
 
     fun motivosSalud(
@@ -203,7 +203,7 @@ object Reglas {
         }
     }
 
-    /** Motivos del nivel de salud de un buzo (vacío si es normal o aún no se registró). */
+     
     fun motivosDe(p: Participante): List<MotivoSalud> {
         if (!p.saludRegistrada) return emptyList()
         return motivosSalud(
@@ -213,7 +213,7 @@ object Reglas {
         )
     }
 
-    /** Nivel de salud de un buzo, o null si aún no se registra. */
+     
     fun nivelDe(p: Participante): NivelSalud? {
         if (!p.saludRegistrada) return null
         return nivelSalud(
@@ -223,28 +223,28 @@ object Reglas {
         )
     }
 
-    /** El peor nivel entre todos los buzos de la faena (null si no hay ninguno registrado). */
+     
     fun peorNivel(niveles: List<NivelSalud?>): NivelSalud? = niveles.filterNotNull().maxByOrNull { it.ordinal }
-    // endregion
+     
 
-    // region: checklist
+     
     const val MIN_OBSERVACION = 5
 
     private val ESTADOS_VALIDOS = setOf(EstadoItem.CUMPLE, EstadoItem.OBSERVADO, EstadoItem.NO_CUMPLE)
 
-    /** Campo de un ítem que puede tener error. La pantalla lo usa para saber a qué campo llevar al usuario. */
+     
     enum class CampoItem { ESTADO, FOTO, OBSERVACION }
 
     data class ErrorItem(val itemId: Long, val nombre: String, val campo: CampoItem, val mensaje: String)
 
-    /**
-     * La foto es obligatoria en los puntos críticos y en cualquier hallazgo (observaciones o no cumple).
-     * En el resto de los ítems que cumplen es opcional; la evidencia general de la faena se exige aparte.
-     */
+     
+
+
+
     fun fotoObligatoria(item: ItemChequeo): Boolean =
         item.critico || item.estado == EstadoItem.OBSERVADO || item.estado == EstadoItem.NO_CUMPLE
 
-    /** Errores de un ítem, en el orden en que se muestran: opción, foto y observación. */
+     
     fun erroresItem(item: ItemChequeo): List<ErrorItem> = buildList {
         if (item.estado !in ESTADOS_VALIDOS) {
             add(ErrorItem(item.id, item.nombre, CampoItem.ESTADO, "Elige Cumple, Observaciones o No cumple"))
@@ -258,10 +258,10 @@ object Reglas {
         }
     }
 
-    /** Todos los errores del checklist, en el orden de los ítems. Vacía = checklist completo. */
+     
     fun erroresChecklist(items: List<ItemChequeo>): List<ErrorItem> = items.flatMap { erroresItem(it) }
 
-    /** Mensaje corto para el primer problema que impide continuar, o null si el checklist está completo. */
+     
     fun errorChecklist(items: List<ItemChequeo>): String? {
         val errores = erroresChecklist(items)
         val primero = errores.firstOrNull() ?: return null
@@ -269,19 +269,19 @@ object Reglas {
         return "Faltan datos en $itemsConError ítem(s). Primero: «${primero.nombre}» — ${primero.mensaje}"
     }
 
-    /** Evidencias generales (solo cámara) que aún faltan en la faena. */
+     
     fun evidenciasFaltantes(r: PreChequeo): List<String> = buildList {
         if (r.fotoEquipo.isBlank()) add("Equipo de buceo")
         if (r.fotoBuzos.isBlank()) add("Buzos equipados")
         if (r.fotoCheck.isBlank()) add("Check pre-buceo firmado")
     }
-    // endregion
+     
 
-    // region: resultado
-    /**
-     * Semáforo de la faena. Rojo (no apto): falla un punto crítico o la salud de algún buzo es crítica.
-     * Amarillo: hay observaciones o alertas de salud. Verde: todo conforme.
-     */
+     
+     
+
+
+
     fun calcularResultado(items: List<ItemChequeo>, salud: NivelSalud?): Resultado {
         val falloCritico = items.any { it.critico && it.estado == EstadoItem.NO_CUMPLE }
         if (falloCritico || salud == NivelSalud.CRITICO) return Resultado.REQUIERE_REVISION
@@ -291,7 +291,7 @@ object Reglas {
         return if (hayObservaciones) Resultado.OBSERVADO else Resultado.CUMPLE
     }
 
-    /** Alertas del checklist; [nombres] (id del buzo -> nombre) permite indicar de quién es cada ítem personal. */
+     
     fun alertas(items: List<ItemChequeo>, nombres: Map<Long, String> = emptyMap()): List<String> {
         fun de(i: ItemChequeo) = i.participanteId?.let { id -> nombres[id]?.let { " ($it)" } }.orEmpty()
         val lista = mutableListOf<String>()
@@ -301,15 +301,15 @@ object Reglas {
         items.filter { it.estado == EstadoItem.OBSERVADO }.forEach { lista += "Observado: ${it.nombre}${de(it)}" }
         return lista
     }
-    // endregion
+     
 
-    // region: post-chequeo
+     
     val CONDICIONES_POST = listOf("Sin novedad", "Molestias leves", "Requiere atención")
 
-    /**
-     * Validación del post-chequeo de un buzo. Claves: condicion, saturacion, profundidad, tiempo, vDesc, vAsc.
-     * Los datos del dispositivo de seguimiento se exigen solo al buzo operativo (el de emergencia no desciende).
-     */
+     
+
+
+
     fun validarPostBuzo(
         funcion: FuncionBuzo, condicion: String, saturacion: String,
         profundidad: String, tiempo: String, vDesc: String, vAsc: String
@@ -326,13 +326,13 @@ object Reglas {
         return errores
     }
 
-    /** Si algún buzo no quedó "Sin novedad", la observación de cierre es obligatoria. */
+     
     fun validarObservacionPost(condiciones: List<String>, observacion: String): String? {
         val hayNovedad = condiciones.any { it.isNotBlank() && it != CONDICIONES_POST.first() }
         return if (hayNovedad && observacion.trim().length < 5) "Describe lo ocurrido (mín. 5 letras)" else null
     }
 
-    /** Alarmas de la inmersión según los datos del dispositivo de seguimiento. */
+     
     fun alarmasInmersion(p: Participante, profundidadPrevista: Int): List<String> = buildList {
         val prof = p.postProfundidad
         if (prof != null) {
@@ -344,5 +344,5 @@ object Reglas {
         val asc = p.postVelAscenso
         if (asc != null && asc > VEL_MAX_ASCENSO) add("Velocidad de ascenso sobre el máximo ($VEL_MAX_ASCENSO m/min)")
     }
-    // endregion
+     
 }

@@ -1,6 +1,6 @@
 package cl.aquacheck.ui.faena
 
-// ARCHIVO: Paso 2: Análisis Seguro del Trabajo (AST): tipo de faena, pasos con medida de control y confirmaciones.
+ 
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -54,7 +54,7 @@ import cl.aquacheck.util.Catalogos
 import cl.aquacheck.util.Reglas
 import cl.aquacheck.viewmodel.PreChequeoViewModel
 
-/** Un paso del AST tal como se edita en pantalla. */
+ 
 data class PasoForm(val descripcion: String = "", val control: String = "")
 
 @Composable
@@ -69,7 +69,7 @@ fun AstScreen(id: Long, onVolver: () -> Unit, onContinuar: () -> Unit, vm: PreCh
     var cargado by rememberSaveable { mutableStateOf(false) }
     var intento by rememberSaveable { mutableStateOf(false) }
     var tipoPendiente by rememberSaveable { mutableStateOf("") }
-    // Los pasos sobreviven a la rotación de pantalla (se guardan como lista plana de textos)
+     
     val pasos = rememberSaveable(
         saver = listSaver<SnapshotStateList<PasoForm>, String>(
             save = { lista -> lista.flatMap { listOf(it.descripcion, it.control) } },
@@ -77,7 +77,7 @@ fun AstScreen(id: Long, onVolver: () -> Unit, onContinuar: () -> Unit, vm: PreCh
         )
     ) { mutableStateListOf<PasoForm>() }
 
-    // Se carga una sola vez: lo ya guardado o, si es nuevo, los pasos sugeridos para completar
+     
     LaunchedEffect(registro, state.pasos) {
         if (registro != null && registro.id == id && !cargado) {
             cargado = true

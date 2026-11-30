@@ -1,6 +1,6 @@
 package cl.aquacheck.ui.components
 
-// ARCHIVO: Tarjeta de un ítem del checklist: opciones Cumple / Observaciones / No cumple, observación y foto obligatoria.
+ 
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -70,7 +70,7 @@ import cl.aquacheck.ui.theme.Verde
 import cl.aquacheck.util.Reglas
 import coil.compose.AsyncImage
 
-/** Las tres opciones que ve el usuario. */
+ 
 private val opciones = listOf(EstadoItem.CUMPLE, EstadoItem.OBSERVADO, EstadoItem.NO_CUMPLE)
 
 private const val MAX_OBSERVACION = 300
@@ -87,12 +87,12 @@ private fun EstadoItem.iconoOpcion(): ImageVector = when (this) {
     else -> Icons.Filled.Cancel
 }
 
-/**
- * @param numero posición del ítem en el checklist (solo para mostrarla).
- * @param errores errores a mostrar (vacío mientras el usuario no haya intentado continuar).
- * @param onObservacion se llama en cada cambio del texto; el campo no depende de la base de datos para mostrarlo.
- * @param habilitado en false el ítem queda de solo lectura (checklist ya registrado).
- */
+ 
+
+
+
+
+
 @Composable
 fun ChecklistItemCard(
     numero: Int,
@@ -107,7 +107,7 @@ fun ChecklistItemCard(
 ) {
     fun mensaje(campo: Reglas.CampoItem) = errores.firstOrNull { it.campo == campo }?.mensaje
 
-    // El texto vive en estado local: lo que se ve nunca espera a Room (evita letras perdidas o repetidas).
+     
     var texto by rememberSaveable(item.id) { mutableStateOf(item.observacion) }
 
     val tieneError = errores.isNotEmpty()
@@ -121,7 +121,7 @@ fun ChecklistItemCard(
         borde = borde,
         espacio = 8.dp
     ) {
-        // Encabezado: número, nombre y marca de punto crítico
+         
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
             Box(
                 Modifier.size(26.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer),
@@ -140,7 +140,7 @@ fun ChecklistItemCard(
             }
         }
 
-        // Opciones en una sola columna: Cumple / Observaciones / No cumple
+         
         Column(Modifier.fillMaxWidth().selectableGroup(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             opciones.forEach { estado ->
                 OpcionEstado(estado, item.estado == estado, habilitado) { onEstado(estado) }
@@ -148,7 +148,7 @@ fun ChecklistItemCard(
         }
         mensaje(Reglas.CampoItem.ESTADO)?.let { MensajeError(it) }
 
-        // Observación: aparece solo cuando hace falta explicar algo
+         
         AnimatedVisibility(
             visible = item.estado == EstadoItem.OBSERVADO || item.estado == EstadoItem.NO_CUMPLE,
             enter = expandVertically() + fadeIn(),
@@ -177,7 +177,7 @@ fun ChecklistItemCard(
             )
         }
 
-        // Foto obligatoria (también cuando cumple), solo con la cámara
+         
         Text(if (Reglas.fotoObligatoria(item)) "Evidencia fotográfica *" else "Evidencia fotográfica (opcional)", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (item.fotoUri.isBlank()) {
             val colorBorde = if (mensaje(Reglas.CampoItem.FOTO) != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline
@@ -242,7 +242,7 @@ private fun OpcionEstado(estado: EstadoItem, seleccionado: Boolean, habilitado: 
     Row(
         Modifier
             .fillMaxWidth()
-            .alpha(if (!habilitado && !seleccionado) 0.5f else 1f)   // solo lectura: se destaca la opción elegida
+            .alpha(if (!habilitado && !seleccionado) 0.5f else 1f)    
             .clip(forma)
             .background(fondo)
             .border(BorderStroke(if (seleccionado) 1.5.dp else 1.dp, borde), forma)
@@ -264,7 +264,7 @@ private fun OpcionEstado(estado: EstadoItem, seleccionado: Boolean, habilitado: 
             color = if (seleccionado) color else MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f)
         )
-        // Indicador de selección (tipo radio)
+         
         Box(
             Modifier.size(20.dp).clip(CircleShape).border(BorderStroke(1.5.dp, if (seleccionado) color else MaterialTheme.colorScheme.outline), CircleShape),
             contentAlignment = Alignment.Center
