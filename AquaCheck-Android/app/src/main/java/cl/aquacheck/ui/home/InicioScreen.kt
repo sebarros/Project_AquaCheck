@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.AddCircle
@@ -87,13 +88,16 @@ fun InicioScreen(
     onPostChequeo: (Long) -> Unit,
     onCompartidas: () -> Unit = {},
     onRemota: (String) -> Unit = {},
+    onPuertos: () -> Unit = {},
     vm: HistorialViewModel = viewModel()
 ) {
     val state by vm.uiState.collectAsStateWithLifecycle()
     val registros = state.localesEnHistorial
     val esSupervisor = usuario.rol == Rol.SUPERVISOR
     val compartidas = state.compartidas
-    val correcciones = state.bandeja.alertas.count { it.estado == "PENDIENTE" && it.motivo.startsWith("Corrección solicitada:") }
+    val correcciones = state.bandeja.alertas.count {
+        it.estado == "PENDIENTE" && it.motivo.startsWith("Corrección solicitada:")
+    }
     LaunchedEffect(usuario.usuario) {
         if (esSupervisor) while (true) {
             vm.actualizar()
@@ -101,27 +105,36 @@ fun InicioScreen(
         }
     }
 
-    val cumplen = registros.count { it.cerrado && it.syncEstado in listOf("SINCRONIZADO", "POST_PENDIENTE") && it.resultado == Resultado.CUMPLE } + compartidas.count { it.cerrado && it.evaluacion?.aprobado == true && it.evaluacion.resultado == "CUMPLE" }
+    val cumplen = registros.count {
+        it.cerrado && it.syncEstado in listOf("SINCRONIZADO", "POST_PENDIENTE") && it.resultado == Resultado.CUMPLE
+    } + compartidas.count {
+        it.cerrado && it.evaluacion?.aprobado == true && it.evaluacion.resultado == "CUMPLE"
+    }
     val observados = registros.count { it.resultado == Resultado.OBSERVADO } + compartidas.count { it.evaluacion?.resultado == "OBSERVADO" }
     val revision = registros.count { it.resultado == Resultado.REQUIERE_REVISION } + compartidas.count { it.evaluacion?.resultado == "REQUIERE_REVISION" }
     val borradores = registros.filter { !it.cerrado && it.remotoId.isBlank() }
-    val pendientesPost = registros.filter { it.cerrado && it.syncEstado == "SINCRONIZADO" && !it.postCompletado }
+    val pendientesPost = registros.filter {
+        it.cerrado && it.syncEstado == "SINCRONIZADO" && !it.postCompletado
+    }
 
     Scaffold(
         topBar = {
-            AquaTopBar("AquaCheck", subtitulo = "Seguridad operacional en buceo", acciones = {
-                IconButton(onClick = onHistorial) { Icon(Icons.Default.History, contentDescription = "Historial de faenas") }
+        AquaTopBar("AquaCheck", subtitulo = "Seguridad operacional en buceo", acciones = {
+            IconButton(onClick = onHistorial) {
+                Icon(Icons.Default.History, contentDescription = "Historial de faenas")
+            }
             })
         },
         bottomBar = {
-            AquaBottomBar(
-                TabPrincipal.INICIO,
-                usuario.rol.accionCentral(),
-                onSeleccion = onTab,
-                onAccion = if (esSupervisor) onNuevo else onHistorial
-            )
+        AquaBottomBar(
+            TabPrincipal.INICIO,
+            usuario.rol.accionCentral(),
+            onSeleccion = onTab,
+            onAccion = if (esSupervisor) onNuevo else onHistorial
+        )
         }
-    ) { padding ->
+    ) {
+        padding ->
         LazyColumn(
             Modifier.padding(padding),
             contentPadding = PaddingValues(horizontal = 18.dp, vertical = 18.dp),
@@ -131,10 +144,10 @@ fun InicioScreen(
             item {
                 Row(
                     Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(Brush.linearGradient(listOf(AzulMarino, AzulOceano)))
-                        .padding(20.dp),
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(Brush.linearGradient(listOf(AzulMarino, AzulOceano)))
+                    .padding(20.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
@@ -154,23 +167,54 @@ fun InicioScreen(
                 }
             }
 
-            item { cl.aquacheck.ui.components.EstadoConexion(); cl.aquacheck.ui.components.EstadoHistorial(state.actualizado, state.desdeCache, state.cargando) }
-            if (esSupervisor) item { AquaCard(onClick = onCompartidas, fondo = cl.aquacheck.ui.theme.AzulSuave) { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { Icon(Icons.Default.History, null, tint = AzulOceano); Column(Modifier.weight(1f)) { Text("Faenas y revisiones en línea", style = MaterialTheme.typography.titleMedium); Text(if(correcciones > 0) "$correcciones correcciones solicitadas" else "Historial compartido · Correcciones del jefe de centro", style = MaterialTheme.typography.bodySmall, color = if(correcciones > 0) Ambar else MaterialTheme.colorScheme.onSurfaceVariant) }; Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null) } } }
+            item {
+                cl.aquacheck.ui.components.EstadoConexion();
+                cl.aquacheck.ui.components.EstadoHistorial(state.actualizado, state.desdeCache, state.cargando)
+            }
+            item {
+                AquaCard(onClick = onPuertos) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Icon(Icons.Default.Info, contentDescription = null, tint = AzulOceano)
+                        Column(Modifier.weight(1f)) {
+                            Text("Consultar puerto", style = MaterialTheme.typography.titleMedium)
+                            Text("Situación portuaria y condiciones marítimas", style = MaterialTheme.typography.bodySmall)
+                        }
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
+                    }
+                }
+            }
+            if (esSupervisor) item {
+                AquaCard(onClick = onCompartidas, fondo = cl.aquacheck.ui.theme.AzulSuave) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Icon(Icons.Default.History, null, tint = AzulOceano);
+                        Column(Modifier.weight(1f)) {
+                            Text("Faenas y revisiones en línea", style = MaterialTheme.typography.titleMedium);
+                            Text(if (correcciones > 0) "$correcciones correcciones solicitadas" else "Historial compartido · Correcciones del jefe de centro",
+                                style = MaterialTheme.typography.bodySmall, color = if (correcciones > 0) Ambar else MaterialTheme.colorScheme.onSurfaceVariant)
+                        };
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null)
+                    }
+                }
+            }
             // Pendientes del supervisor (borradores y post-chequeos)
             if (esSupervisor && (borradores.isNotEmpty() || pendientesPost.isNotEmpty())) {
                 item {
                     SeccionTitulo("Requieren tu atención", "${borradores.size + pendientesPost.size} faena(s) por completar")
                 }
-                items(pendientesPost.take(3), key = { "post_${it.id}" }) { registro ->
+                items(pendientesPost.take(3), key = { "post_${it.id}" }) {
+                    registro ->
                     RegistroCard(registro, onClick = { onPostChequeo(registro.id) }, aviso = "Post-chequeo")
                 }
-                items(borradores.take(3), key = { "borrador_${it.id}" }) { registro ->
+                items(borradores.take(3), key = { "borrador_${it.id}" }) {
+                    registro ->
                     RegistroCard(registro, onClick = { onDetalle(registro.id) })
                 }
             }
 
             // Resumen
-            item { SeccionTitulo("Resumen de faenas", "${registros.size + compartidas.size} registro(s) almacenado(s)") }
+            item {
+                SeccionTitulo("Resumen de faenas", "${registros.size + compartidas.size} registro(s) almacenado(s)")
+            }
             item {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     CifraCard("Aptas", cumplen, Verde, Icons.Default.CheckCircle, Modifier.weight(1f))
@@ -242,10 +286,12 @@ fun InicioScreen(
                     )
                 }
             }
-            items(compartidas.sortedByDescending { it.creada }.take(3), key = { "compartida_${it.id}" }) { f ->
+            items(compartidas.sortedByDescending { it.creada }.take(3), key = { "compartida_${it.id}" }) {
+                f ->
                 cl.aquacheck.ui.revision.FaenaEnLineaCard(f, state.centro(f)) { onRemota(f.id) }
             }
-            items(registros.take(4), key = { "reciente_${it.id}" }) { registro ->
+            items(registros.take(4), key = { "reciente_${it.id}" }) {
+                registro ->
                 RegistroCard(registro, onClick = { onDetalle(registro.id) })
             }
         }

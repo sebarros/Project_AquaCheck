@@ -4,7 +4,7 @@
 
 <h1 align="center">AquaCheck</h1>
 
-> **Versión 2.0 — actualización de requisitos AquaChile (MVP académico).** Revisar [MIGRACION_V2.md](MIGRACION_V2.md) antes de reemplazar archivos o desplegar. El flujo V2 exige dotación, planificación, verificación manual de SITPORT y revisión del jefe incluso si el resultado automático es verde. La aprobación es únicamente interna y simulada; no autoriza inmersiones reales. Los resultados de pruebas de la versión 2 están en `verificacion/v2/`. No se ha medido todavía la cobertura completa de esta versión. Las secciones históricas de este README se conservan como contexto; ante diferencias prevalece la guía V2.
+> **Versión 2.0 — ajuste de interfaz y flujo de seguridad.** Consultar [ACTUALIZACION.md](ACTUALIZACION.md) y [MIGRACION_V2.md](MIGRACION_V2.md) antes de desplegar. Se conserva la dotación, planificación, verificación manual de SITPORT y revisión obligatoria del jefe de centro. El acceso Consultar puerto es independiente de Nueva faena. El checklist resumido se aplica a registros nuevos y conserva las plantillas históricas. La evaluación no sustituye la autorización marítima ni profesional; utilizar únicamente datos de prueba, sin información médica real. Los resultados de comprobaciones se encuentran en `verificacion/ajuste-final/`. La cobertura completa aún no está acreditada.
 
 
 <p align="center">

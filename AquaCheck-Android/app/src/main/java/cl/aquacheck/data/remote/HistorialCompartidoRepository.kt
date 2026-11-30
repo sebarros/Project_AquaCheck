@@ -24,7 +24,9 @@ class HistorialCompartidoRepository(private val dao: HistorialCacheDao, private 
         leer(ambitoHistorial(u), "bandeja", BandejaRemota::class.java)
     }
     suspend fun actualizar(u: Usuario, api: AquaApi): CopiaHistorial<BandejaRemota> = mutex.withLock {
-        obtener(ambitoHistorial(u), "bandeja", BandejaRemota::class.java) { RevisionRepository(api).cargar().copy(buzos = api.buzos()) }
+        obtener(ambitoHistorial(u), "bandeja", BandejaRemota::class.java) {
+            RevisionRepository(api).cargar().copy(buzos = api.buzos())
+        }
     }
     suspend fun detalle(u: Usuario, api: AquaApi, id: String): CopiaHistorial<DetalleRemoto> = mutex.withLock {
         val ambito = ambitoHistorial(u)
@@ -40,7 +42,8 @@ class HistorialCompartidoRepository(private val dao: HistorialCacheDao, private 
             val temporal = e is IOException || e is HttpException && (e.code() >= 500 || e.code() == 429)
             if (!temporal) throw e
             val f = bandeja?.datos?.faenas?.firstOrNull { it.id == id } ?: throw e
-            CopiaHistorial(DetalleRemoto(f, RevisionRemota("DETALLE_NO_DESCARGADO", emptyList()), emptyList()), requireNotNull(bandeja).actualizado, true)
+            CopiaHistorial(DetalleRemoto(f, RevisionRemota("DETALLE_NO_DESCARGADO", emptyList()), emptyList()),
+                requireNotNull(bandeja).actualizado, true)
         }
     }
     private suspend fun <T : Any> obtener(ambito: String, clave: String, tipo: Class<T>, red: suspend () -> T): CopiaHistorial<T> {
@@ -51,8 +54,14 @@ class HistorialCompartidoRepository(private val dao: HistorialCacheDao, private 
             return CopiaHistorial(datos, ahora, false)
         } catch (e: CancellationException) { throw e }
         catch (e: HttpException) {
-            if (e.code() == 401 || e.code() == 403) { dao.limpiar(ambito); throw e }
-            if (e.code() == 404) { dao.eliminar(ambito, clave); throw e }
+            if (e.code() == 401 || e.code() == 403) {
+                dao.limpiar(ambito);
+                throw e
+            }
+            if (e.code() == 404) {
+                dao.eliminar(ambito, clave);
+                throw e
+            }
             if (e.code() < 500 && e.code() != 429) throw e
             return leer(ambito, clave, tipo) ?: throw e
         } catch (e: IOException) { return leer(ambito, clave, tipo) ?: throw e }

@@ -70,9 +70,11 @@ class PreChequeoViewModel(app: Application) : AndroidViewModel(app) {
         idCargado = id
         jobCarga?.cancel()
         jobCarga = viewModelScope.launch {
-            combine(repo.registro(id), repo.items(id), repo.participantes(id), repo.pasos(id)) { r, i, p, a ->
+            combine(repo.registro(id), repo.items(id), repo.participantes(id), repo.pasos(id)) {
+                r, i, p, a ->
                 PreChequeoUiState(cargando = false, registro = r, items = i, participantes = p, pasos = a)
-            }.collect { datos ->
+            }.collect {
+                datos ->
                 _uiState.update {
                     it.copy(cargando = false, registro = datos.registro, items = datos.items,
                         participantes = datos.participantes, pasos = datos.pasos)
@@ -91,7 +93,9 @@ class PreChequeoViewModel(app: Application) : AndroidViewModel(app) {
     fun mostrarMensaje(texto: String) = _uiState.update { it.copy(mensaje = texto) }
     fun consumirMensaje() = _uiState.update { it.copy(mensaje = null) }
     /** El checklist (estados, observaciones y fotos) no se modifica una vez registrado o con la faena cerrada. */
-    private fun checklistBloqueado() = _uiState.value.registro?.let { it.cerrado || it.checklistConfirmado || it.remotoId.isNotBlank() } == true
+    private fun checklistBloqueado() = _uiState.value.registro?.let {
+        it.cerrado || it.checklistConfirmado || it.remotoId.isNotBlank()
+    } == true
     // endregion
 
     // region: crear
@@ -104,8 +108,10 @@ class PreChequeoViewModel(app: Application) : AndroidViewModel(app) {
         val errores = Reglas.validarFaena(centro, empresa, supervisorBuceo, profundidad, operativo, emergencia).toMutableMap()
         val personas = listOfNotNull(operativo, emergencia) + adicionales
         if(asistente.trim().length < 5 || (personas.map { it.nombre } + listOf(supervisorBuceo, asistente)).map { it.trim().lowercase() }.distinct().size != personas.size+2) errores["asistente"] = "Supervisor, asistente y buzos deben ser distintos"
-        if(adicionales.isEmpty() || personas.map { it.id }.distinct().size != personas.size || adicionales.any { it.empresa != empresa || Reglas.motivosHabilitacion(it, profundidad.toIntOrNull()).isNotEmpty() }) errores["adicionales"] = "Selecciona al menos un segundo operativo habilitado y distinto"
-        if((tiempoPrevisto.toIntOrNull() ?: 0) !in 1..600 || tabla !in listOf("ESPANOLA", "AMERICANA") || referencia.trim().length < 8 || !revisada || (limiteReferencia.toIntOrNull() ?: 0) !in 1..600 || (tiempoPrevisto.toIntOrNull() ?: 0) > (limiteReferencia.toIntOrNull() ?: 0)) errores["plan"] = "Completa y confirma el plan académico de inmersión"
+        if(adicionales.isEmpty() || personas.map { it.id }.distinct().size != personas.size || adicionales.any {
+            it.empresa != empresa || Reglas.motivosHabilitacion(it, profundidad.toIntOrNull()).isNotEmpty()
+            }) errores["adicionales"] = "Selecciona al menos un segundo operativo habilitado y distinto"
+        if((tiempoPrevisto.toIntOrNull() ?: 0) !in 1..600 || tabla !in listOf("ESPANOLA", "AMERICANA") || referencia.trim().length < 8 || !revisada || (limiteReferencia.toIntOrNull() ?: 0) !in 1..600 || (tiempoPrevisto.toIntOrNull() ?: 0) > (limiteReferencia.toIntOrNull() ?: 0)) errores["plan"] = "Completa y confirma el plan de inmersión"
         _uiState.update { it.copy(errores = errores) }
         if (errores.isNotEmpty() || creando || operativo == null || emergencia == null) return
         creando = true
@@ -132,19 +138,22 @@ class PreChequeoViewModel(app: Application) : AndroidViewModel(app) {
     /** Guarda el análisis seguro del trabajo (tipo de faena, pasos con su medida de control y confirmaciones). */
     fun guardarAst(tipo: String, pasos: List<Pair<String, String>>, entiende: Boolean, permisos: Boolean, confirmaciones: List<String> = emptyList(), riesgos: List<String> = emptyList(), onOk: () -> Unit) {
         val actual = _uiState.value.registro ?: return
-        if (actual.cerrado || actual.remotoId.isNotBlank()) {
+        if (actual.cerrado || actual.checklistConfirmado || actual.remotoId.isNotBlank()) {
             onOk()
             return
         }
         val errores = Reglas.validarAst(tipo, pasos, entiende, permisos).toMutableMap()
-        if(actual.asistente.isNotBlank()) pasos.indices.forEach { i -> if(riesgos.getOrNull(i).orEmpty().trim().length < 5) errores["paso_${i}_riesgo"]="Describe el riesgo" }
+        if(actual.asistente.isNotBlank()) pasos.indices.forEach {
+            i -> if(riesgos.getOrNull(i).orEmpty().trim().length < 5) errores["paso_${i}_riesgo"]="Describe el riesgo"
+        }
         _uiState.update { it.copy(errores = errores) }
         if (errores.isNotEmpty()) return
         viewModelScope.launch {
             repo.guardarAst(
                 actual.copy(tipoFaena = tipo, astEntiende = entiende, astPermisos = permisos, astCompletado = true, confirmacionesAst = confirmaciones.joinToString("\n")),
-                pasos.mapIndexed { i, (descripcion, control) ->
-                    PasoAst(preChequeoId = actual.id, orden = i, descripcion = descripcion.trim(), medidaControl = control.trim(), riesgo = riesgos.getOrNull(i).orEmpty().trim())
+                pasos.mapIndexed {
+                i, (descripcion, control) ->
+                PasoAst(preChequeoId = actual.id, orden = i, descripcion = descripcion.trim(), medidaControl = control.trim(), riesgo = riesgos.getOrNull(i).orEmpty().trim())
                 }
             )
             onOk()
@@ -165,8 +174,12 @@ class PreChequeoViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Foto de un ítem tomada con la cámara (con sello de fecha y hora): se reduce y se asocia al ítem. */
     fun guardarFotoCamara(itemId: Long, archivo: File) {
-        if (checklistBloqueado()) { archivo.delete(); return }
-        procesarFoto(archivo) { foto ->
+        if (checklistBloqueado()) {
+            archivo.delete();
+            return
+        }
+        procesarFoto(archivo) {
+            foto ->
             val anterior = _uiState.value.items.firstOrNull { it.id == itemId }?.fotoUri.orEmpty()
             repo.actualizarFoto(itemId, foto)
             borrarSiReemplazada(anterior, foto)
@@ -175,8 +188,12 @@ class PreChequeoViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Foto de evidencia general de la faena (equipo, buzos equipados o check firmado). */
     fun guardarFotoGeneral(slot: SlotEvidencia, archivo: File) {
-        if (checklistBloqueado()) { archivo.delete(); return }
-        procesarFoto(archivo) { foto ->
+        if (checklistBloqueado()) {
+            archivo.delete();
+            return
+        }
+        procesarFoto(archivo) {
+            foto ->
             val actual = _uiState.value.registro ?: return@procesarFoto
             val anterior = when (slot) {
                 SlotEvidencia.EQUIPO -> actual.fotoEquipo
@@ -185,9 +202,9 @@ class PreChequeoViewModel(app: Application) : AndroidViewModel(app) {
             }
             repo.actualizar(
                 when (slot) {
-                    SlotEvidencia.EQUIPO -> actual.copy(fotoEquipo = foto)
-                    SlotEvidencia.BUZOS -> actual.copy(fotoBuzos = foto)
-                    SlotEvidencia.CHECK -> actual.copy(fotoCheck = foto)
+                SlotEvidencia.EQUIPO -> actual.copy(fotoEquipo = foto)
+                SlotEvidencia.BUZOS -> actual.copy(fotoBuzos = foto)
+                SlotEvidencia.CHECK -> actual.copy(fotoCheck = foto)
                 }
             )
             borrarSiReemplazada(anterior, foto)
@@ -215,16 +232,18 @@ class PreChequeoViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /**
-     * Validación del checklist (la lógica vive en [Reglas]). [borradores] trae lo que el usuario
-     * está escribiendo y quizá aún no llegó a la base de datos.
-     */
+    * Validación del checklist (la lógica vive en [Reglas]). [borradores] trae lo que el usuario
+    * está escribiendo y quizá aún no llegó a la base de datos.
+    */
     fun erroresChecklist(borradores: Map<Long, String> = emptyMap()): List<Reglas.ErrorItem> =
-        Reglas.erroresChecklist(_uiState.value.items.map { it.copy(observacion = borradores[it.id] ?: it.observacion) })
+    Reglas.erroresChecklist(_uiState.value.items.map {
+        it.copy(observacion = borradores[it.id] ?: it.observacion)
+        })
 
     /**
-     * Deja registrado el checklist al avanzar a la salud de los buzos: desde aquí no se puede modificar.
-     * [borradores] trae lo último que escribió el usuario, para guardarlo antes de bloquear.
-     */
+    * Deja registrado el checklist al avanzar a la salud de los buzos: desde aquí no se puede modificar.
+    * [borradores] trae lo último que escribió el usuario, para guardarlo antes de bloquear.
+    */
     fun registrarChecklist(borradores: Map<Long, String>, onOk: () -> Unit) {
         val estado = _uiState.value
         val actual = estado.registro ?: return
@@ -233,7 +252,8 @@ class PreChequeoViewModel(app: Application) : AndroidViewModel(app) {
             return
         }
         viewModelScope.launch {
-            estado.items.forEach { item ->
+            estado.items.forEach {
+                item ->
                 val texto = borradores[item.id]
                 if (texto != null && texto != item.observacion) repo.actualizarObservacion(item.id, texto)
             }
@@ -291,9 +311,9 @@ class PreChequeoViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /**
-     * Post-chequeo de todos los buzos. [campos] usa claves "{idBuzo}:{campo}" (condicion, saturacion, profundidad,
-     * tiempo, vDesc, vAsc). Se completa una única vez y solo para faenas ya registradas.
-     */
+    * Post-chequeo de todos los buzos. [campos] usa claves "{idBuzo}:{campo}" (condicion, saturacion, profundidad,
+    * tiempo, vDesc, vAsc). Se completa una única vez y solo para faenas ya registradas.
+    */
     fun guardarPost(campos: Map<String, String>, observacion: String, onOk: (ArchivoExportado?) -> Unit) {
         val estado = _uiState.value
         val actual = estado.registro ?: return
@@ -304,19 +324,23 @@ class PreChequeoViewModel(app: Application) : AndroidViewModel(app) {
         fun campo(p: Participante, nombre: String) = campos["${p.id}:$nombre"].orEmpty()
 
         val errores = mutableMapOf<String, String>()
-        estado.participantes.forEach { p ->
+        estado.participantes.forEach {
+            p ->
             Reglas.validarPostBuzo(
                 p.funcion, campo(p, "condicion"), campo(p, "saturacion"), campo(p, "profundidad"),
                 campo(p, "tiempo"), campo(p, "vDesc"), campo(p, "vAsc"), actual.asistente.isNotBlank()
-            ).forEach { (clave, mensaje) -> errores["${p.id}:$clave"] = mensaje }
+            ).forEach {
+                (clave, mensaje) -> errores["${p.id}:$clave"] = mensaje
+            }
         }
         Reglas.validarObservacionPost(estado.participantes.map { campo(it, "condicion") }, observacion)
-            ?.let { errores["observacion"] = it }
+        ?.let { errores["observacion"] = it }
         _uiState.update { it.copy(errores = errores) }
         if (errores.isNotEmpty()) return
 
         val (fecha, hora) = Reglas.marcaTiempo()   // sello automático del post-chequeo
-        val actualizados = estado.participantes.map { p ->
+        val actualizados = estado.participantes.map {
+            p ->
             p.copy(
                 postRegistrado = true,
                 postCondicion = campo(p, "condicion"),
@@ -339,7 +363,9 @@ class PreChequeoViewModel(app: Application) : AndroidViewModel(app) {
                     Exportador.exportar(getApplication(), registroFinal, estado.items, actualizados, estado.pasos, FormatoExport.PDF, "_post")
                 }.getOrNull()
             }
-            _uiState.update { it.copy(exportando = false, ultimoPdf = archivo ?: it.ultimoPdf) }
+            _uiState.update {
+                it.copy(exportando = false, ultimoPdf = archivo ?: it.ultimoPdf)
+            }
             onOk(archivo)   // la pantalla abre el correo con el PDF adjunto y luego navega
         }
     }
@@ -366,20 +392,27 @@ class PreChequeoViewModel(app: Application) : AndroidViewModel(app) {
         _uiState.update { it.copy(exportando = true) }
         viewModelScope.launch {
             val resultado = withContext(Dispatchers.IO) {
-                runCatching { Exportador.exportar(getApplication(), registro, estado.items, estado.participantes, estado.pasos, formato) }
+                runCatching {
+                    Exportador.exportar(getApplication(), registro, estado.items, estado.participantes, estado.pasos, formato)
+                }
             }
             resultado
-                .onSuccess { archivo ->
-                    _uiState.update {
-                        it.copy(
-                            exportando = false,
-                            archivo = if (paraCorreo) null else archivo,
-                            archivoCorreo = if (paraCorreo) archivo else null,
-                            ultimoPdf = if (formato == FormatoExport.PDF) archivo else it.ultimoPdf
-                        )
-                    }
+            .onSuccess {
+                archivo ->
+                _uiState.update {
+                    it.copy(
+                        exportando = false,
+                        archivo = if (paraCorreo) null else archivo,
+                        archivoCorreo = if (paraCorreo) archivo else null,
+                        ultimoPdf = if (formato == FormatoExport.PDF) archivo else it.ultimoPdf
+                    )
                 }
-                .onFailure { _uiState.update { it.copy(exportando = false, mensaje = "No se pudo generar el archivo") } }
+            }
+            .onFailure {
+                _uiState.update {
+                    it.copy(exportando = false, mensaje = "No se pudo generar el archivo")
+                }
+            }
         }
     }
 

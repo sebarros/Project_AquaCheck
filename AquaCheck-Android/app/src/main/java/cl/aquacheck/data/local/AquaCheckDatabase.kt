@@ -76,16 +76,16 @@ abstract class AquaCheckDatabase : RoomDatabase() {
             }
         }
         /**
-         * La versión 3 cambia la estructura de las faenas (varios buzos por faena, AST y evidencias generales).
-         * Como todavía no hay registros de producción, al actualizar desde una versión anterior se recrean las tablas.
-         */
+        * La versión 3 cambia la estructura de las faenas (varios buzos por faena, AST y evidencias generales).
+        * Como todavía no hay registros de producción, al actualizar desde una versión anterior se recrean las tablas.
+        */
         fun obtener(context: Context): AquaCheckDatabase =
-            instancia ?: synchronized(this) {
-                instancia ?: Room.databaseBuilder(
-                    context.applicationContext,
-                    AquaCheckDatabase::class.java,
-                    "aquacheck.db"
-                ).addMigrations(MIGRACION_3_4, MIGRACION_4_5, MIGRACION_5_6, MIGRACION_6_7, MIGRACION_7_8, MIGRACION_8_9).fallbackToDestructiveMigration(true).build().also { instancia = it }
-            }
+        instancia ?: synchronized(this) {
+            instancia ?: Room.databaseBuilder(
+                context.applicationContext,
+                AquaCheckDatabase::class.java,
+                "aquacheck.db"
+            ).addMigrations(MIGRACION_3_4, MIGRACION_4_5, MIGRACION_5_6, MIGRACION_6_7, MIGRACION_7_8, MIGRACION_8_9).fallbackToDestructiveMigration(true).build().also { instancia = it }
+        }
     }
 }

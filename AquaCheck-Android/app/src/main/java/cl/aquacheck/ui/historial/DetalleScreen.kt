@@ -108,34 +108,37 @@ fun DetalleScreen(
         topBar = { AquaTopBar("Detalle de la faena", onVolver) },
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
-            if (registro != null) PieAcciones(Modifier.navigationBarsPadding()) {
+        if (registro != null) PieAcciones(Modifier.navigationBarsPadding()) {
+            if (rol == Rol.SUPERVISOR && !registro.cerrado && registro.remotoId.isBlank()) {
+                BotonPrimario("Continuar pre-chequeo", onClick = onContinuar)
+            } else if (rol == Rol.SUPERVISOR && registro.cerrado && registro.syncEstado == "SINCRONIZADO" && !registro.postCompletado) {
+                BotonPrimario("Registrar post-chequeo", onClick = onPostChequeo)
+            }
+            if (registro.remotoId.isNotBlank() && registro.syncEstado in setOf("POR_AUTORIZAR", "RECHAZADA",
+                    "BLOQUEADO", "SINCRONIZADO")) BotonSecundario("Consultar revisión en línea", onClick = { onRemoto(registro.remotoId) })
+            if (rol == Rol.SUPERVISOR && registro.syncEstado == "ERROR") BotonPrimario("Reintentar sincronización",
+                onClick = vm::reintentarSync)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (rol == Rol.SUPERVISOR && !registro.cerrado && registro.remotoId.isBlank()) {
-                    BotonPrimario("Continuar pre-chequeo", onClick = onContinuar)
-                } else if (rol == Rol.SUPERVISOR && registro.cerrado && registro.syncEstado == "SINCRONIZADO" && !registro.postCompletado) {
-                    BotonPrimario("Registrar post-chequeo", onClick = onPostChequeo)
-                }
-                if (registro.remotoId.isNotBlank() && registro.syncEstado in setOf("POR_AUTORIZAR", "RECHAZADA", "BLOQUEADO", "SINCRONIZADO")) BotonSecundario("Consultar revisión en línea", onClick = { onRemoto(registro.remotoId) })
-                if (rol == Rol.SUPERVISOR && registro.syncEstado == "ERROR") BotonPrimario("Reintentar sincronización", onClick = vm::reintentarSync)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (rol == Rol.SUPERVISOR && !registro.cerrado && registro.remotoId.isBlank()) {
-                        TextButton(onClick = { eliminando = true }, modifier = Modifier.weight(1f)) {
-                            Text("Eliminar borrador", color = MaterialTheme.colorScheme.error)
-                        }
+                    TextButton(onClick = { eliminando = true }, modifier = Modifier.weight(1f)) {
+                        Text("Eliminar borrador", color = MaterialTheme.colorScheme.error)
                     }
-                    if (registro.cerrado && registro.syncEstado == "SINCRONIZADO") {
-                        BotonSecundario(
-                            if (state.exportando) "Generando…" else "Descargar chequeo",
-                            onClick = { descargando = true },
-                            icono = Icons.Default.Download,
-                            habilitado = !state.exportando,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                    BotonSecundario("Volver al inicio", onClick = onInicio, modifier = Modifier.weight(1f))
                 }
+                if (registro.cerrado && registro.syncEstado == "SINCRONIZADO") {
+                    BotonSecundario(
+                        if (state.exportando) "Generando…" else "Descargar chequeo",
+                        onClick = { descargando = true },
+                        icono = Icons.Default.Download,
+                        habilitado = !state.exportando,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                BotonSecundario("Volver al inicio", onClick = onInicio, modifier = Modifier.weight(1f))
             }
         }
-    ) { padding ->
+        }
+    ) {
+        padding ->
         if (registro == null) {
             Box(Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.Center) {
                 if (state.cargando) CircularProgressIndicator() else Text("Registro no encontrado")
@@ -151,7 +154,8 @@ fun DetalleScreen(
         ) {
             item {
                 AquaCard(fondo = MaterialTheme.colorScheme.primaryContainer, espacio = 6.dp) {
-                    Text("FOLIO AC-%05d".format(registro.id), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                    Text("FOLIO AC-%05d".format(registro.id), style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary)
                     Text(registro.centro, style = MaterialTheme.typography.headlineSmall)
                     Text("${registro.fecha} · ${registro.hora} · ${registro.profundidad} m", style = MaterialTheme.typography.bodySmall)
                     Text("Sincronización: ${registro.syncEstado}", style = MaterialTheme.typography.labelMedium)
@@ -162,26 +166,44 @@ fun DetalleScreen(
                     } ?: Insignia("Borrador", Gris)
                 }
             }
-            item { SeccionTitulo("Información del registro", "Toca una sección para consultar sus datos") }
-            item { SeccionDetalle("Datos de la faena", "Responsables y fechas", seccion == "datos") { alternar("datos") } }
+            item {
+                SeccionTitulo("Información del registro", "Toca una sección para consultar sus datos")
+            }
+            item {
+                SeccionDetalle("Datos de la faena", "Responsables y fechas", seccion == "datos") { alternar("datos") }
+            }
             if (seccion == "datos") item { Cabecera(registro) }
             if (registro.astCompletado) {
-                item { SeccionDetalle("Análisis seguro del trabajo", "${state.pasos.size} pasos", seccion == "ast") { alternar("ast") } }
-                if (seccion == "ast") item { AstResumen(registro, state.pasos.map { it.descripcion to it.medidaControl }) }
+                item {
+                    SeccionDetalle("Análisis seguro del trabajo", "${state.pasos.size} pasos", seccion == "ast") { alternar("ast") }
+                }
+                if (seccion == "ast") item {
+                    AstResumen(registro, state.pasos.map { it.descripcion to it.medidaControl })
+                }
             }
-            item { SeccionDetalle("Buzos de la faena", "${state.participantes.size} participantes · Salud e inmersión", seccion == "buzos") { alternar("buzos") } }
-            if (seccion == "buzos") items(state.participantes, key = { "buzo_${it.id}" }) { BuzoResumen(it, registro.profundidad) }
-            item { SeccionDetalle("Checklist TPR-24", "${state.items.size} puntos de revisión", seccion == "check") { alternar("check") } }
+            item {
+                SeccionDetalle("Buzos de la faena", "${state.participantes.size} participantes · Salud e inmersión",
+                    seccion == "buzos") { alternar("buzos") }
+            }
+            if (seccion == "buzos") items(state.participantes, key = { "buzo_${it.id}" }) { BuzoResumen(it,
+                    registro.profundidad) }
+            item {
+                SeccionDetalle("Checklist TPR-24", "${state.items.size} puntos de revisión", seccion == "check") { alternar("check") }
+            }
             if (seccion == "check") {
-                state.items.groupBy { it.participanteId to it.categoria }.forEach { (clave, lista) ->
+                state.items.groupBy { it.participanteId to it.categoria }.forEach {
+                    (clave, lista) ->
                     item(key = "cat_${clave.first}_${clave.second}") {
                         val titulo = clave.first?.let { "${clave.second} · ${nombres[it].orEmpty()}" } ?: clave.second
-                        Text(titulo, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 4.dp))
+                        Text(titulo, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(top = 4.dp))
                     }
                     items(lista, key = { it.id }) { ItemResumen(it) { foto -> fotoAmpliada = foto } }
                 }
             }
-            item { SeccionDetalle("Evidencia fotográfica", "Fotografías generales del registro", seccion == "fotos") { alternar("fotos") } }
+            item {
+                SeccionDetalle("Evidencia fotográfica", "Fotografías generales del registro", seccion == "fotos") { alternar("fotos") }
+            }
             if (seccion == "fotos") item {
                 AquaCard {
                     EvidenciaFila("Equipo de buceo", registro.fotoEquipo) { fotoAmpliada = it }
@@ -191,13 +213,18 @@ fun DetalleScreen(
                     EvidenciaFila("Check pre-buceo firmado", registro.fotoCheck) { fotoAmpliada = it }
                 }
             }
-            if (seccion == "fotos" && registro.remotoId.isNotBlank()) item { cl.aquacheck.ui.components.ComparacionEvidencia(registro.remotoId) }
+            if (seccion == "fotos" && registro.remotoId.isNotBlank()) item {
+                cl.aquacheck.ui.components.ComparacionEvidencia(registro.remotoId)
+            }
             if (registro.postCompletado && registro.postObservacion.isNotBlank()) {
-                item { SeccionDetalle("Observaciones de cierre", "Post-chequeo registrado", seccion == "post") { alternar("post") } }
+                item {
+                    SeccionDetalle("Observaciones de cierre", "Post-chequeo registrado", seccion == "post") { alternar("post") }
+                }
                 if (seccion == "post") item {
                     AquaCard {
                         Text(registro.postObservacion, style = MaterialTheme.typography.bodyMedium)
-                        if (registro.postFecha != null) Text("Registrado el ${registro.postFecha} a las ${registro.postHora.orEmpty()}", style = MaterialTheme.typography.bodySmall)
+                        if (registro.postFecha != null) Text("Registrado el ${registro.postFecha} a las ${registro.postHora.orEmpty()}",
+                            style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }
@@ -206,7 +233,10 @@ fun DetalleScreen(
 
     if (descargando) {
         DialogoDescarga(
-            onElegir = { descargando = false; vm.exportar(it) },
+            onElegir = {
+            descargando = false;
+            vm.exportar(it)
+            },
             onCancelar = { descargando = false }
         )
     }
@@ -218,14 +248,15 @@ fun DetalleScreen(
             textoConfirmar = "Eliminar",
             peligroso = true,
             onConfirmar = {
-                eliminando = false
-                vm.eliminar(onEliminado)
+            eliminando = false
+            vm.eliminar(onEliminado)
             },
             onCancelar = { eliminando = false }
         )
     }
 
-    fotoAmpliada?.let { foto ->
+    fotoAmpliada?.let {
+        foto ->
         Dialog(onDismissRequest = { fotoAmpliada = null }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
             Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.92f)).clickable { fotoAmpliada = null }) {
                 AsyncImage(
@@ -234,7 +265,8 @@ fun DetalleScreen(
                     contentScale = ContentScale.Fit,
                     modifier = Modifier.fillMaxSize().padding(16.dp)
                 )
-                IconButton(onClick = { fotoAmpliada = null }, modifier = Modifier.align(Alignment.TopEnd).padding(top = 32.dp, end = 8.dp)) {
+                IconButton(onClick = { fotoAmpliada = null }, modifier = Modifier.align(Alignment.TopEnd).padding(top = 32.dp,
+                        end = 8.dp)) {
                     Icon(Icons.Default.Close, contentDescription = "Cerrar", tint = Color.White)
                 }
             }
@@ -266,16 +298,20 @@ private fun Cabecera(r: PreChequeo) {
                 Text("Folio AC-%05d".format(r.id), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             val resultado = r.resultado
-            if (resultado != null) Insignia(resultado.etiqueta, resultado.color()) else Insignia("Borrador", Gris)
+            if (resultado != null) Insignia(resultado.etiqueta, resultado.color()) else Insignia("Borrador",
+                Gris)
         }
-        r.resultado?.let { Text(it.indicacion, style = MaterialTheme.typography.titleSmall, color = it.color()) }
+        r.resultado?.let {
+            Text(it.indicacion, style = MaterialTheme.typography.titleSmall, color = it.color())
+        }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         DatoFila("Empresa de buceo", r.empresaBuceo, Icons.Outlined.Engineering)
         DatoFila("Supervisor de buceo", r.supervisorBuceo, Icons.Outlined.Person)
         DatoFila("Profundidad prevista", "${r.profundidad} m", Icons.Outlined.Straighten)
         DatoFila("Responsable del registro", r.supervisor, Icons.Outlined.Badge)
         DatoFila("Inicio del registro", "${r.fecha} · ${r.hora}", Icons.Outlined.CalendarMonth)
-        if (r.cierreFecha != null) DatoFila("Pre-chequeo registrado", "${r.cierreFecha} · ${r.cierreHora.orEmpty()}", Icons.Outlined.CalendarMonth)
+        if (r.cierreFecha != null) DatoFila("Pre-chequeo registrado", "${r.cierreFecha} · ${r.cierreHora.orEmpty()}",
+            Icons.Outlined.CalendarMonth)
     }
 }
 
@@ -284,7 +320,8 @@ private fun AstResumen(r: PreChequeo, pasos: List<Pair<String, String>>) {
     AquaCard(espacio = 8.dp) {
         Text("Análisis seguro del trabajo", style = MaterialTheme.typography.titleMedium)
         Text(r.tipoFaena, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
-        pasos.forEachIndexed { i, (descripcion, control) ->
+        pasos.forEachIndexed {
+            i, (descripcion, control) ->
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text("${i + 1}. $descripcion", style = MaterialTheme.typography.bodyMedium)
                 Text("Control: $control", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -300,9 +337,11 @@ private fun BuzoResumen(p: Participante, profundidadPrevista: Int) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(p.nombre, style = MaterialTheme.typography.titleSmall)
-                Text("${p.funcion.etiqueta} · ${p.categoria.etiqueta}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("${p.funcion.etiqueta} · ${p.categoria.etiqueta}", style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            if (nivel != null) Insignia("Salud: ${nivel.etiqueta}", nivel.color()) else Insignia("Salud pendiente", Gris)
+            if (nivel != null) Insignia("Salud: ${nivel.etiqueta}", nivel.color()) else Insignia("Salud pendiente",
+                Gris)
         }
         if (p.saludRegistrada) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -314,7 +353,9 @@ private fun BuzoResumen(p: Participante, profundidadPrevista: Int) {
                 Dato("Pulso", "${p.pulso} lpm", Modifier.weight(1f))
                 p.glicemia?.let { Dato("Glicemia", "$it", Modifier.weight(1f)) }
             }
-            Reglas.motivosDe(p).forEach { Text("• ${it.texto}", style = MaterialTheme.typography.bodySmall, color = it.nivel.color()) }
+            Reglas.motivosDe(p).forEach {
+                Text("• ${it.texto}", style = MaterialTheme.typography.bodySmall, color = it.nivel.color())
+            }
         }
         if (p.postRegistrado) {
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -325,7 +366,8 @@ private fun BuzoResumen(p: Participante, profundidadPrevista: Int) {
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            Reglas.alarmasInmersion(p, profundidadPrevista).forEach { alarma ->
+            Reglas.alarmasInmersion(p, profundidadPrevista).forEach {
+                alarma ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Icon(Icons.Default.ErrorOutline, null, tint = Rojo, modifier = Modifier.size(16.dp))
                     Text(alarma, style = MaterialTheme.typography.bodySmall, color = Rojo)
@@ -358,7 +400,8 @@ private fun EvidenciaFila(titulo: String, foto: String, onFoto: (String) -> Unit
         }
         Column(Modifier.weight(1f)) {
             Text(titulo, style = MaterialTheme.typography.titleSmall)
-            Text(if (foto.isNotBlank()) "Fotografía registrada" else "Sin fotografía", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(if (foto.isNotBlank()) "Fotografía registrada" else "Sin fotografía", style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

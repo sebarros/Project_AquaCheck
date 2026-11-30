@@ -78,14 +78,14 @@ fun CampoTexto(
         value = valor,
         onValueChange = onCambio,
         label = {
-            // Etiquetas largas en campos angostos: letra más pequeña y una sola línea
-            Text(
-                etiqueta,
-                fontSize = if (etiquetaCompacta) 12.sp else TextUnit.Unspecified,
-                maxLines = if (etiquetaCompacta) 1 else Int.MAX_VALUE,
-                softWrap = !etiquetaCompacta,
-                overflow = TextOverflow.Ellipsis
-            )
+        // Etiquetas largas en campos angostos: letra más pequeña y una sola línea
+        Text(
+            etiqueta,
+            fontSize = if (etiquetaCompacta) 12.sp else TextUnit.Unspecified,
+            maxLines = if (etiquetaCompacta) 1 else Int.MAX_VALUE,
+            softWrap = !etiquetaCompacta,
+            overflow = TextOverflow.Ellipsis
+        )
         },
         enabled = habilitado,
         isError = error != null,
@@ -128,7 +128,9 @@ fun Selector(
             isError = error != null,
             supportingText = error?.let { { Text(it) } },
             leadingIcon = icono?.let { { Icon(it, contentDescription = null) } },
-            trailingIcon = { Icon(Icons.Default.KeyboardArrowDown, contentDescription = null) },
+            trailingIcon = {
+            Icon(Icons.Default.KeyboardArrowDown, contentDescription = null)
+            },
             shape = FormaCampo,
             colors = coloresCampo(),
             modifier = Modifier.fillMaxWidth()
@@ -136,12 +138,13 @@ fun Selector(
         // Capa transparente que recibe el toque y abre el menú (el campo de solo lectura no lo hace solo)
         Box(Modifier.matchParentSize().clickable(onClickLabel = "Elegir $etiqueta") { abierto = true })
         DropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }) {
-            opciones.forEach { opcion ->
+            opciones.forEach {
+                opcion ->
                 DropdownMenuItem(
                     text = { Text(opcion) },
                     onClick = {
-                        onSeleccion(opcion)
-                        abierto = false
+                    onSeleccion(opcion)
+                    abierto = false
                     }
                 )
             }
@@ -162,21 +165,25 @@ fun DialogoConfirmar(
         onDismissRequest = onCancelar,
         shape = RoundedCornerShape(24.dp),
         containerColor = Color.White,
-        title = { Text(titulo, style = MaterialTheme.typography.titleLarge) },
-        text = { Text(texto, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) },
+        title = {
+        Text(titulo, style = MaterialTheme.typography.titleLarge)
+        },
+        text = {
+        Text(texto, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        },
         confirmButton = {
-            TextButton(onClick = onConfirmar) {
-                Text(
-                    textoConfirmar,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = if (peligroso) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
-                )
-            }
+        TextButton(onClick = onConfirmar) {
+            Text(
+                textoConfirmar,
+                style = MaterialTheme.typography.labelLarge,
+                color = if (peligroso) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+            )
+        }
         },
         dismissButton = {
-            TextButton(onClick = onCancelar) {
-                Text("Cancelar", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+        TextButton(onClick = onCancelar) {
+            Text("Cancelar", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         }
     )
 }

@@ -55,11 +55,14 @@ fun CuentaScreen(usuario: Usuario, onTab: (TabPrincipal) -> Unit, onAccion: () -
 
     Scaffold(
         topBar = { AquaTopBar("Cuenta") },
-        bottomBar = { AquaBottomBar(TabPrincipal.CUENTA, usuario.rol.accionCentral(), onTab, onAccion) }
-    ) { padding ->
+        bottomBar = {
+        AquaBottomBar(TabPrincipal.CUENTA, usuario.rol.accionCentral(), onTab, onAccion)
+        }
+    ) {
+        padding ->
         PantallaFormulario(padding, acciones = {
             BotonSecundario("Cerrar sesión", onClick = { confirmarSalida = true }, icono = Icons.AutoMirrored.Filled.Logout)
-        }) {
+            }) {
             AquaCard(fondo = MaterialTheme.colorScheme.primaryContainer, espacio = 8.dp) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     PerfilAvatar(usuario, tamano = 64.dp)
@@ -70,24 +73,27 @@ fun CuentaScreen(usuario: Usuario, onTab: (TabPrincipal) -> Unit, onAccion: () -
                     }
                 }
             }
-            SeccionTitulo("Información profesional", "Datos ficticios para el MVP académico")
+            SeccionTitulo("Información profesional", "Información del perfil")
             AquaCard(espacio = 6.dp) {
                 DatoFila("Usuario", usuario.usuario, Icons.Outlined.Badge)
                 DatoFila("Organización", "AquaChile · Operaciones marítimas", Icons.Outlined.Business)
-                DatoFila("Zona asignada", if (usuario.centroId != null) "Centro asignado #${usuario.centroId}" else "Puerto Montt · Los Lagos", Icons.Outlined.Place)
+                DatoFila("Zona asignada", if (usuario.centroId != null) "Centro asignado #${usuario.centroId}" else "Puerto Montt · Los Lagos",
+                    Icons.Outlined.Place)
                 DatoFila("Correo de ejemplo", "${usuario.usuario}@example.com", Icons.Outlined.Email)
-                DatoFila("Identificador simulado", if (usuario.rol == Rol.SUPERVISOR) "AC-SUP-001" else "AC-JEF-001", Icons.Outlined.Badge)
+                DatoFila("Identificador", if (usuario.rol == Rol.SUPERVISOR) "AC-SUP-001" else "AC-JEF-001",
+                    Icons.Outlined.Badge)
             }
             AquaCard(espacio = 4.dp) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("Acerca de AquaCheck", style = MaterialTheme.typography.titleSmall)
-                        Text("Versión 1.0 · MVP académico", style = MaterialTheme.typography.bodySmall)
+                        Text("Versión 2.0", style = MaterialTheme.typography.bodySmall)
                     }
                     TextButton(onClick = { acercaDe = !acercaDe }) { Text(if (acercaDe) "Ocultar" else "Ver más") }
                 }
                 if (acercaDe) {
-                    Text("Control de seguridad previo y posterior a operaciones de buceo: checklist TPR-24, evidencia fotográfica y trazabilidad de cada faena.", style = MaterialTheme.typography.bodyMedium)
+                    Text("Control de seguridad previo y posterior a operaciones de buceo: checklist TPR-24, evidencia fotográfica y trazabilidad de cada faena.",
+                        style = MaterialTheme.typography.bodyMedium)
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     DatoFila("Versión", "1.0", Icons.Outlined.Info)
                     DatoFila("Registros", "Guardados en este dispositivo", Icons.Outlined.Storage)
@@ -102,7 +108,10 @@ fun CuentaScreen(usuario: Usuario, onTab: (TabPrincipal) -> Unit, onAccion: () -
         texto = "Volverás a la pantalla de acceso. Los registros guardados se conservan.",
         textoConfirmar = "Cerrar sesión",
         peligroso = true,
-        onConfirmar = { confirmarSalida = false; onSalir() },
+        onConfirmar = {
+        confirmarSalida = false;
+        onSalir()
+        },
         onCancelar = { confirmarSalida = false }
     )
 }

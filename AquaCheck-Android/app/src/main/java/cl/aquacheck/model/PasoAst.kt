@@ -14,7 +14,7 @@ import androidx.room.PrimaryKey
         parentColumns = ["id"],
         childColumns = ["preChequeoId"],
         onDelete = ForeignKey.CASCADE
-    )],
+        )],
     indices = [Index("preChequeoId")]
 )
 data class PasoAst(

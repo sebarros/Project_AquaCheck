@@ -15,13 +15,13 @@ import androidx.room.PrimaryKey
         parentColumns = ["id"],
         childColumns = ["preChequeoId"],
         onDelete = ForeignKey.CASCADE   // al borrar el pre-chequeo se borran sus ítems
-    )],
+        )],
     indices = [Index("preChequeoId")]
 )
 data class ItemChequeo(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val preChequeoId: Long,
-    val participanteId: Long? = null,   // null = equipo o condición común de la faena; si no, ítem de un buzo
+    val participanteId: Long? = null, // null = equipo o condición común de la faena; si no, ítem de un buzo
     val categoria: String,
     val nombre: String,
     val critico: Boolean,

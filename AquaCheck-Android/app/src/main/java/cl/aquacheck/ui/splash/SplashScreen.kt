@@ -49,10 +49,10 @@ fun SplashScreen(onTerminado: () -> Unit) {
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .navigationBarsPadding()
-                .padding(bottom = 36.dp)
-                .alpha(progreso.value)
+            .align(Alignment.BottomCenter)
+            .navigationBarsPadding()
+            .padding(bottom = 36.dp)
+            .alpha(progreso.value)
         )
     }
 }

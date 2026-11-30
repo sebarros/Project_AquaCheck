@@ -24,7 +24,8 @@ import androidx.compose.ui.unit.dp
 /** Cifra grande con su etiqueta y un icono de color. */
 @Composable
 fun CifraCard(titulo: String, valor: Int, color: Color, icono: ImageVector, modifier: Modifier = Modifier) {
-    AquaCard(modifier = modifier, contentPadding = androidx.compose.foundation.layout.PaddingValues(14.dp), espacio = 8.dp) {
+    AquaCard(modifier = modifier, contentPadding = androidx.compose.foundation.layout.PaddingValues(14.dp),
+        espacio = 8.dp) {
         IconoCirculo(icono, color, tamano = 34.dp)
         Text(valor.toString(), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurface)
         Text(titulo, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -40,7 +41,8 @@ fun BarraProporcion(partes: List<Pair<Int, Color>>, modifier: Modifier = Modifie
         horizontalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         if (total > 0) {
-            partes.filter { it.first > 0 }.forEach { (valor, color) ->
+            partes.filter { it.first > 0 }.forEach {
+                (valor, color) ->
                 Row(Modifier.weight(valor.toFloat()).height(10.dp).background(color)) {}
             }
         }
@@ -57,6 +59,7 @@ fun EstadoVacio(icono: ImageVector, titulo: String, detalle: String, modifier: M
     ) {
         IconoCirculo(icono, MaterialTheme.colorScheme.primary, tamano = 56.dp)
         Text(titulo, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
-        Text(detalle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        Text(detalle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center)
     }
 }

@@ -26,19 +26,21 @@ class PreChequeoRepository(private val db: AquaCheckDatabase) {
     fun pasos(id: Long) = dao.observarPasos(id)
 
     /**
-     * Crea la faena con sus buzos y todos los ítems del checklist, en una transacción:
-     * los ítems "por buzo" se generan una vez por cada participante y los comunes una sola vez.
-     */
+    * Crea la faena con sus buzos y todos los ítems del checklist, en una transacción:
+    * los ítems "por buzo" se generan una vez por cada participante y los comunes una sola vez.
+    */
     suspend fun crear(preChequeo: PreChequeo, buzos: List<Pair<Buzo, FuncionBuzo>>): Long = db.withTransaction {
         val id = dao.insertar(preChequeo)
-        val participantes = buzos.map { (buzo, funcion) ->
+        val participantes = buzos.map {
+            (buzo, funcion) ->
             val base = Participante(
                 preChequeoId = id, buzoId = buzo.id, nombre = buzo.nombre,
                 categoria = buzo.categoria, funcion = funcion
             )
             base.copy(id = dao.insertarParticipante(base))
         }
-        participantes.forEach { p ->
+        participantes.forEach {
+            p ->
             ChecklistBase.items.filter { it.porBuzo }.forEach {
                 dao.insertarItem(ItemChequeo(preChequeoId = id, participanteId = p.id, categoria = it.categoria, nombre = it.nombre, critico = it.critico))
             }
@@ -52,11 +54,15 @@ class PreChequeoRepository(private val db: AquaCheckDatabase) {
     /** Reemplaza los pasos del AST y guarda los datos de la faena en la misma transacción. */
     suspend fun guardarAst(preChequeo: PreChequeo, pasos: List<PasoAst>) = db.withTransaction {
         val anterior = if(preChequeo.asistente.isNotBlank()) dao.observar(preChequeo.id).first() else null
-        if(preChequeo.asistente.isNotBlank() && anterior?.tipoFaena != preChequeo.tipoFaena && anterior?.checklistConfirmado != true) {
+        val equipoV3 = preChequeo.confirmacionesAst == "EQUIPO_CONFIRMADO_V3"
+        val versionAnterior = anterior?.confirmacionesAst == "EQUIPO_CONFIRMADO_V3"
+        if (preChequeo.asistente.isNotBlank() &&
+            (anterior?.tipoFaena != preChequeo.tipoFaena || equipoV3 != versionAnterior) &&
+            anterior?.checklistConfirmado != true) {
             val existentes = dao.observarItems(preChequeo.id).first()
             val personas = dao.observarParticipantes(preChequeo.id).first()
             dao.borrarItems(preChequeo.id)
-            for(t in ChecklistBase.para(preChequeo.tipoFaena)) {
+            for(t in ChecklistBase.para(preChequeo.tipoFaena, equipoV3)) {
                 for(pid in if(t.porBuzo) personas.map { it.id } else listOf<Long?>(null)) {
                     val previo = existentes.firstOrNull { it.nombre == t.nombre && it.participanteId == pid }
                     dao.insertarItem(previo?.copy(id=0) ?: ItemChequeo(preChequeoId=preChequeo.id,participanteId=pid,categoria=t.categoria,nombre=t.nombre,critico=t.critico))

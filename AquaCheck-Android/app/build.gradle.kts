@@ -119,22 +119,39 @@ dependencies {
 
 
 val logicClasses = fileTree(layout.buildDirectory) {
-    include("**/classes/**/cl/aquacheck/viewmodel/**/*.class", "**/classes/**/cl/aquacheck/data/repository/**/*.class", "**/classes/**/cl/aquacheck/data/remote/*Repository*.class", "**/classes/**/cl/aquacheck/util/Reglas*.class")
-    include("tmp/kotlin-classes/debug/cl/aquacheck/viewmodel/**/*.class", "tmp/kotlin-classes/debug/cl/aquacheck/data/repository/**/*.class", "tmp/kotlin-classes/debug/cl/aquacheck/data/remote/*Repository*.class", "tmp/kotlin-classes/debug/cl/aquacheck/util/Reglas*.class")
+    include("**/classes/**/cl/aquacheck/viewmodel/**/*.class", "**/classes/**/cl/aquacheck/data/repository/**/*.class",
+        "**/classes/**/cl/aquacheck/data/remote/*Repository*.class", "**/classes/**/cl/aquacheck/util/Reglas*.class")
+    include("tmp/kotlin-classes/debug/cl/aquacheck/viewmodel/**/*.class", "tmp/kotlin-classes/debug/cl/aquacheck/data/repository/**/*.class",
+        "tmp/kotlin-classes/debug/cl/aquacheck/data/remote/*Repository*.class", "tmp/kotlin-classes/debug/cl/aquacheck/util/Reglas*.class")
     exclude("**/release/**", "**/test/**", "**/androidTest/**")
 }
-val logicExec = fileTree(layout.buildDirectory) { include("**/testDebugUnitTest.exec", "**/testDebugUnitTest.ec") }
+val logicExec = fileTree(layout.buildDirectory) {
+    include("**/testDebugUnitTest.exec", "**/testDebugUnitTest.ec")
+}
 tasks.register<JacocoReport>("logicCoverage") {
     dependsOn("testDebugUnitTest")
     sourceDirectories.setFrom("src/main/java")
     classDirectories.setFrom(logicClasses)
     executionData.setFrom(logicExec)
-    reports { html.required.set(true); xml.required.set(true) }
+    reports {
+        html.required.set(true);
+        xml.required.set(true)
+    }
 }
 tasks.register<JacocoCoverageVerification>("logicCoverageCheck") {
     dependsOn("logicCoverage")
     classDirectories.setFrom(logicClasses)
     executionData.setFrom(logicExec)
-    doFirst { check(!logicClasses.isEmpty && !logicExec.isEmpty) { "No se encontraron clases o datos de cobertura" } }
-    violationRules { rule { limit { counter = "LINE"; value = "COVEREDRATIO"; minimum = "0.9001".toBigDecimal() } } }
+    doFirst {
+        check(!logicClasses.isEmpty && !logicExec.isEmpty) { "No se encontraron clases o datos de cobertura" }
+    }
+    violationRules {
+        rule {
+            limit {
+                counter = "LINE";
+                value = "COVEREDRATIO";
+                minimum = "0.9001".toBigDecimal()
+            }
+        }
+    }
 }

@@ -1,0 +1,3 @@
+OK: AquaCheck-Backend/src/main/resources/static/admin/export.js
+OK: AquaCheck-Backend/src/main/resources/static/admin/gestion.js
+OK: AquaCheck-Backend/src/main/resources/static/admin/panel.js

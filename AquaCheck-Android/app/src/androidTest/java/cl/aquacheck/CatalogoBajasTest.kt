@@ -15,14 +15,15 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class CatalogoBajasTest {
     @Test fun descargaRetiraSoloFichasAusentes() = runBlocking {
-        val db = Room.inMemoryDatabaseBuilder(InstrumentationRegistry.getInstrumentation().targetContext, AquaCheckDatabase::class.java).build()
+        val db = Room.inMemoryDatabaseBuilder(InstrumentationRegistry.getInstrumentation().targetContext,
+            AquaCheckDatabase::class.java).build()
         try {
             val repo = BuzoRepository(db)
-            val a = BuzoRemoto(1,"Buzo A","Empresa","INTERMEDIO",30,true,false,90,"",24.0)
-            val b = a.copy(id=2,nombre="Buzo B")
-            repo.actualizarCatalogo(listOf(a,b))
+            val a = BuzoRemoto(1, "Buzo A", "Empresa", "INTERMEDIO", 30, true, false, 90, "", 24.0)
+            val b = a.copy(id = 2, nombre = "Buzo B")
+            repo.actualizarCatalogo(listOf(a, b))
             val id = repo.todos().first().first { it.nombre == a.nombre }.id
-            repo.actualizarCatalogo(listOf(a.copy(edad=31)))
+            repo.actualizarCatalogo(listOf(a.copy(edad = 31)))
             val fichas = repo.todos().first()
             assertEquals(1, fichas.size)
             assertEquals(id, fichas.single().id)

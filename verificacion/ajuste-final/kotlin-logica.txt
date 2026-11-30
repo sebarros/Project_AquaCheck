@@ -1,0 +1,7 @@
+OK: Checklist nuevo de 16 verificaciones
+OK: Plantilla anterior conservada
+OK: Cuatro evidencias de equipo obligatorias
+OK: Adaptaci?n por tarea
+OK: Bloqueo cr?tico
+OK: Evidencia de grupo cr?tico obligatoria
+OK: Medidas sugeridas por tarea

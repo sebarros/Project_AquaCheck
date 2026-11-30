@@ -35,15 +35,19 @@ class BuzoRepository(private val db: AquaCheckDatabase) {
             }
             for (b in remotos) {
                 val previo = locales.singleOrNull { it.nombre == b.nombre && it.empresa == b.empresa }
-                val local = Buzo(previo?.id ?: 0, b.nombre, CategoriaBuzo.valueOf(b.categoria), b.empresa, b.edad, b.examenVigente, b.testEsfuerzo, b.notaEscuela, b.restriccion.orEmpty(), b.imc)
+                val local = Buzo(previo?.id ?: 0, b.nombre, CategoriaBuzo.valueOf(b.categoria), b.empresa,
+                    b.edad, b.examenVigente, b.testEsfuerzo, b.notaEscuela, b.restriccion.orEmpty(), b.imc)
                 guardar(local)
             }
         }
     }
     suspend fun guardarRemoto(api: AquaApi, buzo: Buzo) {
         val previo = dao.observarTodos().first().firstOrNull { it.id == buzo.id }
-        val remoto = if (previo == null) null else api.buzos().singleOrNull { it.nombre == previo.nombre && it.empresa == previo.empresa } ?: error("Ficha remota no encontrada")
-        val dto = BuzoRemoto(remoto?.id ?: 0, buzo.nombre, buzo.empresa, buzo.categoria.name, buzo.edad, buzo.examenVigente, buzo.testEsfuerzo, buzo.notaEscuela, buzo.restriccion, buzo.imc)
+        val remoto = if (previo == null) null else api.buzos().singleOrNull {
+            it.nombre == previo.nombre && it.empresa == previo.empresa
+        } ?: error("Ficha remota no encontrada")
+        val dto = BuzoRemoto(remoto?.id ?: 0, buzo.nombre, buzo.empresa, buzo.categoria.name, buzo.edad,
+            buzo.examenVigente, buzo.testEsfuerzo, buzo.notaEscuela, buzo.restriccion, buzo.imc)
         if (remoto == null) api.crearBuzo(dto) else api.editarBuzo(remoto.id, dto)
         guardar(buzo)
     }

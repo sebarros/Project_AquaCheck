@@ -10,25 +10,37 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 import static cl.aquacheck.api.Model.*;
 class InfraestructuraTest {
-    @Test void seguridadCredencialesInvalidas(){
-        var c=new SecurityConfig();
-        assertThrows(IllegalStateException.class,()->c.users("corta","admin-test",""));
-        assertThrows(IllegalStateException.class,()->c.users("super-test","super-test",""));
-        assertThrows(IllegalStateException.class,()->c.users("super-test","admin-test","admin-test"));
-        assertThrows(IllegalStateException.class,()->c.users("super-test","admin-test","jefe"));
-        var u=c.users("super-test","admin-test","");assertThrows(UsernameNotFoundException.class,()->u.loadUserByUsername("jefe"));
-        assertTrue(c.encoder().matches("super-test",u.loadUserByUsername("supervisor").getPassword()));
+    @Test void seguridadCredencialesInvalidas() {
+        var c = new SecurityConfig();
+        assertThrows(IllegalStateException.class, () -> c.users("corta", "admin-test", ""));
+        assertThrows(IllegalStateException.class, () -> c.users("super-test", "super-test", ""));
+        assertThrows(IllegalStateException.class, () -> c.users("super-test", "admin-test", "admin-test"));
+        assertThrows(IllegalStateException.class, () -> c.users("super-test", "admin-test", "jefe"));
+        var u = c.users("super-test", "admin-test", "");
+        assertThrows(UsernameNotFoundException.class, () -> u.loadUserByUsername("jefe"));
+        assertTrue(c.encoder().matches("super-test", u.loadUserByUsername("supervisor").getPassword()));
     }
     @Test void datosInexistentesYSerializacion() throws Exception {
-        var repo=mock(RegistroRepository.class);var mapper=mock(ObjectMapper.class);var service=new DatosService(repo,mapper);
-        when(repo.findById("centro:1")).thenReturn(Optional.empty());when(repo.bloquear("centro:1")).thenReturn(Optional.empty());
-        assertEquals(404,assertThrows(ResponseStatusException.class,()->service.obtener("centro",1,Centro.class)).getStatusCode().value());
-        assertEquals(404,assertThrows(ResponseStatusException.class,()->service.bloquear("centro",1,Centro.class)).getStatusCode().value());
-        var fila=new Registro("centro:1","centro",null,"invalido",null);var b=new Centro(1L,"Centro");
-        when(mapper.readValue("invalido",Centro.class)).thenThrow(new JsonProcessingException("error"){});
-        when(mapper.writeValueAsString(b)).thenThrow(new JsonProcessingException("error"){});
-        assertThrows(IllegalStateException.class,()->service.leer(fila,Centro.class));
-        assertThrows(IllegalStateException.class,()->service.guardar("centro",1,null,b,null));
+        var repo = mock(RegistroRepository.class);
+        var mapper = mock(ObjectMapper.class);
+        var service = new DatosService(repo, mapper);
+        when (repo.findById("centro:1")).thenReturn(Optional.empty());
+        when (repo.bloquear("centro:1")).thenReturn(Optional.empty());
+        assertEquals(404, assertThrows(ResponseStatusException.class, () -> service.obtener("centro",
+                1, Centro.class)).getStatusCode().value());
+        assertEquals(404, assertThrows(ResponseStatusException.class, () -> service.bloquear("centro",
+                1, Centro.class)).getStatusCode().value());
+        var fila = new Registro("centro:1", "centro", null, "invalido", null);
+        var b = new Centro(1L, "Centro");
+        when (mapper.readValue("invalido", Centro.class)).thenThrow(new JsonProcessingException("error") {});
+        when (mapper.writeValueAsString(b)).thenThrow(new JsonProcessingException("error") {});
+        assertThrows(IllegalStateException.class, () -> service.leer(fila, Centro.class));
+        assertThrows(IllegalStateException.class, () -> service.guardar("centro", 1, null, b, null));
     }
-    @Test void sinSesionNoHayAcceso(){SecurityContextHolder.clearContext();var acceso=new AccesoFaena(2);assertFalse(acceso.visible(null));assertThrows(ResponseStatusException.class,()->acceso.exigir(null));}
+    @Test void sinSesionNoHayAcceso() {
+        SecurityContextHolder.clearContext();
+        var acceso = new AccesoFaena(2);
+        assertFalse(acceso.visible(null));
+        assertThrows(ResponseStatusException.class, () -> acceso.exigir(null));
+    }
 }

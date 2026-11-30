@@ -16,6 +16,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -69,14 +70,19 @@ fun AstScreen(id: Long, onVolver: () -> Unit, onContinuar: () -> Unit, vm: PreCh
     var cargado by rememberSaveable { mutableStateOf(false) }
     var intento by rememberSaveable { mutableStateOf(false) }
     var tipoPendiente by rememberSaveable { mutableStateOf("") }
-    var confirmados by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
-    val integrantes = listOfNotNull(registro?.supervisorBuceo, registro?.asistente?.takeIf { it.isNotBlank() }) + state.participantes.map { it.nombre }
+    var pasoAbierto by rememberSaveable { mutableStateOf(0) }
     val v2 = registro?.asistente?.isNotBlank() == true
     // Los pasos sobreviven a la rotación de pantalla (se guardan como lista plana de textos)
     val pasos = rememberSaveable(
         saver = listSaver<SnapshotStateList<PasoForm>, String>(
-            save = { lista -> lista.flatMap { listOf(it.descripcion, it.control, it.riesgo) } },
-            restore = { plano -> plano.chunked(3).map { PasoForm(it[0], it.getOrElse(1) { "" }, it.getOrElse(2) { "" }) }.toMutableStateList() }
+            save = {
+        lista -> lista.flatMap { listOf(it.descripcion, it.control, it.riesgo) }
+            },
+            restore = {
+        plano -> plano.chunked(3).map {
+            PasoForm(it[0], it.getOrElse(1) { "" }, it.getOrElse(2) { "" })
+        }.toMutableStateList()
+            }
         )
     ) { mutableStateListOf<PasoForm>() }
 
@@ -88,7 +94,6 @@ fun AstScreen(id: Long, onVolver: () -> Unit, onContinuar: () -> Unit, vm: PreCh
                 tipo = registro.tipoFaena
                 entiende = registro.astEntiende
                 permisos = registro.astPermisos
-                confirmados = ArrayList(registro.confirmacionesAst.split("\n").filter { it.isNotBlank() })
                 pasos.clear()
                 pasos.addAll(state.pasos.map { PasoForm(it.descripcion, it.medidaControl, it.riesgo) })
             } else {
@@ -103,9 +108,11 @@ fun AstScreen(id: Long, onVolver: () -> Unit, onContinuar: () -> Unit, vm: PreCh
     fun aplicarTipo(nuevo: String) {
         tipo = nuevo
         pasos.clear()
-        pasos.addAll(PlantillasAst.descripciones(nuevo).mapIndexed { i, desc -> PasoForm(desc, "", PlantillasAst.riesgo(nuevo,i)) })
+        pasos.addAll(PlantillasAst.descripciones(nuevo).mapIndexed {
+            i, desc -> PasoForm(desc, "", PlantillasAst.riesgo(nuevo, i))
+            })
         entiende = false
-        confirmados = arrayListOf()
+        pasoAbierto = 0
         permisos = false
         intento = false
     }
@@ -120,18 +127,32 @@ fun AstScreen(id: Long, onVolver: () -> Unit, onContinuar: () -> Unit, vm: PreCh
 
     fun guardar() {
         intento = true
-        vm.guardarAst(tipo, pasos.map { it.descripcion to it.control }, entiende && (!v2 || confirmados.toSet() == integrantes.toSet()), permisos, confirmados, pasos.map { it.riesgo }, onContinuar)
+        if (registro?.checklistConfirmado == true) {
+            onContinuar()
+            return
+        }
+        val confirmacion = when {
+            !entiende || !v2 -> emptyList()
+            else -> listOf("EQUIPO_CONFIRMADO_V3")
+        }
+        val primero = pasos.indexOfFirst {
+            it.descripcion.trim().length < 5 || it.control.trim().length < 5 || it.riesgo.trim().length < 5
+        }
+        if (primero >= 0) pasoAbierto = primero
+        vm.guardarAst(tipo, pasos.map { it.descripcion to it.control }, entiende, permisos, confirmacion,
+            pasos.map { it.riesgo }, onContinuar)
     }
 
-    Scaffold(topBar = { AquaTopBar("Análisis seguro del trabajo", onVolver) }) { padding ->
+    Scaffold(topBar = { AquaTopBar("Análisis seguro del trabajo", onVolver) }) {
+        padding ->
         PantallaFormulario(padding, acciones = {
             BotonPrimario("Guardar AST y continuar", onClick = { guardar() }, icono = Icons.AutoMirrored.Filled.ArrowForward)
-        }) {
+            }) {
             PasosFaena(2)
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("Planificación de la tarea", style = MaterialTheme.typography.headlineSmall)
                 Text(
-                    "Define qué se hará, en qué pasos y con qué medida de control para cada riesgo.",
+                    "Revisa los pasos, identifica riesgos y define sus controles.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -139,62 +160,97 @@ fun AstScreen(id: Long, onVolver: () -> Unit, onContinuar: () -> Unit, vm: PreCh
 
             AquaCard(espacio = 8.dp) {
                 Text("Tipo de faena", style = MaterialTheme.typography.titleMedium)
-                Selector("Faena crítica a realizar", Catalogos.tiposFaena, tipo, { seleccionarTipo(it) }, errores["tipo"], Icons.Outlined.Description)
+                Selector("Faena crítica a realizar", Catalogos.tiposFaena, tipo, { seleccionarTipo(it) },
+                    errores["tipo"], Icons.Outlined.Description)
                 Text(
-                    "Al elegir la tarea se sugieren pasos editables. Revisa cada descripción y completa sus medidas de control. Plantilla académica, no procedimiento operativo.",
+                    "Selecciona la tarea para cargar una propuesta editable.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 
-            pasos.forEachIndexed { i, paso ->
+            pasos.forEachIndexed {
+                i, paso ->
                 AquaCard(espacio = 10.dp) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Paso ${i + 1}", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
+                        Column(Modifier.weight(1f)) {
+                            Text("Paso ${i + 1}", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+                            Text(if (paso.descripcion.isBlank()) "Sin descripción" else paso.descripcion,
+                                style = MaterialTheme.typography.bodySmall, maxLines = 2)
+                            Text(if (paso.control.trim().length >= 5 && paso.riesgo.trim().length >= 5) "Control registrado" else "Pendiente de completar",
+                                style = MaterialTheme.typography.labelSmall)
+                        }
+                        TextButton(onClick = { pasoAbierto = if (pasoAbierto == i) - 1 else i }) {
+                            Text(if (pasoAbierto == i) "Cerrar" else "Editar")
+                        }
                         if (pasos.size > Reglas.MIN_PASOS_AST) {
-                            IconButton(onClick = { pasos.removeAt(i) }) {
-                                Icon(Icons.Default.Delete, contentDescription = "Quitar paso ${i + 1}", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            IconButton(onClick = {
+                                pasos.removeAt(i);
+                                pasoAbierto = -1;
+                                entiende = false;
+                                permisos = false
+                                }) {
+                                Icon(Icons.Default.Delete, contentDescription = "Quitar paso ${i + 1}",
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                     }
-                    CampoTexto(
-                        paso.descripcion, { pasos[i] = paso.copy(descripcion = it.take(120)) }, "Descripción del paso",
-                        error = errores["paso_${i}_desc"], lineas = 2
-                    )
-                    CampoTexto(paso.riesgo, { pasos[i] = paso.copy(riesgo=it.take(200)) }, "Peligro o riesgo identificado", error=errores["paso_${i}_riesgo"], lineas=2)
-                    Text("Controles sugeridos (verificación académica)", style=MaterialTheme.typography.labelMedium)
-                    listOf("Verificación documentada del paso", "Revisión de riesgos y condiciones por responsable", "Confirmación de equipo y permisos aplicables").forEach { sugerencia ->
-                        Row(verticalAlignment=Alignment.CenterVertically) {
-                            val marcado = paso.control.split("; ").contains(sugerencia)
-                            androidx.compose.material3.Checkbox(marcado, { checked ->
-                                val partes=paso.control.split("; ").filter { it.isNotBlank() && it != sugerencia }
-                                pasos[i]=paso.copy(control=(if(checked) partes+sugerencia else partes).joinToString("; "))
-                            })
-                            Text(sugerencia,style=MaterialTheme.typography.bodySmall)
+                    if (pasoAbierto == i) {
+                        CampoTexto(
+                            paso.descripcion, {
+                            pasos[i] = paso.copy(descripcion = it.take(120));
+                            entiende = false;
+                            permisos = false
+                            }, "Descripción del paso",
+                            error = errores["paso_${i}_desc"], lineas = 2
+                        )
+                        CampoTexto(paso.riesgo, {
+                            pasos[i] = paso.copy(riesgo = it.take(200));
+                            entiende = false;
+                            permisos = false
+                            }, "Peligro o riesgo identificado", error = errores["paso_${i}_riesgo"], lineas = 2)
+                        Text("Controles sugeridos", style = MaterialTheme.typography.labelMedium)
+                        PlantillasAst.controles(tipo, i).forEach {
+                            sugerencia ->
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                val marcado = paso.control.split("; ").contains(sugerencia)
+                                androidx.compose.material3.Checkbox(marcado, {
+                                    checked ->
+                                    val partes = paso.control.split("; ").filter { it.isNotBlank() && it != sugerencia }
+                                    pasos[i] = paso.copy(control = (if (checked) partes + sugerencia else partes).joinToString("; "));
+                                    entiende = false;
+                                    permisos = false
+                                    })
+                                Text(sugerencia, style = MaterialTheme.typography.bodySmall)
+                            }
                         }
+                        CampoTexto(
+                            paso.control, {
+                            pasos[i] = paso.copy(control = it.take(500));
+                            entiende = false;
+                            permisos = false
+                            }, "Controles y observaciones adicionales",
+                            error = errores["paso_${i}_ctrl"], lineas = 2, imeAction = ImeAction.Next
+                        )
                     }
-                    CampoTexto(
-                        paso.control, { pasos[i] = paso.copy(control = it.take(500)) }, "Medida de control y adicionales",
-                        error = errores["paso_${i}_ctrl"], lineas = 2, imeAction = ImeAction.Next
-                    )
                 }
             }
             errores["pasos"]?.let { MensajeError(it) }
             if (pasos.size < Reglas.MAX_PASOS_AST) {
-                BotonSecundario("Agregar paso", onClick = { pasos.add(PasoForm()) }, icono = Icons.Default.Add)
+                BotonSecundario("Agregar paso", onClick = {
+                    pasos.add(PasoForm());
+                    pasoAbierto = pasos.lastIndex;
+                    entiende = false;
+                    permisos = false
+                    }, icono = Icons.Default.Add)
             }
 
             AquaCard(espacio = 8.dp) {
                 Text("Confirmaciones", style = MaterialTheme.typography.titleMedium)
-                FilaConfirmacion("El equipo de buceo entiende la tarea y sus riesgos", entiende) { entiende = it }
-                if(v2) integrantes.forEach { nombre ->
-                    FilaConfirmacion("$nombre confirma comprensión", nombre in confirmados) { marcado ->
-                        confirmados=ArrayList(if(marcado) (confirmados+nombre).distinct() else confirmados.filter { it!=nombre })
-                    }
-                }
+                FilaConfirmacion("Todo el equipo comprende la tarea, los riesgos y los controles", entiende) { entiende = it }
                 errores["entiende"]?.let { MensajeError(it) }
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                FilaConfirmacion("Permisos, capacitación, equipos, zona y respuesta ante emergencia verificados", permisos) { permisos = it }
+                FilaConfirmacion("Permisos, equipos y respuesta ante emergencias verificados", permisos) { permisos = it }
                 errores["permisos"]?.let { MensajeError(it) }
             }
 
@@ -206,7 +262,10 @@ fun AstScreen(id: Long, onVolver: () -> Unit, onContinuar: () -> Unit, vm: PreCh
         titulo = "Cambiar tipo de faena",
         texto = "Se reemplazarán los pasos actuales por la nueva plantilla y deberás revisar las medidas de control y confirmaciones nuevamente.",
         textoConfirmar = "Cambiar tarea",
-        onConfirmar = { aplicarTipo(tipoPendiente); tipoPendiente = "" },
+        onConfirmar = {
+        aplicarTipo(tipoPendiente);
+        tipoPendiente = ""
+        },
         onCancelar = { tipoPendiente = "" }
     )
 }

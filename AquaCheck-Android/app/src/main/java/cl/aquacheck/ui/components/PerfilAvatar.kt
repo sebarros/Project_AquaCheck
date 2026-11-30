@@ -26,7 +26,7 @@ fun PerfilAvatar(usuario: Usuario, tamano: Dp = 56.dp) {
     if (foto != null) {
         Image(
             painter = painterResource(foto),
-            contentDescription = "Fotografía ficticia de perfil",
+            contentDescription = "Fotografía de perfil",
             contentScale = ContentScale.Crop,
             modifier = Modifier.size(tamano).clip(CircleShape).border(2.dp, Color.White, CircleShape)
         )

@@ -86,20 +86,23 @@ fun ResultadoScreen(id: Long, onInicio: () -> Unit, onConfirmado: () -> Unit, vm
     Scaffold(
         topBar = { AquaTopBar("Resultado del pre-chequeo") },
         snackbarHost = { SnackbarHost(snackbar) }
-    ) { padding ->
+    ) {
+        padding ->
         PantallaFormulario(padding, acciones = {
-            cl.aquacheck.ui.components.CierreFaena(resultado, registro != null && !registro.cerrado && registro.syncEstado in listOf("LOCAL", "ERROR"), onEnviar = { confirmar = true })
-        }) {
+            cl.aquacheck.ui.components.CierreFaena(resultado, registro != null && !registro.cerrado && registro.syncEstado in listOf("LOCAL",
+                    "ERROR"), onEnviar = { confirmar = true })
+            }) {
             PasosFaena(5)
 
-            AquaCard(borde = resultado.color().copy(alpha = 0.35f), contentPadding = androidx.compose.foundation.layout.PaddingValues(14.dp), espacio = 12.dp) {
+            AquaCard(borde = resultado.color().copy(alpha = 0.35f), contentPadding = androidx.compose.foundation.layout.PaddingValues(14.dp),
+                espacio = 12.dp) {
                 val colorEstado = resultado.color()
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     IconoCirculo(
                         when (resultado) {
-                            Resultado.CUMPLE -> Icons.Default.CheckCircle
-                            Resultado.OBSERVADO -> Icons.Default.Warning
-                            Resultado.REQUIERE_REVISION -> Icons.Default.ErrorOutline
+                        Resultado.CUMPLE -> Icons.Default.CheckCircle
+                        Resultado.OBSERVADO -> Icons.Default.Warning
+                        Resultado.REQUIERE_REVISION -> Icons.Default.ErrorOutline
                         }, colorEstado, tamano = 56.dp
                     )
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -108,7 +111,8 @@ fun ResultadoScreen(id: Long, onInicio: () -> Unit, onConfirmado: () -> Unit, vm
                     }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    listOf(Resultado.CUMPLE, Resultado.OBSERVADO, Resultado.REQUIERE_REVISION).forEach { estado ->
+                    listOf(Resultado.CUMPLE, Resultado.OBSERVADO, Resultado.REQUIERE_REVISION).forEach {
+                        estado ->
                         androidx.compose.foundation.layout.Box(
                             Modifier.weight(1f).height(5.dp).background(
                                 estado.color().copy(alpha = if (estado == resultado) 1f else 0.18f),
@@ -122,11 +126,14 @@ fun ResultadoScreen(id: Long, onInicio: () -> Unit, onConfirmado: () -> Unit, vm
                     color = colorEstado.copy(alpha = 0.07f),
                     shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp)
                 ) {
-                    Row(Modifier.fillMaxWidth().padding(10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        androidx.compose.material3.Icon(Icons.Outlined.Info, null, tint = colorEstado, modifier = Modifier.size(20.dp))
+                    Row(Modifier.fillMaxWidth().padding(10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        androidx.compose.material3.Icon(Icons.Outlined.Info, null, tint = colorEstado,
+                            modifier = Modifier.size(20.dp))
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Text("No constituye autorización", style = MaterialTheme.typography.labelLarge)
-                            Text("Calculado a partir del checklist y la salud de los buzos", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("Calculado a partir del checklist y la salud de los buzos", style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
@@ -140,7 +147,8 @@ fun ResultadoScreen(id: Long, onInicio: () -> Unit, onConfirmado: () -> Unit, vm
 
             AquaCard(espacio = 8.dp) {
                 Text("Salud de los buzos", style = MaterialTheme.typography.titleMedium)
-                state.participantes.forEach { p ->
+                state.participantes.forEach {
+                    p ->
                     val nivel = Reglas.nivelDe(p)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
@@ -149,7 +157,8 @@ fun ResultadoScreen(id: Long, onInicio: () -> Unit, onConfirmado: () -> Unit, vm
                         }
                         nivel?.let { Insignia(it.etiqueta, it.color()) }
                     }
-                    Reglas.motivosDe(p).forEach { motivo ->
+                    Reglas.motivosDe(p).forEach {
+                        motivo ->
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
                             IconoCirculo(
                                 if (motivo.nivel == NivelSalud.CRITICO) Icons.Default.ErrorOutline else Icons.Default.Warning,
@@ -164,12 +173,15 @@ fun ResultadoScreen(id: Long, onInicio: () -> Unit, onConfirmado: () -> Unit, vm
             AquaCard(espacio = 10.dp) {
                 Text("Condiciones detectadas", style = MaterialTheme.typography.titleMedium)
                 if (alertas.isEmpty()) {
-                    Text("El checklist no registra observaciones.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("El checklist no registra observaciones.", style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
                 } else {
-                    alertas.forEach { alerta ->
+                    alertas.forEach {
+                        alerta ->
                         val critica = alerta.startsWith("No cumple") || alerta.contains("crítico")
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
-                            IconoCirculo(if (critica) Icons.Default.ErrorOutline else Icons.Default.Warning, if (critica) Rojo else Ambar, tamano = 28.dp)
+                            IconoCirculo(if (critica) Icons.Default.ErrorOutline else Icons.Default.Warning,
+                                if (critica) Rojo else Ambar, tamano = 28.dp)
                             Text(alerta, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f).padding(top = 3.dp))
                         }
                     }
@@ -177,7 +189,8 @@ fun ResultadoScreen(id: Long, onInicio: () -> Unit, onConfirmado: () -> Unit, vm
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
-                androidx.compose.material3.Icon(Icons.Outlined.Info, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp))
+                androidx.compose.material3.Icon(Icons.Outlined.Info, null, tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 2.dp))
                 Text(
                     "Este resultado es un apoyo a la decisión del supervisor y no reemplaza su criterio ni los procedimientos de la empresa.",
                     style = MaterialTheme.typography.bodySmall,
@@ -191,7 +204,10 @@ fun ResultadoScreen(id: Long, onInicio: () -> Unit, onConfirmado: () -> Unit, vm
     if (confirmar) DialogoConfirmar(
         titulo = "Registrar pre-chequeo",
         texto = "Se enviarán los datos al servidor para validar o registrar el incumplimiento. Sin conexión quedarán pendientes.",
-        onConfirmar = { confirmar = false; vm.confirmar(onConfirmado) },
+        onConfirmar = {
+        confirmar = false;
+        vm.confirmar(onConfirmado)
+        },
         onCancelar = { confirmar = false }
     )
 }

@@ -50,7 +50,8 @@ fun SaludScreen(
     val participantes = state.participantes
     val todosListos = participantes.isNotEmpty() && participantes.all { it.saludRegistrada }
 
-    Scaffold(topBar = { AquaTopBar("Salud de los buzos", onVolver) }) { padding ->
+    Scaffold(topBar = { AquaTopBar("Salud de los buzos", onVolver) }) {
+        padding ->
         PantallaFormulario(padding, acciones = {
             BotonPrimario(
                 "Ver resultado de la faena",
@@ -58,7 +59,7 @@ fun SaludScreen(
                 icono = Icons.AutoMirrored.Filled.ArrowForward,
                 habilitado = todosListos
             )
-        }) {
+            }) {
             PasosFaena(4)
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("Evaluación previa a la inmersión", style = MaterialTheme.typography.headlineSmall)
@@ -69,7 +70,8 @@ fun SaludScreen(
                 )
             }
 
-            participantes.forEach { p ->
+            participantes.forEach {
+                p ->
                 val nivel = Reglas.nivelDe(p)
                 AquaCard(onClick = { onRegistrar(p.id) }) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -81,7 +83,8 @@ fun SaludScreen(
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                            if (nivel != null) Insignia(nivel.etiqueta, nivel.color()) else Insignia("Pendiente", Gris)
+                            if (nivel != null) Insignia(nivel.etiqueta, nivel.color()) else Insignia("Pendiente",
+                                Gris)
                         }
                         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.outline)
                     }

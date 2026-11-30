@@ -31,8 +31,8 @@ import cl.aquacheck.model.PreChequeo
 import cl.aquacheck.ui.theme.Ambar
 
 /**
- * @param aviso si se entrega, reemplaza al estado (por ejemplo "Post-chequeo pendiente").
- */
+* @param aviso si se entrega, reemplaza al estado (por ejemplo "Post-chequeo pendiente").
+*/
 @Composable
 fun RegistroCard(registro: PreChequeo, onClick: () -> Unit, modifier: Modifier = Modifier, aviso: String? = null) {
     AquaCard(modifier = modifier, onClick = onClick, contentPadding = PaddingValues(0.dp), espacio = 0.dp) {

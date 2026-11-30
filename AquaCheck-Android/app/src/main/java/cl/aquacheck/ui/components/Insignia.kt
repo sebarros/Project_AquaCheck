@@ -48,7 +48,8 @@ fun NivelSalud.color(): Color = when (this) {
 }
 
 /** Color del estado general de un registro (gris mientras está en proceso). */
-fun PreChequeo.colorEstado(): Color = if (syncEstado in listOf("LEGADO", "PENDIENTE", "POST_PENDIENTE", "ERROR")) Ambar else resultado?.color() ?: Gris
+fun PreChequeo.colorEstado(): Color = if (syncEstado in listOf("LEGADO", "PENDIENTE", "POST_PENDIENTE",
+        "ERROR")) Ambar else resultado?.color() ?: Gris
 
 /** Etiqueta con punto de color y fondo suave, para estados y resultados. */
 @Composable

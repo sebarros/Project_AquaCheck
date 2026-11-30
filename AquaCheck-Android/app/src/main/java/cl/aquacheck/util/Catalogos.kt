@@ -8,14 +8,14 @@ import cl.aquacheck.model.Rol
 import cl.aquacheck.model.Usuario
 
 /**
- * Un ítem de la plantilla del checklist (equipo de buceo intermedio, hasta 36 m).
- *
- * Criterio de "crítico": si el ítem falla, la inmersión NO puede comenzar porque el buzo pierde el suministro de
- * aire respirable (o su calidad) o la capacidad de ser rescatado. Una falla en los demás ítems se informa como
- * observación, pero no bloquea la faena. Los ítems críticos se definen aquí, en un solo lugar.
- *
- * [porBuzo]: el ítem se evalúa una vez por cada buzo de la faena (equipo personal); si no, es común.
- */
+* Un ítem de la plantilla del checklist (equipo de buceo intermedio, hasta 36 m).
+*
+* Criterio de "crítico": si el ítem falla, la inmersión NO puede comenzar porque el buzo pierde el suministro de
+* aire respirable (o su calidad) o la capacidad de ser rescatado. Una falla en los demás ítems se informa como
+* observación, pero no bloquea la faena. Los ítems críticos se definen aquí, en un solo lugar.
+*
+* [porBuzo]: el ítem se evalúa una vez por cada buzo de la faena (equipo personal); si no, es común.
+*/
 data class PlantillaItem(
     val categoria: String,
     val nombre: String,
@@ -81,8 +81,33 @@ object ChecklistBase {
         "Inspección y mantención de estructuras" to "Verificación específica de inspección y mantención",
         "Otra faena crítica de buceo" to "Verificación específica de la tarea declarada"
     )
-    fun para(tipo: String) = compacto + PlantillaItem("Tarea específica", tareas[tipo] ?: "Verificación específica de la tarea declarada")
-    val todas get() = items + compacto + tareas.values.map { PlantillaItem("Tarea específica", it) }
+    // V3: grupos relacionados. Cumple únicamente si todos los elementos del grupo cumplen.
+    val resumido = listOf(
+        PlantillaItem(EQUIPO, "Regulador, botella de emergencia y umbilical", true, true),
+        PlantillaItem(EQUIPO, "Máscara y comunicaciones, arnés, lastre, traje, cuchillo, profundímetro, reloj, aletas y seguimiento", false, true),
+        PlantillaItem(EQUIPO, "Aletas (evidencia)", true),
+        PlantillaItem(EQUIPO, "Dispositivo Census (evidencia)", true),
+        PlantillaItem(AIRE, "Maleta de suministro de aire (evidencia)", true),
+        PlantillaItem(AIRE, "Filtros del compresor (evidencia)", true),
+        PlantillaItem(AIRE, "Compresor operativo, filtros Kaeser y ubicación de toma de aire", true),
+        PlantillaItem(AIRE, "Filtros de toma de aire, consola y manifold aplicables"),
+        PlantillaItem(EMERGENCIA, "Buzo de emergencia disponible y equipado", true),
+        PlantillaItem(EMERGENCIA, "Oxígeno de contingencia disponible", true),
+        PlantillaItem(ENTORNO, "Señalización, comunicaciones y condiciones del mar verificadas")
+    )
+
+    val tareasResumidas = mapOf(
+        "Reparación de red pecera" to "Zona de reparación, recursos y riesgos de la red revisados",
+        "Cambio de red lobera" to "Área de cambio, recursos y riesgos de la red revisados",
+        "Extracción de mortalidad" to "Sector de extracción, recursos y riesgos de la tarea revisados",
+        "Inspección y mantención de estructuras" to "Puntos de inspección, recursos y riesgos de la estructura revisados",
+        "Otra faena crítica de buceo" to "Alcance, recursos y riesgos específicos de la tarea revisados"
+    )
+
+    fun para(tipo: String, equipoV3: Boolean = false) = (if (equipoV3) resumido else compacto) +
+    PlantillaItem("Tarea específica", if (equipoV3) tareasResumidas[tipo] ?: tareasResumidas.getValue("Otra faena crítica de buceo") else tareas[tipo] ?: "Verificación específica de la tarea declarada")
+
+    val todas get() = items + compacto + resumido + (tareas.values + tareasResumidas.values).map { PlantillaItem("Tarea específica", it) }
 }
 
 /** Pasos sugeridos para iniciar el AST; el responsable los ajusta a la tarea real. */

@@ -38,16 +38,22 @@ fun DialogoDescarga(onElegir: (FormatoExport) -> Unit, onCancelar: () -> Unit) {
         onDismissRequest = onCancelar,
         shape = RoundedCornerShape(24.dp),
         containerColor = Color.White,
-        title = { Text("Descargar chequeo", style = MaterialTheme.typography.titleLarge) },
+        title = {
+        Text("Descargar chequeo", style = MaterialTheme.typography.titleLarge)
+        },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Elige el formato del archivo:", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                OpcionFormato(Icons.Default.PictureAsPdf, Rojo, "PDF", "Informe completo con fotos") { onElegir(FormatoExport.PDF) }
-                OpcionFormato(Icons.Default.TableChart, Color(0xFF15803D), "CSV (Excel)", "Tabla con el detalle del checklist") { onElegir(FormatoExport.CSV) }
-            }
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("Elige el formato del archivo:", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            OpcionFormato(Icons.Default.PictureAsPdf, Rojo, "PDF", "Informe completo con fotos") { onElegir(FormatoExport.PDF) }
+            OpcionFormato(Icons.Default.TableChart, Color(0xFF15803D), "CSV (Excel)", "Tabla con el detalle del checklist") { onElegir(FormatoExport.CSV) }
+        }
         },
         confirmButton = {},
-        dismissButton = { TextButton(onClick = onCancelar) { Text("Cancelar", color = MaterialTheme.colorScheme.onSurfaceVariant) } }
+        dismissButton = {
+        TextButton(onClick = onCancelar) {
+            Text("Cancelar", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        }
     )
 }
 

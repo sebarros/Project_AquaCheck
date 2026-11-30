@@ -13,9 +13,9 @@ data class Buzo(
     val categoria: CategoriaBuzo,
     val empresa: String,
     val edad: Int,
-    val examenVigente: Boolean = true,        // examen preocupacional al día
-    val testEsfuerzo: Boolean = false,        // exigido a mayores de 45 años
-    val notaEscuela: Int? = null,             // porcentaje de la evaluación de la escuela de buceo
+    val examenVigente: Boolean = true, // examen preocupacional al día
+    val testEsfuerzo: Boolean = false, // exigido a mayores de 45 años
+    val notaEscuela: Int? = null, // porcentaje de la evaluación de la escuela de buceo
     val restriccion: String = "",
     val imc: Double? = null              // vacío = sin restricciones vigentes
 )

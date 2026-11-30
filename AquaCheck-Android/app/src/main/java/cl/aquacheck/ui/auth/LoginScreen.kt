@@ -57,7 +57,9 @@ fun LoginScreen(sesionVm: SesionViewModel, onIngreso: () -> Unit) {
     var verClave by rememberSaveable { mutableStateOf(false) }
     var intento by rememberSaveable { mutableStateOf(false) }
 
-    LaunchedEffect(Unit) { if (usuario.isBlank()) usuario = app.sesionRepository.ultimoUsuario.first() }
+    LaunchedEffect(Unit) {
+        if (usuario.isBlank()) usuario = app.sesionRepository.ultimoUsuario.first()
+    }
     LaunchedEffect(state.usuario) { if (state.usuario != null) onIngreso() }
 
     val errorUsuario = if (intento && usuario.isBlank()) "Ingresa tu usuario" else null
@@ -68,7 +70,8 @@ fun LoginScreen(sesionVm: SesionViewModel, onIngreso: () -> Unit) {
         if (!state.cargando && usuario.isNotBlank() && clave.isNotBlank()) sesionVm.login(usuario, clave)
     }
 
-    Scaffold(containerColor = FondoLogin) { padding ->
+    Scaffold(containerColor = FondoLogin) {
+        padding ->
         BoxWithConstraints(Modifier.fillMaxSize().padding(padding).imePadding()) {
             val altoDisponible = maxHeight
             Column(
@@ -85,8 +88,10 @@ fun LoginScreen(sesionVm: SesionViewModel, onIngreso: () -> Unit) {
                     shadowElevation = 7.dp
                 ) {
                     Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                        Text("Bienvenido", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = AzulMarino)
-                        Text("Ingresa con tu cuenta para continuar.", style = MaterialTheme.typography.bodyMedium, color = Color(0xFF526D82))
+                        Text("Bienvenido", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
+                            color = AzulMarino)
+                        Text("Ingresa con tu cuenta para continuar.", style = MaterialTheme.typography.bodyMedium,
+                            color = Color(0xFF526D82))
                         CampoTexto(
                             valor = usuario, onCambio = { usuario = it }, etiqueta = "Usuario",
                             error = errorUsuario, icono = Icons.Default.Person,
@@ -99,13 +104,14 @@ fun LoginScreen(sesionVm: SesionViewModel, onIngreso: () -> Unit) {
                             onImeAction = { ingresar() },
                             transformacion = if (verClave) VisualTransformation.None else PasswordVisualTransformation(),
                             iconoFinal = {
-                                IconButton(onClick = { verClave = !verClave }) {
-                                    Icon(if (verClave) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                                        contentDescription = if (verClave) "Ocultar contraseña" else "Mostrar contraseña")
-                                }
+                            IconButton(onClick = { verClave = !verClave }) {
+                                Icon(if (verClave) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                                    contentDescription = if (verClave) "Ocultar contraseña" else "Mostrar contraseña")
+                            }
                             }
                         )
-                        state.error?.let { mensaje ->
+                        state.error?.let {
+                            mensaje ->
                             Row(
                                 Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFFFFF0F0)).padding(10.dp),
                                 verticalAlignment = Alignment.CenterVertically,
@@ -120,7 +126,7 @@ fun LoginScreen(sesionVm: SesionViewModel, onIngreso: () -> Unit) {
                         Button(
                             onClick = { ingresar() }, enabled = !state.cargando,
                             modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp).clip(forma)
-                                .background(Brush.horizontalGradient(listOf(OceanoLogin, ProfundoLogin))),
+                            .background(Brush.horizontalGradient(listOf(OceanoLogin, ProfundoLogin))),
                             shape = forma,
                             colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent, contentColor = Color.White,
                                 disabledContainerColor = Color(0xFFB9D3E1), disabledContentColor = Color.White)
@@ -141,12 +147,14 @@ fun LoginScreen(sesionVm: SesionViewModel, onIngreso: () -> Unit) {
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(Icons.Default.CheckCircle, null, tint = OceanoLogin, modifier = Modifier.size(17.dp))
-                            Text("Acceso seguro por roles", style = MaterialTheme.typography.labelMedium, color = Color(0xFF526D82))
+                            Text("Acceso seguro por roles", style = MaterialTheme.typography.labelMedium,
+                                color = Color(0xFF526D82))
                         }
                     }
                 }
                 Spacer(Modifier.weight(1f).heightIn(min = 16.dp))
-                Text("AquaChile · Entorno académico", modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
+                Text("AquaChile · Seguridad operacional", modifier = Modifier.padding(horizontal = 20.dp,
+                        vertical = 10.dp),
                     style = MaterialTheme.typography.labelMedium, color = Color(0xFF526D82), textAlign = TextAlign.Center)
                 OlasLogin(Modifier.fillMaxWidth().height(34.dp), Color(0xFFBDE7F8), Color(0xFF8ED3F1))
             }
@@ -160,7 +168,7 @@ private fun EncabezadoLogin() {
         Image(painterResource(R.drawable.login_centro_marino), contentDescription = null,
             contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize(), alignment = Alignment.CenterEnd)
         Box(Modifier.matchParentSize().background(Brush.horizontalGradient(listOf(
-            Color(0xFF064773), Color(0xF0064F80), Color(0xB0096399), Color(0x35168BCB)))))
+                Color(0xFF064773), Color(0xF0064F80), Color(0xB0096399), Color(0x35168BCB)))))
         Column(Modifier.widthIn(max = 560.dp).padding(start = 26.dp, end = 26.dp, top = 22.dp, bottom = 42.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -170,11 +178,14 @@ private fun EncabezadoLogin() {
                 Text("AquaChile", color = Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             }
             Spacer(Modifier.height(5.dp))
-            Text("AquaCheck", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold, color = Color.White)
-            Text("Control de seguridad para\noperaciones de buceo", style = MaterialTheme.typography.bodyLarge, color = Color(0xFFE0F4FF))
+            Text("AquaCheck", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold,
+                color = Color.White)
+            Text("Control de seguridad para\noperaciones de buceo", style = MaterialTheme.typography.bodyLarge,
+                color = Color(0xFFE0F4FF))
             Box(Modifier.padding(top = 3.dp).width(44.dp).height(5.dp).clip(RoundedCornerShape(5.dp)).background(Color(0xFF8DDBFA)))
         }
-        OlasLogin(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(32.dp), Color(0xFF60BCE4), FondoLogin)
+        OlasLogin(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(32.dp), Color(0xFF60BCE4),
+            FondoLogin)
     }
 }
 
@@ -186,13 +197,17 @@ private fun OlasLogin(modifier: Modifier, superior: Color, inferior: Color) {
         val ola = Path().apply {
             moveTo(0f, h * .25f)
             cubicTo(w * .32f, h * 1.25f, w * .62f, h * .12f, w, h * .05f)
-            lineTo(w, h); lineTo(0f, h); close()
+            lineTo(w, h);
+            lineTo(0f, h);
+            close()
         }
         drawPath(ola, superior)
         val segunda = Path().apply {
             moveTo(0f, h * .55f)
             cubicTo(w * .35f, h * 1.35f, w * .7f, h * .4f, w, h * .3f)
-            lineTo(w, h); lineTo(0f, h); close()
+            lineTo(w, h);
+            lineTo(0f, h);
+            close()
         }
         drawPath(segunda, inferior)
     }

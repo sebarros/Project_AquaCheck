@@ -57,8 +57,8 @@ object Exportador {
 
     fun abrir(context: Context, archivo: ArchivoExportado) {
         val intent = Intent(Intent.ACTION_VIEW)
-            .setDataAndType(archivo.uri, archivo.mime)
-            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        .setDataAndType(archivo.uri, archivo.mime)
+        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         try {
             context.startActivity(intent)
         } catch (e: ActivityNotFoundException) {
@@ -69,12 +69,12 @@ object Exportador {
     /** Abre el selector de apps de correo con el informe adjunto. */
     fun enviarPorCorreo(context: Context, archivo: ArchivoExportado, asunto: String, cuerpo: String) {
         val intent = Intent(Intent.ACTION_SEND)
-            .setType(archivo.mime)
-            .putExtra(Intent.EXTRA_EMAIL, Respaldo.DESTINATARIOS)
-            .putExtra(Intent.EXTRA_SUBJECT, asunto)
-            .putExtra(Intent.EXTRA_TEXT, cuerpo)
-            .putExtra(Intent.EXTRA_STREAM, archivo.uri)
-            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        .setType(archivo.mime)
+        .putExtra(Intent.EXTRA_EMAIL, Respaldo.DESTINATARIOS)
+        .putExtra(Intent.EXTRA_SUBJECT, asunto)
+        .putExtra(Intent.EXTRA_TEXT, cuerpo)
+        .putExtra(Intent.EXTRA_STREAM, archivo.uri)
+        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         try {
             context.startActivity(Intent.createChooser(intent, "Enviar respaldo por correo"))
         } catch (e: ActivityNotFoundException) {
@@ -83,7 +83,7 @@ object Exportador {
     }
 
     private fun slug(texto: String): String =
-        texto.trim().replace(Regex("[^A-Za-z0-9]+"), "_").trim('_').ifEmpty { "registro" }
+    texto.trim().replace(Regex("[^A-Za-z0-9]+"), "_").trim('_').ifEmpty { "registro" }
 
     private fun guardarEnDescargas(context: Context, nombre: String, mime: String, bytes: ByteArray): Uri {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -95,7 +95,7 @@ object Exportador {
                 put(MediaStore.Downloads.IS_PENDING, 1)
             }
             val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, valores)
-                ?: error("No se pudo crear el archivo")
+            ?: error("No se pudo crear el archivo")
             try {
                 val flujo = resolver.openOutputStream(uri) ?: error("No se pudo abrir el archivo")
                 flujo.use { it.write(bytes) }
@@ -127,32 +127,38 @@ object Exportador {
         return "\"" + seguro.replace("\"", "\"\"") + "\""
     }
 
-    private fun generarCsv(r: PreChequeo, items: List<ItemChequeo>, participantes: List<Participante>, pasos: List<PasoAst>): ByteArray {
+    private fun generarCsv(r: PreChequeo, items: List<ItemChequeo>, participantes: List<Participante>,
+        pasos: List<PasoAst>): ByteArray {
         val sb = StringBuilder("\uFEFF") // BOM para que Excel respete las tildes
         fun fila(vararg columnas: String) {
             sb.append(columnas.joinToString(";") { celda(it) }).append("\r\n")
         }
         fila(
-            "Folio", "Centro", "Empresa de buceo", "Supervisor de buceo", "Profundidad prevista (m)", "Fecha", "Hora",
-            "Buzos", "Responsable", "Resultado de la faena", "Sección", "Punto revisado", "Resultado", "Observación", "Foto adjunta"
+            "Folio", "Centro", "Empresa de buceo", "Supervisor de buceo", "Profundidad prevista (m)",
+            "Fecha", "Hora",
+            "Buzos", "Responsable", "Resultado de la faena", "Sección", "Punto revisado", "Resultado",
+            "Observación", "Foto adjunta"
         )
         val base = arrayOf(
             "AC-%05d".format(r.id), r.centro, r.empresaBuceo, r.supervisorBuceo, r.profundidad.toString(),
             r.fecha, r.hora, r.buzo, r.supervisor, r.resultado?.etiqueta ?: "En proceso"
         )
         fun dato(seccion: String, punto: String, valor: String, obs: String = "", foto: String = "") =
-            fila(*base, seccion, punto, valor, obs, foto)
+        fila(*base, seccion, punto, valor, obs, foto)
 
         if (r.cierreFecha != null) dato("Registro", "Pre-chequeo registrado el", "${r.cierreFecha} ${r.cierreHora.orEmpty()}")
 
         // Análisis seguro del trabajo
         if (r.astCompletado) {
             dato("AST", "Tipo de faena", r.tipoFaena)
-            pasos.forEach { dato("AST", "Paso ${it.orden + 1}: ${it.descripcion}", "Medida de control", it.medidaControl) }
+            pasos.forEach {
+                dato("AST", "Paso ${it.orden + 1}: ${it.descripcion}", "Medida de control", it.medidaControl)
+            }
         }
 
         // Buzos: ficha de la faena, salud y post-chequeo
-        participantes.forEach { p ->
+        participantes.forEach {
+            p ->
             val sec = "${p.funcion.etiqueta}: ${p.nombre}"
             dato(sec, "Categoría", p.categoria.etiqueta)
             if (p.saludRegistrada) {
@@ -180,9 +186,11 @@ object Exportador {
 
         // Checklist
         val nombres = participantes.associate { it.id to it.nombre }
-        items.forEach { i ->
+        items.forEach {
+            i ->
             val seccion = i.participanteId?.let { id -> "${i.categoria} · ${nombres[id].orEmpty()}" } ?: i.categoria
-            dato(seccion, i.nombre + if (i.critico) " [CRÍTICO]" else "", i.estado.etiqueta, i.observacion.trim(), sn(i.fotoUri.isNotBlank()))
+            dato(seccion, i.nombre + if (i.critico) " [CRÍTICO]" else "", i.estado.etiqueta, i.observacion.trim(),
+                sn(i.fotoUri.isNotBlank()))
         }
 
         // Evidencias generales y cierre
@@ -206,7 +214,8 @@ object Exportador {
     private const val GRIS = 0xFF5B6B7F.toInt()
 
     private fun generarPdf(
-        context: Context, r: PreChequeo, items: List<ItemChequeo>, participantes: List<Participante>, pasos: List<PasoAst>
+        context: Context, r: PreChequeo, items: List<ItemChequeo>, participantes: List<Participante>,
+        pasos: List<PasoAst>
     ): ByteArray {
         val folio = "AC-%05d".format(r.id)
         val pdf = PdfBuilder("AquaCheck · $folio · ${r.centro} · ${r.fecha} ${r.hora}")
@@ -241,11 +250,13 @@ object Exportador {
                 pdf.texto("${it.orden + 1}. ${it.descripcion}", sangria = 6f)
                 pdf.texto("Medida de control: ${it.medidaControl}", pdf.pSub, sangria = 18f)
             }
-            pdf.texto("Se confirma que el equipo entiende la tarea y que se cuenta con los permisos necesarios.", pdf.pSub)
+            pdf.texto("Se confirma que el equipo entiende la tarea y que se cuenta con los permisos necesarios.",
+                pdf.pSub)
         }
 
         pdf.seccion("Buzos y salud")
-        participantes.forEach { p ->
+        participantes.forEach {
+            p ->
             pdf.subtitulo("${p.funcion.etiqueta}: ${p.nombre} (${p.categoria.etiqueta})")
             if (!p.saludRegistrada) {
                 pdf.texto("Salud aún no registrada.")
@@ -253,7 +264,9 @@ object Exportador {
                 pdf.texto("Temperatura: ${p.temperatura} °C · Presión: ${p.sistolica}/${p.diastolica} mmHg · Saturación: ${p.saturacion} % · Pulso: ${p.pulso} lat/min" +
                     (p.glicemia?.let { " · Glicemia: $it mg/dL" } ?: ""))
                 pdf.texto("Síntomas: ${sn(p.sintomas)} · Mal descanso: ${sn(p.malDescanso)} · Alcohol o medicamentos: ${sn(p.medicamentos)} · Hálito alcohólico o sustancias: ${sn(p.halito)}")
-                Reglas.nivelDe(p)?.let { pdf.texto("Nivel de salud: ${it.etiqueta}", pdf.pNegrita) }
+                Reglas.nivelDe(p)?.let {
+                    pdf.texto("Nivel de salud: ${it.etiqueta}", pdf.pNegrita)
+                }
                 Reglas.motivosDe(p).forEach { pdf.texto("• ${it.texto}", sangria = 12f) }
             }
         }
@@ -261,7 +274,8 @@ object Exportador {
         pdf.seccion("Checklist TPR-24")
         val nombres = participantes.associate { it.id to it.nombre }
         var grupo = ""
-        items.forEachIndexed { idx, item ->
+        items.forEachIndexed {
+            idx, item ->
             val titulo = item.participanteId?.let { id -> "${item.categoria} · ${nombres[id].orEmpty()}" } ?: item.categoria
             if (titulo != grupo) {
                 grupo = titulo
@@ -283,29 +297,34 @@ object Exportador {
         }
 
         pdf.seccion("Evidencia fotográfica general")
-        listOf("Equipo de buceo" to r.fotoEquipo, "Buzos equipados" to r.fotoBuzos, "Check pre-buceo firmado" to r.fotoCheck).forEach { (titulo, foto) ->
+        listOf("Equipo de buceo" to r.fotoEquipo, "Buzos equipados" to r.fotoBuzos, "Check pre-buceo firmado" to r.fotoCheck).forEach {
+            (titulo, foto) ->
             pdf.texto(titulo, pdf.pNegrita)
             if (foto.isBlank()) pdf.texto("Sin fotografía.", pdf.pSub) else pdf.foto(foto)
         }
 
         if (r.postCompletado) {
             pdf.seccion("Post-chequeo")
-            participantes.forEach { p ->
+            participantes.forEach {
+                p ->
                 pdf.subtitulo("${p.funcion.etiqueta}: ${p.nombre}")
-                pdf.texto("Condición final: ${p.postCondicion}" + (p.postSaturacion?.let { " · Saturación final: $it %" } ?: ""), pdf.pNegrita)
+                pdf.texto("Condición final: ${p.postCondicion}" + (p.postSaturacion?.let { " · Saturación final: $it %" } ?: ""),
+                    pdf.pNegrita)
                 if (p.postProfundidad != null) {
                     pdf.texto("Profundidad máxima: ${p.postProfundidad} m · Tiempo de fondo: ${p.postTiempo} min · " +
                         "Descenso: ${p.postVelDescenso} m/min · Ascenso: ${p.postVelAscenso} m/min")
                 }
-                Reglas.alarmasInmersion(p, r.profundidad).forEach { pdf.texto("ALARMA: $it", pdf.pNegrita, sangria = 12f) }
+                Reglas.alarmasInmersion(p, r.profundidad).forEach { pdf.texto("ALARMA: $it", pdf.pNegrita,
+                        sangria = 12f) }
             }
             if (r.postObservacion.isNotBlank()) pdf.texto("Observaciones de cierre: ${r.postObservacion}")
-            if (r.postFecha != null) pdf.texto("Registrado: ${r.postFecha} · ${r.postHora.orEmpty()}", pdf.pSub)
+            if (r.postFecha != null) pdf.texto("Registrado: ${r.postFecha} · ${r.postHora.orEmpty()}",
+                pdf.pSub)
         }
         pdf.espacio(10f)
         pdf.texto(
             "Documento generado por AquaCheck. Constituye un registro de verificación previa a la inmersión y no reemplaza " +
-                "el criterio del supervisor ni los procedimientos de la empresa.",
+            "el criterio del supervisor ni los procedimientos de la empresa.",
             pdf.pSub
         )
         return pdf.terminar()
@@ -322,11 +341,11 @@ object Exportador {
         private var numero = 0
 
         private fun paint(tamano: Float, negrita: Boolean = false, colorTexto: Int = 0xFF0E1F36.toInt()) =
-            TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-                textSize = tamano
-                color = colorTexto
-                typeface = if (negrita) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
-            }
+        TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            textSize = tamano
+            color = colorTexto
+            typeface = if (negrita) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+        }
 
         val pNormal = paint(10.5f)
         val pNegrita = paint(10.5f, negrita = true)
@@ -336,7 +355,10 @@ object Exportador {
         private val pSeccion = paint(13f, negrita = true, colorTexto = AZUL)
         private val pSubtitulo = paint(11f, negrita = true, colorTexto = OCEANO)
         private val pPie = paint(8.5f, colorTexto = 0xFF9AA7B6.toInt())
-        private val pLinea = Paint().apply { color = 0xFFE3EAF2.toInt(); strokeWidth = 1f }
+        private val pLinea = Paint().apply {
+            color = 0xFFE3EAF2.toInt();
+            strokeWidth = 1f
+        }
 
         fun nueva() {
             cerrarPagina()
@@ -383,7 +405,10 @@ object Exportador {
             }
             c.drawText("AquaCheck", x, y + h * 0.66f, pMarca)
             y += h + 8f
-            val linea = Paint().apply { color = OCEANO; strokeWidth = 2f }
+            val linea = Paint().apply {
+                color = OCEANO;
+                strokeWidth = 2f
+            }
             c.drawLine(margen, y, ancho - margen, y, linea)
             y += 16f
         }

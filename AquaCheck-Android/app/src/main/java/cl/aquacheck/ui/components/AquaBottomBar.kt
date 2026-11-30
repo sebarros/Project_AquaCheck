@@ -68,10 +68,10 @@ fun AquaBottomBar(
 ) {
     Box(
         Modifier
-            .fillMaxWidth()
-            .navigationBarsPadding()
-            .padding(start = 20.dp, end = 20.dp, bottom = 10.dp)
-            .height(88.dp)
+        .fillMaxWidth()
+        .navigationBarsPadding()
+        .padding(start = 20.dp, end = 20.dp, bottom = 10.dp)
+        .height(88.dp)
     ) {
         // Cápsula flotante
         Surface(
@@ -117,14 +117,15 @@ private fun ItemBarra(tab: TabPrincipal, activo: Boolean, modifier: Modifier, on
     val color = if (activo) AzulMarino else MaterialTheme.colorScheme.onSurfaceVariant
     Column(
         modifier
-            .clip(RoundedCornerShape(18.dp))
-            .clickable(role = Role.Tab, onClick = onClick)
-            .padding(vertical = 6.dp),
+        .clip(RoundedCornerShape(18.dp))
+        .clickable(role = Role.Tab, onClick = onClick)
+        .padding(vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         Box(Modifier.width(54.dp).height(28.dp).clip(RoundedCornerShape(14.dp)).background(fondo), contentAlignment = Alignment.Center) {
-            Icon(if (activo) tab.iconoActivo else tab.icono, contentDescription = null, tint = color, modifier = Modifier.size(22.dp))
+            Icon(if (activo) tab.iconoActivo else tab.icono, contentDescription = null, tint = color,
+                modifier = Modifier.size(22.dp))
         }
         Text(tab.etiqueta, style = MaterialTheme.typography.labelSmall, color = color)
     }

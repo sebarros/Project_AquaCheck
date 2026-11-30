@@ -16,9 +16,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 
 @RunWith(AndroidJUnit4::class)
 /**
- * Test funcional instrumentado: ejecuta la pantalla real de login en Android
- * y valida el recorrido del usuario hasta iniciar sesión.
- */
+* Test funcional instrumentado: ejecuta la pantalla real de login en Android
+* y valida el recorrido del usuario hasta iniciar sesión.
+*/
 class LoginFuncionalTest {
 
     @get:Rule
@@ -26,7 +26,9 @@ class LoginFuncionalTest {
 
     @Test
     fun loginCorrecto_muestraBienvenidaYPermiteIngresar() {
-        val sesionVm = SesionViewModel({ usuario, _ -> cl.aquacheck.model.Usuario("Supervisor", usuario, "", cl.aquacheck.model.Rol.SUPERVISOR) }, {})
+        val sesionVm = SesionViewModel({
+            usuario, _ -> cl.aquacheck.model.Usuario("Supervisor", usuario, "", cl.aquacheck.model.Rol.SUPERVISOR)
+            }, {})
 
         composeRule.setContent {
             AquaCheckTheme {
@@ -49,7 +51,9 @@ class LoginFuncionalTest {
 
     @Test
     fun loginVacio_muestraErroresDeCampos() {
-        val sesionVm = SesionViewModel({ usuario, _ -> cl.aquacheck.model.Usuario("Supervisor", usuario, "", cl.aquacheck.model.Rol.SUPERVISOR) }, {})
+        val sesionVm = SesionViewModel({
+            usuario, _ -> cl.aquacheck.model.Usuario("Supervisor", usuario, "", cl.aquacheck.model.Rol.SUPERVISOR)
+            }, {})
 
         composeRule.setContent {
             AquaCheckTheme {

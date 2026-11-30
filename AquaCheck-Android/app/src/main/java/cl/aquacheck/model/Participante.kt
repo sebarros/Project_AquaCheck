@@ -14,7 +14,7 @@ import androidx.room.PrimaryKey
         parentColumns = ["id"],
         childColumns = ["preChequeoId"],
         onDelete = ForeignKey.CASCADE
-    )],
+        )],
     indices = [Index("preChequeoId")]
 )
 data class Participante(
@@ -35,8 +35,8 @@ data class Participante(
     val glicemia: Int? = null,
     val sintomas: Boolean = false,
     val malDescanso: Boolean = false,
-    val medicamentos: Boolean = false,       // alcohol o medicamentos recientes (autoinforme)
-    val halito: Boolean = false,             // hálito alcohólico o consumo de sustancias (observado)
+    val medicamentos: Boolean = false, // alcohol o medicamentos recientes (autoinforme)
+    val halito: Boolean = false, // hálito alcohólico o consumo de sustancias (observado)
 
     // Post-chequeo: datos del dispositivo de seguimiento de la inmersión
     val postRegistrado: Boolean = false,

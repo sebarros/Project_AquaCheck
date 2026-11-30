@@ -13,7 +13,7 @@ enum class EstadoItem(val etiqueta: String) {
 
 /** Resultado de la faena: semáforo verde / amarillo / rojo. */
 enum class Resultado(val etiqueta: String, val indicacion: String) {
-    CUMPLE("Apto para la faena", "Cumple los requisitos de seguridad de la simulación; no constituye una autorización real."),
+    CUMPLE("Apto para la faena", "Evaluación favorable según los criterios configurados. No sustituye la autorización marítima ni profesional."),
     OBSERVADO("Pendiente de revisión", "Pendiente de revisión de las observaciones; no representa autorización."),
     REQUIERE_REVISION("No apto", "Suspender la faena hasta resolver los puntos críticos.")
 }

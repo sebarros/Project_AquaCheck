@@ -46,30 +46,36 @@ data class HistorialUiState(
 ) {
     /** Lista ya filtrada por texto (buzo, centro, fecha o supervisor) y por el filtro elegido. */
     val visibles: List<PreChequeo>
-        get() {
-            val texto = busqueda.trim()
-            return localesEnHistorial.filter { r ->
-                val coincideTexto = texto.isEmpty() ||
-                    listOf(r.buzo, r.centro, r.fecha, r.supervisor, r.empresaBuceo).any { it.contains(texto, ignoreCase = true) }
-                filtro.acepta(r) && coincideTexto
-            }
+    get() {
+        val texto = busqueda.trim()
+        return localesEnHistorial.filter {
+            r ->
+            val coincideTexto = texto.isEmpty() ||
+            listOf(r.buzo, r.centro, r.fecha, r.supervisor, r.empresaBuceo).any { it.contains(texto, ignoreCase = true) }
+            filtro.acepta(r) && coincideTexto
         }
+    }
 
     val localesEnHistorial: List<PreChequeo> get() = faenasLocalesVisibles(registros, bandeja.faenas)
     val compartidas: List<FaenaRemota> get() = faenasSoloRemotas(registros, bandeja.faenas)
     fun centro(f: FaenaRemota) = bandeja.centros.firstOrNull { it.id == f.datos.centroId }?.nombre ?: "Centro #${f.datos.centroId}"
-    fun buzos(f: FaenaRemota) = f.datos.participantes.joinToString(", ") { p -> bandeja.buzos.firstOrNull { it.id == p.buzoId }?.nombre ?: "Buzo #${p.buzoId}" }
-    private fun acepta(f: FiltroHistorial, r: FaenaRemota): Boolean = when(f) {
+    fun buzos(f: FaenaRemota) = f.datos.participantes.joinToString(", ") {
+        p -> bandeja.buzos.firstOrNull { it.id == p.buzoId }?.nombre ?: "Buzo #${p.buzoId}"
+    }
+    private fun acepta(f: FiltroHistorial, r: FaenaRemota): Boolean = when (f) {
         FiltroHistorial.TODOS -> true
         FiltroHistorial.EN_PROCESO -> r.evaluacion == null
         FiltroHistorial.CUMPLE -> r.evaluacion?.resultado == "CUMPLE" && r.evaluacion.aprobado && r.cerrado
         FiltroHistorial.OBSERVADO -> r.evaluacion?.resultado == "OBSERVADO"
         FiltroHistorial.REQUIERE_REVISION -> r.evaluacion?.resultado == "REQUIERE_REVISION"
     }
-    val remotasVisibles: List<FaenaRemota> get() = compartidas.filter { r ->
-        acepta(filtro, r) && listOf(centro(r), buzos(r), r.datos.tipoFaena, r.datos.supervisorBuceo, r.creada.orEmpty(), r.datos.empresaBuceo).any { it.contains(busqueda.trim(), true) }
+    val remotasVisibles: List<FaenaRemota> get() = compartidas.filter {
+        r ->
+        acepta(filtro, r) && listOf(centro(r), buzos(r), r.datos.tipoFaena, r.datos.supervisorBuceo, r.creada.orEmpty(),
+            r.datos.empresaBuceo).any { it.contains(busqueda.trim(), true) }
     }.sortedByDescending { it.creada }
-    fun cantidad(f: FiltroHistorial): Int = localesEnHistorial.count { f.acepta(it) } + compartidas.count { acepta(f, it) }
+    fun cantidad(f: FiltroHistorial): Int = localesEnHistorial.count { f.acepta(it) } + compartidas.count { acepta(f,
+            it) }
 }
 
 class HistorialViewModel(app: Application) : AndroidViewModel(app) {
@@ -83,7 +89,13 @@ class HistorialViewModel(app: Application) : AndroidViewModel(app) {
     init {
         // Room emite una lista nueva cada vez que cambia la tabla.
         viewModelScope.launch {
-            repo.todos().collect { lista -> _uiState.update { it.copy(registros = lista.filter { r -> r.syncOwner.isBlank() || r.syncOwner == (app as AquaCheckApp).sesionRepository.actual()?.first?.usuario }) } }
+            repo.todos().collect {
+                lista -> _uiState.update {
+                    it.copy(registros = lista.filter {
+                        r -> r.syncOwner.isBlank() || r.syncOwner == (app as AquaCheckApp).sesionRepository.actual()?.first?.usuario
+                        })
+                }
+            }
         }
     }
 
@@ -94,18 +106,25 @@ class HistorialViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             try {
                 val previa = aplicacion.historialCompartido.cache(usuario)
-                if (previa != null && _uiState.value.actualizado == null) _uiState.update { it.copy(bandeja = previa.datos, actualizado = previa.actualizado, desdeCache = true) }
+                if (previa != null && _uiState.value.actualizado == null) _uiState.update {
+                    it.copy(bandeja = previa.datos, actualizado = previa.actualizado, desdeCache = true)
+                }
                 val copia = aplicacion.historialCompartido.actualizar(usuario, api)
                 if (aplicacion.sesionRepository.actual()?.second !== api) return@launch
-                _uiState.update { it.copy(bandeja = copia.datos, actualizado = copia.actualizado, desdeCache = copia.desdeCache) }
+                _uiState.update {
+                    it.copy(bandeja = copia.datos, actualizado = copia.actualizado, desdeCache = copia.desdeCache)
+                }
                 if (!copia.desdeCache) {
                     aplicacion.syncRepository.reconciliar(usuario.usuario, api, copia.datos.faenas)
                     aplicacion.buzoRepositorio.actualizarCatalogo(copia.datos.buzos)
                 }
             } catch (e: CancellationException) { throw e }
             catch (e: Exception) {
-                val denegado = e is HttpException && e.code() in listOf(401,403)
-                _uiState.update { it.copy(error = "No se pudo actualizar el historial. Comprueba la conexión o la sesión.", desdeCache = true, bandeja = if (denegado) BandejaRemota() else it.bandeja, actualizado = if (denegado) null else it.actualizado) }
+                val denegado = e is HttpException && e.code() in listOf(401, 403)
+                _uiState.update {
+                    it.copy(error = "No se pudo actualizar el historial. Comprueba la conexión o la sesión.",
+                        desdeCache = true, bandeja = if (denegado) BandejaRemota() else it.bandeja, actualizado = if (denegado) null else it.actualizado)
+                }
             } finally { _uiState.update { it.copy(cargando = false) } }
         }
     }

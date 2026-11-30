@@ -69,7 +69,8 @@ fun BuzoFormScreen(id: Long, onVolver: () -> Unit, onGuardado: () -> Unit, vm: B
     }
     LaunchedEffect(state.buzos) {
         if (!cargado && id != 0L) {
-            state.buzos.firstOrNull { it.id == id }?.let { b ->
+            state.buzos.firstOrNull { it.id == id }?.let {
+                b ->
                 cargado = true
                 nombre = b.nombre
                 categoria = b.categoria.etiqueta
@@ -87,22 +88,27 @@ fun BuzoFormScreen(id: Long, onVolver: () -> Unit, onGuardado: () -> Unit, vm: B
     val errores = if (intento) state.errores else emptyMap()
     val edadNumero = edad.toIntOrNull()
 
-    Scaffold(topBar = { AquaTopBar(if (id == 0L) "Nuevo buzo" else "Ficha del buzo", onVolver) }) { padding ->
+    Scaffold(topBar = {
+        AquaTopBar(if (id == 0L) "Nuevo buzo" else "Ficha del buzo", onVolver)
+        }) {
+        padding ->
         PantallaFormulario(padding, acciones = {
             BotonPrimario(
                 "Guardar ficha",
                 onClick = {
-                    intento = true
-                    val cat = CategoriaBuzo.entries.first { it.etiqueta == categoria }
-                    vm.guardar(id, nombre, cat, empresa, edad, nota, examen, test, restriccion, imc, onGuardado)
+                intento = true
+                val cat = CategoriaBuzo.entries.first { it.etiqueta == categoria }
+                vm.guardar(id, nombre, cat, empresa, edad, nota, examen, test, restriccion, imc, onGuardado)
                 },
                 icono = Icons.Default.Check
             )
-        }) {
+            }) {
             AquaCard(espacio = 8.dp) {
                 Text("Datos personales", style = MaterialTheme.typography.titleMedium)
-                CampoTexto(nombre, { nombre = it.take(60) }, "Nombre completo", error = errores["nombre"], icono = Icons.Outlined.Person, imeAction = ImeAction.Next)
-                Selector("Empresa de buceo", Catalogos.empresasBuceo, empresa, { empresa = it }, errores["empresa"], Icons.Outlined.Business)
+                CampoTexto(nombre, { nombre = it.take(60) }, "Nombre completo", error = errores["nombre"],
+                    icono = Icons.Outlined.Person, imeAction = ImeAction.Next)
+                Selector("Empresa de buceo", Catalogos.empresasBuceo, empresa, { empresa = it }, errores["empresa"],
+                    Icons.Outlined.Business)
                 CampoTexto(
                     edad, { edad = it.filter(Char::isDigit).take(2) }, "Edad", error = errores["edad"],
                     teclado = KeyboardType.Number, icono = Icons.Outlined.Cake, sufijo = "años", imeAction = ImeAction.Next
@@ -111,12 +117,14 @@ fun BuzoFormScreen(id: Long, onVolver: () -> Unit, onGuardado: () -> Unit, vm: B
 
             AquaCard(espacio = 8.dp) {
                 Text("Habilitación", style = MaterialTheme.typography.titleMedium)
-                Selector("Matrícula de buceo", CategoriaBuzo.entries.map { it.etiqueta }, categoria, { categoria = it }, icono = Icons.Outlined.Category)
+                Selector("Matrícula de buceo", CategoriaBuzo.entries.map { it.etiqueta }, categoria, { categoria = it },
+                    icono = Icons.Outlined.Category)
                 CampoTexto(
-                    nota, { nota = it.filter(Char::isDigit).take(3) }, "Evaluación de la escuela de buceo", error = errores["nota"],
+                    nota, { nota = it.filter(Char::isDigit).take(3) }, "Evaluación de la escuela de buceo",
+                    error = errores["nota"],
                     teclado = KeyboardType.Number, icono = Icons.Outlined.School, sufijo = "%", imeAction = ImeAction.Next
                 )
-                CampoTexto(imc, { imc = it.take(6) }, "IMC simulado", error = errores["imc"], teclado = KeyboardType.Decimal)
+                CampoTexto(imc, { imc = it.take(6) }, "IMC", error = errores["imc"], teclado = KeyboardType.Decimal)
                 errores["servidor"]?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 Fila("Examen preocupacional vigente", examen) { examen = it }
                 if (edadNumero != null && edadNumero > Reglas.EDAD_TEST_ESFUERZO) {

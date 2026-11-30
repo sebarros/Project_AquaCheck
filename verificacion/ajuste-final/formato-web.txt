@@ -1,0 +1,3 @@
+panel.css equivalent 29 -> 1012
+index.html equivalent 34 -> 87
+gestion.html equivalent 1 -> 50

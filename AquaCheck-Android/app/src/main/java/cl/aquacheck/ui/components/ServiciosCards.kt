@@ -13,8 +13,14 @@ import kotlinx.coroutines.launch
 fun EstadoConexion() {
     val context = LocalContext.current
     var online by remember { mutableStateOf(SyncTrabajo.red(context)) }
-    LaunchedEffect(Unit) { while (true) { online = SyncTrabajo.red(context); delay(2000) } }
-    if (!online) Text("Modo offline · Los registros quedan pendientes", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelMedium)
+    LaunchedEffect(Unit) {
+        while (true) {
+            online = SyncTrabajo.red(context);
+            delay(2000)
+        }
+    }
+    if (!online) Text("Modo offline · Los registros quedan pendientes", color = MaterialTheme.colorScheme.error,
+        style = MaterialTheme.typography.labelMedium)
 }
 
 @Composable
@@ -23,7 +29,10 @@ fun MarineCard(centro: String) {
     var estado by remember(centro) { mutableStateOf("Consultando…") }
     val repo = remember { MarineRepository() }
     LaunchedEffect(centro) {
-        if (centro.isNotBlank()) try { datos = repo.consultar(centro); estado = "Sin datos disponibles" } catch (e: CancellationException) { throw e } catch (e: Exception) { estado = "Sin conexión al servicio marítimo" }
+        if (centro.isNotBlank()) try {
+            datos = repo.consultar(centro);
+            estado = "Sin datos disponibles"
+        } catch (e: CancellationException) { throw e } catch (e: Exception) { estado = "Sin conexión al servicio marítimo" }
     }
     if (centro.isNotBlank()) AquaCard {
         Text("Contexto marítimo · Open-Meteo", style = MaterialTheme.typography.titleSmall)
@@ -44,19 +53,33 @@ fun AlertasCard() {
     var estado by remember { mutableStateOf("Consultando…") }
     var expandido by remember { mutableStateOf(false) }
     suspend fun cargar() {
-        try { alertas = app.sesionRepository.actual()?.second?.alertas() ?: emptyList(); estado = if (alertas.isEmpty()) "Sin alertas" else "${alertas.count { it.estado == "PENDIENTE" }} pendientes" }
+        try {
+            alertas = app.sesionRepository.actual()?.second?.alertas() ?: emptyList();
+            estado = if (alertas.isEmpty()) "Sin alertas" else "${alertas.count { it.estado == "PENDIENTE" }} pendientes"
+        }
         catch (e: CancellationException) { throw e } catch (e: Exception) { estado = "No se pudieron consultar las alertas" }
     }
     LaunchedEffect(Unit) { cargar() }
     AquaCard {
         Text("Alertas del jefe de centro", style = MaterialTheme.typography.titleMedium)
         Text(estado)
-        TextButton(onClick = { expandido = !expandido; if (expandido) scope.launch { cargar() } }) { Text(if (expandido) "Ocultar" else "Ver alertas") }
-        if (expandido) alertas.forEach { a ->
+        TextButton(onClick = {
+            expandido = !expandido;
+            if (expandido) scope.launch { cargar() }
+            }) { Text(if (expandido) "Ocultar" else "Ver alertas") }
+        if (expandido) alertas.forEach {
+            a ->
             HorizontalDivider()
             Text(a.motivo, style = MaterialTheme.typography.bodyMedium)
             Text("${a.fecha} · ${a.estado}", style = MaterialTheme.typography.labelSmall)
-            if (a.estado == "PENDIENTE") TextButton(onClick = { scope.launch { try { app.sesionRepository.actual()?.second?.revisar(a.id); cargar() } catch (e: CancellationException) { throw e } catch (e: Exception) { estado = "No se pudo registrar revisión" } } }) { Text("Marcar revisada") }
+            if (a.estado == "PENDIENTE") TextButton(onClick = {
+                scope.launch {
+                    try {
+                        app.sesionRepository.actual()?.second?.revisar(a.id);
+                        cargar()
+                    } catch (e: CancellationException) { throw e } catch (e: Exception) { estado = "No se pudo registrar revisión" }
+                }
+                }) { Text("Marcar revisada") }
         }
     }
 }

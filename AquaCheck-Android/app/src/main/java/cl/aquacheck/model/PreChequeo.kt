@@ -6,9 +6,9 @@ import androidx.room.Entity
 import androidx.room.PrimaryKey
 
 /**
- * Una faena de buceo. Un solo registro guarda el proceso completo; los buzos, los pasos del AST y los ítems
- * del checklist viven en tablas relacionadas.
- */
+* Una faena de buceo. Un solo registro guarda el proceso completo; los buzos, los pasos del AST y los ítems
+* del checklist viven en tablas relacionadas.
+*/
 @Entity(tableName = "pre_chequeos")
 data class PreChequeo(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,

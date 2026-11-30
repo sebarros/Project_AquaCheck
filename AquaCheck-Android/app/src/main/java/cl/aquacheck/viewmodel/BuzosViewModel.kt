@@ -24,14 +24,16 @@ data class BuzosUiState(
 ) {
     /** Lista filtrada por texto (nombre o empresa), categoría y habilitación. */
     val visibles: List<Buzo>
-        get() {
-            val texto = busqueda.trim()
-            return buzos.filter { b ->
-                (texto.isEmpty() || b.nombre.contains(texto, ignoreCase = true) || b.empresa.contains(texto, ignoreCase = true)) &&
-                    (categoria == null || b.categoria == categoria) &&
-                    (!soloNoHabilitados || !Reglas.estaHabilitado(b))
-            }
+    get() {
+        val texto = busqueda.trim()
+        return buzos.filter {
+            b ->
+            (texto.isEmpty() || b.nombre.contains(texto, ignoreCase = true) || b.empresa.contains(texto,
+                    ignoreCase = true)) &&
+            (categoria == null || b.categoria == categoria) &&
+            (!soloNoHabilitados || !Reglas.estaHabilitado(b))
         }
+    }
 }
 
 class BuzosViewModel(app: Application) : AndroidViewModel(app) {
@@ -42,7 +44,9 @@ class BuzosViewModel(app: Application) : AndroidViewModel(app) {
     val uiState: StateFlow<BuzosUiState> = _uiState.asStateFlow()
 
     init {
-        viewModelScope.launch { repo.todos().collect { lista -> _uiState.update { it.copy(buzos = lista) } } }
+        viewModelScope.launch {
+            repo.todos().collect { lista -> _uiState.update { it.copy(buzos = lista) } }
+        }
     }
 
     fun buscar(texto: String) = _uiState.update { it.copy(busqueda = texto) }
@@ -56,20 +60,31 @@ class BuzosViewModel(app: Application) : AndroidViewModel(app) {
     ) {
         val errores = Reglas.validarBuzo(nombre, empresa, edad, nota).toMutableMap()
         val valorImc = imc.replace(',', '.').toDoubleOrNull()
-        if (valorImc == null || !valorImc.isFinite() || valorImc <= 0) errores["imc"] = "Ingresa el IMC simulado"
+        if (valorImc == null || !valorImc.isFinite() || valorImc <= 0) errores["imc"] = "Ingresa el IMC"
         _uiState.update { it.copy(errores = errores) }
         if (errores.isNotEmpty()) return
         viewModelScope.launch {
             val sesion = getApplication<AquaCheckApp>().sesionRepository.actual()
-            if (sesion?.first?.rol != cl.aquacheck.model.Rol.ADMIN) { _uiState.update { it.copy(errores = mapOf("servidor" to "Requiere perfil jefe de centro")) }; return@launch }
-            try { repo.guardarRemoto(sesion.second,
-                Buzo(
-                    id = id, nombre = nombre.trim(), categoria = categoria, empresa = empresa,
-                    edad = edad.trim().toInt(), examenVigente = examenVigente, testEsfuerzo = testEsfuerzo,
-                    notaEscuela = nota.trim().toInt(), restriccion = restriccion.trim(), imc = valorImc
+            if (sesion?.first?.rol != cl.aquacheck.model.Rol.ADMIN) {
+                _uiState.update {
+                    it.copy(errores = mapOf("servidor" to "Requiere perfil jefe de centro"))
+                };
+                return@launch
+            }
+            try {
+                repo.guardarRemoto(sesion.second,
+                    Buzo(
+                        id = id, nombre = nombre.trim(), categoria = categoria, empresa = empresa,
+                        edad = edad.trim().toInt(), examenVigente = examenVigente, testEsfuerzo = testEsfuerzo,
+                        notaEscuela = nota.trim().toInt(), restriccion = restriccion.trim(), imc = valorImc
+                    )
                 )
-            )
-            onOk() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { _uiState.update { it.copy(errores = mapOf("servidor" to "No se pudo guardar la ficha en el servidor")) } }
+                onOk()
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(errores = mapOf("servidor" to "No se pudo guardar la ficha en el servidor"))
+                }
+            }
         }
     }
 

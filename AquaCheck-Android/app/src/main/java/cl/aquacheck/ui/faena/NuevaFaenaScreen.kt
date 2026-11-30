@@ -60,12 +60,14 @@ fun NuevaFaenaScreen(
 ) {
     val state by vm.uiState.collectAsStateWithLifecycle()
     val buzos by buzosVm.uiState.collectAsStateWithLifecycle()
-    val app=androidx.compose.ui.platform.LocalContext.current.applicationContext as cl.aquacheck.AquaCheckApp
+    val app = androidx.compose.ui.platform.LocalContext.current.applicationContext as cl.aquacheck.AquaCheckApp
     var centrosDisponibles by remember { mutableStateOf(Catalogos.centros) }
     LaunchedEffect(usuario.usuario) {
-        val copia=app.historialCompartido.cache(usuario)
-        copia?.datos?.centros?.map { it.nombre }?.takeIf { it.isNotEmpty() }?.let { centrosDisponibles=it }
-        try { app.sesionRepository.actual()?.second?.centros()?.map { it.nombre }?.let { centrosDisponibles=it } } catch(e:kotlinx.coroutines.CancellationException){throw e} catch(e:Exception) { }
+        val copia = app.historialCompartido.cache(usuario)
+        copia?.datos?.centros?.map { it.nombre }?.takeIf { it.isNotEmpty() }?.let { centrosDisponibles = it }
+        try {
+            app.sesionRepository.actual()?.second?.centros()?.map { it.nombre }?.let { centrosDisponibles = it }
+        } catch (e:kotlinx.coroutines.CancellationException) { throw e } catch (e:Exception) { }
     }
     var centro by rememberSaveable { mutableStateOf("") }
     var empresa by rememberSaveable { mutableStateOf("") }
@@ -100,16 +102,19 @@ fun NuevaFaenaScreen(
     val operativo = deLaEmpresa.firstOrNull { it.id == operativoId }
     val emergencia = deLaEmpresa.firstOrNull { it.id == emergenciaId }
 
-    Scaffold(topBar = { AquaTopBar("Nueva faena", onVolver) }) { padding ->
+    Scaffold(topBar = { AquaTopBar("Nueva faena", onVolver) }) {
+        padding ->
         PantallaFormulario(padding, acciones = {
             BotonPrimario(
                 "Crear faena y planificar el AST",
                 onClick = {
-                    vm.crear(centro, empresa, supervisorBuceo, profundidad, operativo, emergencia, usuario.nombre, asistente, deLaEmpresa.filter { it.id in adicionales }, tiempo, tabla, referencia, revisada, limite, onCreado)
+                vm.crear(centro, empresa, supervisorBuceo, profundidad, operativo, emergencia, usuario.nombre,
+                    asistente, deLaEmpresa.filter { it.id in adicionales }, tiempo, tabla, referencia,
+                    revisada, limite, onCreado)
                 },
                 icono = Icons.AutoMirrored.Filled.ArrowForward
             )
-        }) {
+            }) {
             PasosFaena(1)
             cl.aquacheck.ui.components.EstadoConexion()
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -123,16 +128,18 @@ fun NuevaFaenaScreen(
 
             AquaCard(espacio = 8.dp) {
                 Text("Faena", style = MaterialTheme.typography.titleMedium)
-                Selector("Centro de operación", centrosDisponibles, centro, { centro = it }, state.errores["centro"], Icons.Outlined.Business)
+                Selector("Centro de operación", centrosDisponibles, centro, { centro = it }, state.errores["centro"],
+                    Icons.Outlined.Business)
                 Selector(
                     "Empresa de buceo", Catalogos.empresasBuceo, empresa,
-                    { nueva ->
-                        if (nueva != empresa) {
-                            empresa = nueva
-                            operativoId = null
-                            emergenciaId = null
-                            adicionales = arrayListOf()
-                        }
+                    {
+                    nueva ->
+                    if (nueva != empresa) {
+                        empresa = nueva
+                        operativoId = null
+                        emergenciaId = null
+                        adicionales = arrayListOf()
+                    }
                     },
                     state.errores["empresa"], Icons.Outlined.Engineering
                 )
@@ -149,52 +156,83 @@ fun NuevaFaenaScreen(
             }
 
             cl.aquacheck.ui.components.MarineCard(centro)
-            if(centro.isNotBlank()) cl.aquacheck.ui.components.PuertoCard(centro)
             AquaCard(espacio = 8.dp) {
                 Text("Equipo de buceo", style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "Mínimo cinco integrantes: supervisor, asistente, dos operativos y emergencia. Los dos primeros permanecen en superficie.",
+                    "Mínimo 5 integrantes · supervisor y asistente en superficie.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 if (empresa.isBlank()) {
-                    Text("Elige primero la empresa de buceo.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("Elige primero la empresa de buceo.", style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
                 } else {
                     Selector(
                         "Buzo operativo", deLaEmpresa.map(::etiqueta), operativo?.let(::etiqueta).orEmpty(),
-                        { elegido -> operativoId = deLaEmpresa.firstOrNull { etiqueta(it) == elegido }?.id },
+                        {
+                        elegido ->
+                        operativoId = deLaEmpresa.firstOrNull { etiqueta(it) == elegido }?.id
+                        adicionales = ArrayList(adicionales.filter { it != operativoId })
+                        },
                         state.errores["operativo"], Icons.Outlined.Person
                     )
                     Selector(
                         "Buzo de emergencia", deLaEmpresa.map(::etiqueta), emergencia?.let(::etiqueta).orEmpty(),
-                        { elegido -> emergenciaId = deLaEmpresa.firstOrNull { etiqueta(it) == elegido }?.id },
+                        {
+                        elegido ->
+                        emergenciaId = deLaEmpresa.firstOrNull { etiqueta(it) == elegido }?.id
+                        adicionales = ArrayList(adicionales.filter { it != emergenciaId })
+                        },
                         state.errores["emergencia"], Icons.Outlined.Support
                     )
-                    Text("Operativos adicionales (mínimo uno)", style = MaterialTheme.typography.titleSmall)
-                    deLaEmpresa.filter { it.id != operativoId && it.id != emergenciaId }.forEach { b ->
+                    Text("Segundo operativo y adicionales", style = MaterialTheme.typography.titleSmall)
+                    deLaEmpresa.filter { it.id != operativoId && it.id != emergenciaId }.forEach {
+                        b ->
                         androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                            androidx.compose.material3.Checkbox(checked = b.id in adicionales, onCheckedChange = { marcado -> adicionales = ArrayList(if(marcado) adicionales + b.id else adicionales.filter { it != b.id }) })
+                            androidx.compose.material3.Checkbox(checked = b.id in adicionales, onCheckedChange = {
+                                marcado -> adicionales = ArrayList(if (marcado) adicionales + b.id else adicionales.filter { it != b.id })
+                                })
                             Text(etiqueta(b))
                         }
                     }
-                    state.errores["adicionales"]?.let { Text(it,color=MaterialTheme.colorScheme.error) }
+                    state.errores["adicionales"]?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 }
             }
 
             AquaCard(espacio = 8.dp) {
-                Text("Planificación de inmersión · simulación", style = MaterialTheme.typography.titleMedium)
-                CampoTexto(tiempo, { tiempo = it.filter(Char::isDigit).take(3); revisada=false }, "Tiempo de fondo previsto (min)", teclado=KeyboardType.Number)
-                CampoTexto(limite, { limite=it.filter(Char::isDigit).take(3); revisada=false }, "Límite declarado de referencia (min)", teclado=KeyboardType.Number)
-                Text("Valor académico ingresado tras revisar la tabla. No calculado por la app.", style=MaterialTheme.typography.bodySmall)
-                Selector("Tabla de referencia", listOf("ESPANOLA", "AMERICANA"), tabla, { tabla=it; revisada=false })
-                CampoTexto(referencia, { referencia=it.take(200); revisada=false }, "Referencia revisada / inmersiones previas", lineas=3)
-                androidx.compose.foundation.layout.Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically) {
-                    androidx.compose.material3.Checkbox(revisada, { revisada=it })
-                    Text("Confirmo la revisión del plan académico; no autoriza buceo real")
+                Text("Plan de inmersión", style = MaterialTheme.typography.titleMedium)
+                androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    CampoTexto(tiempo, {
+                        tiempo = it.filter(Char::isDigit).take(3);
+                        revisada = false
+                        }, "Tiempo previsto", modifier = Modifier.weight(1f), teclado = KeyboardType.Number,
+                        sufijo = "min", etiquetaCompacta = true)
+                    CampoTexto(limite, {
+                        limite = it.filter(Char::isDigit).take(3);
+                        revisada = false
+                        }, "Límite de referencia", modifier = Modifier.weight(1f), teclado = KeyboardType.Number,
+                        sufijo = "min", etiquetaCompacta = true)
                 }
-                val uri=androidx.compose.ui.platform.LocalUriHandler.current
-                androidx.compose.material3.TextButton(onClick={ uri.openUri("https://www.directemar.cl/directemar/site/docs/20210827/20210827121836/8330_1_160821_directemar.pdf") }) { Text("Consultar tablas DIRECTEMAR") }
-                state.errores["plan"]?.let { Text(it,color=MaterialTheme.colorScheme.error) }
+                Text("Consulta la tabla y registra su referencia. El límite no lo calcula la app.", style = MaterialTheme.typography.bodySmall)
+                val tablas = mapOf("Española" to "ESPANOLA", "Americana" to "AMERICANA")
+                Selector("Tabla de referencia", tablas.keys.toList(), tablas.entries.firstOrNull { it.value == tabla }?.key.orEmpty(),
+                    {
+                    tabla = tablas.getValue(it);
+                    revisada = false
+                    })
+                CampoTexto(referencia, {
+                    referencia = it.take(200);
+                    revisada = false
+                    }, "Referencia e inmersiones previas", lineas = 3)
+                androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    androidx.compose.material3.Checkbox(revisada, { revisada = it })
+                    Text("He revisado el plan y la referencia técnica")
+                }
+                val uri = androidx.compose.ui.platform.LocalUriHandler.current
+                androidx.compose.material3.TextButton(onClick = {
+                    uri.openUri("https://www.directemar.cl/directemar/site/docs/20210827/20210827121836/8330_1_160821_directemar.pdf")
+                    }) { Text("Consultar tablas DIRECTEMAR") }
+                state.errores["plan"]?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             }
             AquaCard(espacio = 8.dp) {
                 Text("Registro automático", style = MaterialTheme.typography.titleMedium)

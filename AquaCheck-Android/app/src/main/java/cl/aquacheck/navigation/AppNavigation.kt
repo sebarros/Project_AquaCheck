@@ -49,14 +49,24 @@ private fun NavHostController.irATab(tab: TabPrincipal) {
 @Composable
 fun AppNavigation() {
     val nav = rememberNavController()
-    val scope=rememberCoroutineScope()
+    val scope = rememberCoroutineScope()
     // ViewModel de la sesión: vive mientras la Activity esté abierta
     val app = androidx.compose.ui.platform.LocalContext.current.applicationContext as cl.aquacheck.AquaCheckApp
-    val sesionVm: SesionViewModel = viewModel(factory = androidx.lifecycle.viewmodel.viewModelFactory { initializer { SesionViewModel({ usuario, clave ->
-        val u = app.sesionRepository.login(usuario, clave)
-        try { app.buzoRepositorio.refrescar(app.sesionRepository.actual()!!.second) } catch (e: Exception) { app.sesionRepository.salir(); throw e }
-        u
-    }, app.sesionRepository::salir) { cl.aquacheck.data.remote.SyncTrabajo.programar(app) } } })
+    val sesionVm: SesionViewModel = viewModel(factory = androidx.lifecycle.viewmodel.viewModelFactory {
+        initializer {
+            SesionViewModel({
+                usuario, clave ->
+                val u = app.sesionRepository.login(usuario, clave)
+                try {
+                    app.buzoRepositorio.refrescar(app.sesionRepository.actual()!!.second)
+                } catch (e: Exception) {
+                    app.sesionRepository.salir();
+                    throw e
+                }
+                u
+                }, app.sesionRepository::salir) { cl.aquacheck.data.remote.SyncTrabajo.programar(app) }
+        }
+        })
     val sesion by sesionVm.uiState.collectAsStateWithLifecycle()
 
     fun cerrarSesion() {
@@ -70,10 +80,10 @@ fun AppNavigation() {
         composable(Rutas.SPLASH) {
             SplashScreen(onTerminado = {
                 scope.launch {
-                    val restaurada=sesionVm.restaurar { app.sesionRepository.restaurar() }
-                    nav.navigate(if(restaurada) Rutas.INICIO else Rutas.LOGIN) { popUpTo(Rutas.SPLASH) { inclusive = true } }
+                    val restaurada = sesionVm.restaurar { app.sesionRepository.restaurar() }
+                    nav.navigate(if (restaurada) Rutas.INICIO else Rutas.LOGIN) { popUpTo(Rutas.SPLASH) { inclusive = true } }
                 }
-            })
+                })
         }
 
         composable(Rutas.LOGIN) {
@@ -85,47 +95,71 @@ fun AppNavigation() {
 
         // region: pestañas principales
         composable(Rutas.INICIO) {
-            sesion.usuario?.let { usuario ->
-                if (usuario.rol == Rol.JEFE_CENTRO) cl.aquacheck.ui.revision.RevisionScreen(usuario, onTab = nav::irATab, onBuzos = { nav.navigate(Rutas.BUZOS) }, onVolver = null)
+            sesion.usuario?.let {
+                usuario ->
+                if (usuario.rol == Rol.JEFE_CENTRO) cl.aquacheck.ui.revision.RevisionScreen(usuario, onTab = nav::irATab,
+                    onBuzos = { nav.navigate(Rutas.BUZOS) }, onVolver = null, onPuertos = { nav.navigate("puertos") })
                 else InicioScreen(
                     usuario = usuario,
                     onNuevo = { nav.navigate(Rutas.NUEVO) },
-                    onHistorial = { nav.navigate(Rutas.HISTORIAL) { launchSingleTop = true } },
+                    onHistorial = {
+                    nav.navigate(Rutas.HISTORIAL) { launchSingleTop = true }
+                    },
                     onBuzos = { nav.navigate(Rutas.BUZOS) { launchSingleTop = true } },
                     onTab = nav::irATab,
                     onDetalle = { nav.navigate(Rutas.detalle(it)) },
-                    onRemota = { nav.navigate("detalle_remoto/${android.net.Uri.encode(it)}") },
+                    onRemota = {
+                    nav.navigate("detalle_remoto/${android.net.Uri.encode(it)}")
+                    },
                     onPostChequeo = { nav.navigate(Rutas.post(it)) },
-                    onCompartidas = { nav.navigate("faenas_compartidas") }
+                    onCompartidas = { nav.navigate("faenas_compartidas") },
+                    onPuertos = { nav.navigate("puertos") }
                 )
             }
         }
 
+        composable("puertos") {
+            sesion.usuario?.let {
+                cl.aquacheck.ui.components.PuertosScreen(it) { nav.popBackStack() }
+            }
+        }
+
         composable("faenas_compartidas") {
-            sesion.usuario?.let { cl.aquacheck.ui.revision.RevisionScreen(it, onVolver = { nav.popBackStack() }) }
+            sesion.usuario?.let {
+                cl.aquacheck.ui.revision.RevisionScreen(it, onVolver = { nav.popBackStack() })
+            }
         }
         composable(Rutas.HISTORIAL) {
-            if (sesion.usuario?.rol == Rol.JEFE_CENTRO) sesion.usuario?.let { cl.aquacheck.ui.revision.RevisionScreen(it, onVolver = { nav.popBackStack() }) }
+            if (sesion.usuario?.rol == Rol.JEFE_CENTRO) sesion.usuario?.let {
+                cl.aquacheck.ui.revision.RevisionScreen(it, onVolver = { nav.popBackStack() })
+            }
             else HistorialScreen(
                 onVolver = { nav.popBackStack() },
                 onDetalle = { nav.navigate(Rutas.detalle(it)) },
-                onRemota = { nav.navigate("detalle_remoto/${android.net.Uri.encode(it)}") }
+                onRemota = {
+                nav.navigate("detalle_remoto/${android.net.Uri.encode(it)}")
+                }
             )
         }
 
-        composable("detalle_remoto/{remotoId}") { entry ->
+        composable("detalle_remoto/{remotoId}") {
+            entry ->
             val id = entry.arguments?.getString("remotoId")
-            sesion.usuario?.let { u -> if (id != null) cl.aquacheck.ui.revision.RevisionScreen(u, onVolver = { nav.popBackStack() }, idInicial = id) }
+            sesion.usuario?.let {
+                u -> if (id != null) cl.aquacheck.ui.revision.RevisionScreen(u, onVolver = { nav.popBackStack() },
+                    idInicial = id)
+            }
         }
 
         composable(Rutas.CUENTA) {
-            sesion.usuario?.let { usuario ->
+            sesion.usuario?.let {
+                usuario ->
                 CuentaScreen(
                     usuario = usuario,
                     onTab = nav::irATab,
                     onAccion = {
-                        if (usuario.rol == Rol.SUPERVISOR) nav.navigate(Rutas.NUEVO)
-                        else nav.navigate(Rutas.HISTORIAL) { launchSingleTop = true }
+                    if (usuario.rol == Rol.SUPERVISOR) nav.navigate(Rutas.NUEVO)
+                    else nav.navigate(Rutas.HISTORIAL) { launchSingleTop = true }
                     },
                     onSalir = { cerrarSesion() }
                 )
@@ -143,35 +177,42 @@ fun AppNavigation() {
             )
         }
 
-        composable(Rutas.BUZO_FORM, arguments = argumentoId) { entry ->
-            if (sesion.usuario?.rol == Rol.ADMIN) BuzoFormScreen(id = entry.id(), onVolver = { nav.popBackStack() }, onGuardado = { nav.popBackStack() })
+        composable(Rutas.BUZO_FORM, arguments = argumentoId) {
+            entry ->
+            if (sesion.usuario?.rol == Rol.ADMIN) BuzoFormScreen(id = entry.id(), onVolver = { nav.popBackStack() },
+                onGuardado = { nav.popBackStack() })
         }
         // endregion
 
         // region: flujo de una faena (nueva → checklist → salud → resultado → confirmación)
         composable(Rutas.NUEVO) {
-            sesion.usuario?.takeIf { it.rol == Rol.SUPERVISOR }?.let { usuario ->
+            sesion.usuario?.takeIf { it.rol == Rol.SUPERVISOR }?.let {
+                usuario ->
                 NuevaFaenaScreen(
                     usuario = usuario,
                     onVolver = { nav.popBackStack() },
-                    onCreado = { id ->
-                        nav.navigate(Rutas.ast(id)) { popUpTo(Rutas.NUEVO) { inclusive = true } }
+                    onCreado = {
+                    id ->
+                    nav.navigate(Rutas.ast(id)) { popUpTo(Rutas.NUEVO) { inclusive = true } }
                     }
                 )
             }
         }
 
-        composable(Rutas.AST, arguments = argumentoId) { entry ->
+        composable(Rutas.AST, arguments = argumentoId) {
+            entry ->
             val id = entry.id()
             AstScreen(id, onVolver = { nav.popBackStack() }, onContinuar = { nav.navigate(Rutas.checklist(id)) })
         }
 
-        composable(Rutas.CHECKLIST, arguments = argumentoId) { entry ->
+        composable(Rutas.CHECKLIST, arguments = argumentoId) {
+            entry ->
             val id = entry.id()
             ChecklistScreen(id, onVolver = { nav.popBackStack() }, onContinuar = { nav.navigate(Rutas.salud(id)) })
         }
 
-        composable(Rutas.SALUD, arguments = argumentoId) { entry ->
+        composable(Rutas.SALUD, arguments = argumentoId) {
+            entry ->
             val id = entry.id()
             SaludScreen(
                 id,
@@ -181,7 +222,8 @@ fun AppNavigation() {
             )
         }
 
-        composable(Rutas.SALUD_BUZO, arguments = argumentosSaludBuzo) { entry ->
+        composable(Rutas.SALUD_BUZO, arguments = argumentosSaludBuzo) {
+            entry ->
             SaludBuzoScreen(
                 id = entry.id(),
                 participanteId = entry.pid(),
@@ -190,21 +232,29 @@ fun AppNavigation() {
             )
         }
 
-        composable(Rutas.RESULTADO, arguments = argumentoId) { entry ->
+        composable(Rutas.RESULTADO, arguments = argumentoId) {
+            entry ->
             val id = entry.id()
             ResultadoScreen(
                 id,
-                onInicio = { nav.navigate(Rutas.INICIO) { popUpTo(Rutas.INICIO) { inclusive = true } } },
+                onInicio = {
+                nav.navigate(Rutas.INICIO) { popUpTo(Rutas.INICIO) { inclusive = true } }
+                },
                 // Al registrar, el flujo de revisión se cierra: "atrás" desde la confirmación lleva al inicio
-                onConfirmado = { nav.navigate(Rutas.confirmacion(id)) { popUpTo(Rutas.INICIO) } }
+                onConfirmado = {
+                nav.navigate(Rutas.confirmacion(id)) { popUpTo(Rutas.INICIO) }
+                }
             )
         }
 
-        composable(Rutas.CONFIRMACION, arguments = argumentoId) { entry ->
+        composable(Rutas.CONFIRMACION, arguments = argumentoId) {
+            entry ->
             val id = entry.id()
             ConfirmacionScreen(
                 id = id,
-                onInicio = { nav.navigate(Rutas.INICIO) { popUpTo(Rutas.INICIO) { inclusive = true } } },
+                onInicio = {
+                nav.navigate(Rutas.INICIO) { popUpTo(Rutas.INICIO) { inclusive = true } }
+                },
                 onDetalle = { nav.navigate(Rutas.detalle(id)) },
                 onPostChequeo = { nav.navigate(Rutas.post(id)) }
             )
@@ -212,27 +262,35 @@ fun AppNavigation() {
         // endregion
 
         // region: detalle y post-chequeo
-        composable(Rutas.DETALLE, arguments = argumentoId) { entry ->
+        composable(Rutas.DETALLE, arguments = argumentoId) {
+            entry ->
             val id = entry.id()
             DetalleScreen(
                 id = id,
-                rol = sesion.usuario?.rol ?: Rol.JEFE_CENTRO,   // sin sesión: el rol de menos permisos
+                rol = sesion.usuario?.rol ?: Rol.JEFE_CENTRO, // sin sesión: el rol de menos permisos
                 onVolver = { nav.popBackStack() },
                 onContinuar = { nav.navigate(Rutas.ast(id)) },
                 onPostChequeo = { nav.navigate(Rutas.post(id)) },
                 onEliminado = { nav.popBackStack() },
-                onRemoto = { nav.navigate("detalle_remoto/${android.net.Uri.encode(it)}") },
-                onInicio = { nav.navigate(Rutas.INICIO) { popUpTo(Rutas.INICIO) { inclusive = true } } }
+                onRemoto = {
+                nav.navigate("detalle_remoto/${android.net.Uri.encode(it)}")
+                },
+                onInicio = {
+                nav.navigate(Rutas.INICIO) { popUpTo(Rutas.INICIO) { inclusive = true } }
+                }
             )
         }
 
-        composable(Rutas.POST, arguments = argumentoId) { entry ->
+        composable(Rutas.POST, arguments = argumentoId) {
+            entry ->
             val id = entry.id()
             PostChequeoScreen(
                 id,
                 onVolver = { nav.popBackStack() },
                 // Al guardar se muestra el detalle ya con el cierre; "atrás" vuelve al inicio
-                onGuardado = { nav.navigate(Rutas.detalle(id)) { popUpTo(Rutas.INICIO) } }
+                onGuardado = {
+                nav.navigate(Rutas.detalle(id)) { popUpTo(Rutas.INICIO) }
+                }
             )
         }
         // endregion

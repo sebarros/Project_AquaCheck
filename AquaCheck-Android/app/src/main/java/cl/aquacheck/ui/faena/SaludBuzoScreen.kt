@@ -106,13 +106,17 @@ fun SaludBuzoScreen(id: Long, participanteId: Long, onVolver: () -> Unit, onGuar
         }
     }
 
-    val vistas = remember { ORDEN_CAMPOS.associateWith { BringIntoViewRequester() } }
+    val vistas = remember {
+        ORDEN_CAMPOS.associateWith { BringIntoViewRequester() }
+    }
     val focos = remember { ORDEN_CAMPOS.associateWith { FocusRequester() } }
 
-    fun datos() = DatosSalud(temperatura, sistolica, diastolica, saturacion, pulso, glicemia, sintomas, malDescanso, medicamentos, halito)
+    fun datos() = DatosSalud(temperatura, sistolica, diastolica, saturacion, pulso, glicemia, sintomas,
+        malDescanso, medicamentos, halito)
 
     // Validación centralizada en Reglas; aquí solo se muestra.
-    val errores = if (intento && !bloqueado) Reglas.validarSalud(sistolica, diastolica, saturacion, pulso, temperatura, glicemia) else emptyMap()
+    val errores = if (intento && !bloqueado) Reglas.validarSalud(sistolica, diastolica, saturacion, pulso,
+        temperatura, glicemia) else emptyMap()
 
     fun guardar() {
         if (bloqueado) {
@@ -143,14 +147,16 @@ fun SaludBuzoScreen(id: Long, participanteId: Long, onVolver: () -> Unit, onGuar
         CampoTexto(
             valor, alCambiar, etiqueta,
             modifier.bringIntoViewRequester(vistas.getValue(clave)).focusRequester(focos.getValue(clave)),
-            errores[clave], teclado, icono = icono, sufijo = sufijo, ayuda = ayuda, imeAction = imeAction, habilitado = !bloqueado
+            errores[clave], teclado, icono = icono, sufijo = sufijo, ayuda = ayuda, imeAction = imeAction,
+            habilitado = !bloqueado
         )
     }
 
-    Scaffold(topBar = { AquaTopBar("Salud del buzo", onVolver) }) { padding ->
+    Scaffold(topBar = { AquaTopBar("Salud del buzo", onVolver) }) {
+        padding ->
         PantallaFormulario(padding, acciones = {
             BotonPrimario(if (bloqueado) "Volver a la lista" else "Guardar evaluación", onClick = { guardar() })
-        }) {
+            }) {
             AquaCard(espacio = 8.dp) {
                 DatoFila("Buzo evaluado", participante?.nombre ?: "…", Icons.Outlined.Person)
                 DatoFila("Función", "${participante?.funcion?.etiqueta ?: "…"} · ${participante?.categoria?.etiqueta ?: ""}")
@@ -178,7 +184,8 @@ fun SaludBuzoScreen(id: Long, participanteId: Long, onVolver: () -> Unit, onGuar
 
             AquaCard(espacio = 6.dp) {
                 Text("Signos vitales", style = MaterialTheme.typography.titleMedium)
-                campo("temperatura", temperatura, "Temperatura", "°C", Icons.Outlined.Thermostat, Modifier.fillMaxWidth(), KeyboardType.Decimal) {
+                campo("temperatura", temperatura, "Temperatura", "°C", Icons.Outlined.Thermostat, Modifier.fillMaxWidth(),
+                    KeyboardType.Decimal) {
                     temperatura = it.filter { c -> c.isDigit() || c == '.' || c == ',' }.take(5)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -189,7 +196,8 @@ fun SaludBuzoScreen(id: Long, participanteId: Long, onVolver: () -> Unit, onGuar
                     campo("saturacion", saturacion, "Saturación", "%", Icons.Default.Air, Modifier.weight(1f)) { saturacion = it.filter(Char::isDigit).take(3) }
                     campo("pulso", pulso, "Pulso", "lpm", Icons.Default.Favorite, Modifier.weight(1f)) { pulso = it.filter(Char::isDigit).take(3) }
                 }
-                campo("glicemia", glicemia, "Glicemia (opcional)", "mg/dL", Icons.Outlined.Bloodtype, Modifier.fillMaxWidth(), imeAction = ImeAction.Done) {
+                campo("glicemia", glicemia, "Glicemia (opcional)", "mg/dL", Icons.Outlined.Bloodtype,
+                    Modifier.fillMaxWidth(), imeAction = ImeAction.Done) {
                     glicemia = it.filter(Char::isDigit).take(3)
                 }
             }
@@ -213,8 +221,8 @@ fun SaludBuzoScreen(id: Long, participanteId: Long, onVolver: () -> Unit, onGuar
         titulo = "Registrar salud del buzo",
         texto = "Los datos de salud son sensibles: una vez guardados no podrán modificarse. Revisa que sean correctos antes de continuar.",
         onConfirmar = {
-            confirmar = false
-            vm.guardarSalud(participanteId, datos(), onGuardado)
+        confirmar = false
+        vm.guardarSalud(participanteId, datos(), onGuardado)
         },
         onCancelar = { confirmar = false }
     )

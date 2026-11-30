@@ -10,7 +10,8 @@ class PlantillasAstTest {
     @Test fun todasLasFaenasTienenPlantillaValida() {
         val plantillas = Catalogos.tiposFaena.map { PlantillasAst.descripciones(it) }
         assertEquals(5, plantillas.distinct().size)
-        plantillas.forEach { pasos ->
+        plantillas.forEach {
+            pasos ->
             assertTrue(pasos.size in Reglas.MIN_PASOS_AST..Reglas.MAX_PASOS_AST)
             assertTrue(pasos.all { it.length in 5..120 })
         }

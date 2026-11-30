@@ -17,8 +17,8 @@ import org.junit.Test
 class ReglasChecklistTest {
 
     private fun item(estado: EstadoItem, obs: String = "", foto: String = "file:///f.jpg", critico: Boolean = true) =
-        ItemChequeo(id = 1, preChequeoId = 1, categoria = "C", nombre = "Regulador", critico = critico,
-            estado = estado, observacion = obs, fotoUri = foto)
+    ItemChequeo(id = 1, preChequeoId = 1, categoria = "C", nombre = "Regulador", critico = critico,
+        estado = estado, observacion = obs, fotoUri = foto)
 
     // region: checklist y fotos
 
@@ -73,7 +73,7 @@ class ReglasChecklistTest {
     // region: resultado (semáforo)
 
     private fun punto(critico: Boolean, estado: EstadoItem) =
-        ItemChequeo(id = 1, preChequeoId = 1, categoria = "C", nombre = "P", critico = critico, estado = estado)
+    ItemChequeo(id = 1, preChequeoId = 1, categoria = "C", nombre = "P", critico = critico, estado = estado)
 
     @Test
     fun todoCumple_conSaludNormal_esApto() {
@@ -95,12 +95,14 @@ class ReglasChecklistTest {
 
     @Test
     fun saludCritica_esNoApto_aunqueElChecklistCumpla() {
-        assertEquals(Resultado.REQUIERE_REVISION, Reglas.calcularResultado(listOf(punto(true, EstadoItem.CUMPLE)), NivelSalud.CRITICO))
+        assertEquals(Resultado.REQUIERE_REVISION, Reglas.calcularResultado(listOf(punto(true, EstadoItem.CUMPLE)),
+                NivelSalud.CRITICO))
     }
 
     @Test
     fun saludEnAlerta_esAptoConObservaciones() {
-        assertEquals(Resultado.OBSERVADO, Reglas.calcularResultado(listOf(punto(true, EstadoItem.CUMPLE)), NivelSalud.ALERTA))
+        assertEquals(Resultado.OBSERVADO, Reglas.calcularResultado(listOf(punto(true, EstadoItem.CUMPLE)),
+                NivelSalud.ALERTA))
     }
 
     @Test
@@ -128,7 +130,8 @@ class ReglasChecklistTest {
 
     @Test
     fun signosNormales_noSonCriticos() {
-        assertEquals(NivelSalud.OK, Reglas.nivelSalud(120, 80, 98, 72, sintomas = false, malDescanso = false, medicamentos = false))
+        assertEquals(NivelSalud.OK, Reglas.nivelSalud(120, 80, 98, 72, sintomas = false, malDescanso = false,
+                medicamentos = false))
     }
 
     @Test
@@ -161,8 +164,10 @@ class ReglasChecklistTest {
     @Test
     fun mensajesDeSalud_noRevelanRangos() {
         val errores = Reglas.validarSalud("400", "20", "10", "500", temperatura = "60", glicemia = "5000")
-        assertEquals(setOf("sistolica", "diastolica", "saturacion", "pulso", "temperatura", "glicemia"), errores.keys)
-        errores.values.forEach { mensaje ->
+        assertEquals(setOf("sistolica", "diastolica", "saturacion", "pulso", "temperatura", "glicemia"),
+            errores.keys)
+        errores.values.forEach {
+            mensaje ->
             assertFalse(mensaje, mensaje.any { it.isDigit() })
             assertFalse(mensaje, mensaje.contains("entre", ignoreCase = true))
         }
@@ -219,7 +224,8 @@ class ReglasChecklistTest {
     @Test
     fun faena_exigeTodosLosCamposYDosBuzos() {
         val errores = Reglas.validarFaena("", "", "", "", null, null)
-        assertEquals(setOf("centro", "empresa", "supervisorBuceo", "profundidad", "operativo", "emergencia"), errores.keys)
+        assertEquals(setOf("centro", "empresa", "supervisorBuceo", "profundidad", "operativo", "emergencia"),
+            errores.keys)
     }
 
     @Test
@@ -240,7 +246,8 @@ class ReglasChecklistTest {
 
     @Test
     fun ast_completoEsValido() {
-        val pasos = listOf("Montar equipos" to "Revisión visual", "Probar comunicación" to "Prueba de audio", "Ejecutar tarea" to "Supervisión")
+        val pasos = listOf("Montar equipos" to "Revisión visual", "Probar comunicación" to "Prueba de audio",
+            "Ejecutar tarea" to "Supervisión")
         assertTrue(Reglas.validarAst("Reparación", pasos, true, true).isEmpty())
     }
 
@@ -254,9 +261,10 @@ class ReglasChecklistTest {
 
     // region: post-chequeo
 
-    private fun participante(funcion: FuncionBuzo = FuncionBuzo.OPERATIVO, desc: Int? = null, asc: Int? = null, prof: Int? = null) =
-        Participante(preChequeoId = 1, buzoId = 1, nombre = "B", categoria = CategoriaBuzo.INTERMEDIO, funcion = funcion,
-            postProfundidad = prof, postVelDescenso = desc, postVelAscenso = asc)
+    private fun participante(funcion: FuncionBuzo = FuncionBuzo.OPERATIVO, desc: Int? = null, asc: Int? = null,
+        prof: Int? = null) =
+    Participante(preChequeoId = 1, buzoId = 1, nombre = "B", categoria = CategoriaBuzo.INTERMEDIO, funcion = funcion,
+        postProfundidad = prof, postVelDescenso = desc, postVelAscenso = asc)
 
     @Test
     fun postOperativo_exigeLosDatosDelDispositivo_peroElDeEmergenciaNo() {

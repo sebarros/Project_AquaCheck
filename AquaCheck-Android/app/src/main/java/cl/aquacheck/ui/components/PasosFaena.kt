@@ -34,7 +34,8 @@ fun PasosFaena(actual: Int, modifier: Modifier = Modifier) {
     val primario = MaterialTheme.colorScheme.primary
     val linea = MaterialTheme.colorScheme.outlineVariant
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-        PASOS.forEachIndexed { indice, nombre ->
+        PASOS.forEachIndexed {
+            indice, nombre ->
             val numero = indice + 1
             val hecho = numero < actual
             val enCurso = numero == actual
@@ -46,7 +47,8 @@ fun PasosFaena(actual: Int, modifier: Modifier = Modifier) {
                     border = if (hecho || enCurso) null else BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        if (hecho) Icon(Icons.Default.Check, contentDescription = "Completado", tint = Color.White, modifier = Modifier.size(15.dp))
+                        if (hecho) Icon(Icons.Default.Check, contentDescription = "Completado", tint = Color.White,
+                            modifier = Modifier.size(15.dp))
                         else Text(
                             numero.toString(),
                             style = MaterialTheme.typography.labelMedium,
@@ -64,10 +66,10 @@ fun PasosFaena(actual: Int, modifier: Modifier = Modifier) {
             if (numero < PASOS.size) {
                 Box(
                     Modifier
-                        .weight(1f)
-                        .padding(top = 11.dp, start = 4.dp, end = 4.dp)
-                        .height(2.dp)
-                        .background(if (hecho) primario else linea)
+                    .weight(1f)
+                    .padding(top = 11.dp, start = 4.dp, end = 4.dp)
+                    .height(2.dp)
+                    .background(if (hecho) primario else linea)
                 )
             }
         }

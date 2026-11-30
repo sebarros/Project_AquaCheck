@@ -34,7 +34,7 @@ object Almacenamiento {
 
     /** Uri que la app de cámara usa para escribir la foto en nuestro almacenamiento. */
     fun uriParaCamara(context: Context, archivo: File): Uri =
-        FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", archivo)
+    FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", archivo)
 
     fun rutaDe(fotoUri: String): String? = runCatching { Uri.parse(fotoUri).path }.getOrNull()
 
@@ -47,9 +47,9 @@ object Almacenamiento {
     fun procesarArchivo(archivo: File): Boolean = procesar({ FileInputStream(archivo) }, archivo)
 
     /**
-     * Estampa la fecha y la hora en la esquina de la foto. Como solo se pueden adjuntar fotos tomadas en el
-     * momento con la cámara, el sello deja constancia de cuándo se tomó la evidencia.
-     */
+    * Estampa la fecha y la hora en la esquina de la foto. Como solo se pueden adjuntar fotos tomadas en el
+    * momento con la cámara, el sello deja constancia de cuándo se tomó la evidencia.
+    */
     private fun conSello(origen: Bitmap): Bitmap {
         val (fecha, hora) = Reglas.marcaTiempo()
         val texto = "$fecha  $hora"

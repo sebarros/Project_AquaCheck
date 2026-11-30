@@ -15,11 +15,11 @@ import java.time.format.DateTimeFormatter
 import java.time.format.ResolverStyle
 
 /**
- * Reglas de negocio y validaciones. Son funciones puras (no dependen de Android),
- * por eso se pueden probar con pruebas unitarias simples.
- * Los umbrales de salud son parámetros preventivos internos: la aplicación informa el nivel y sus motivos,
- * pero nunca muestra al usuario los rangos de los signos vitales.
- */
+* Reglas de negocio y validaciones. Son funciones puras (no dependen de Android),
+* por eso se pueden probar con pruebas unitarias simples.
+* Los umbrales de salud son parámetros preventivos internos: la aplicación informa el nivel y sus motivos,
+* pero nunca muestra al usuario los rangos de los signos vitales.
+*/
 object Reglas {
 
     // Parámetros operacionales (un solo lugar para ajustarlos)
@@ -30,13 +30,13 @@ object Reglas {
     const val VEL_MAX_ASCENSO = 9            // m/min
 
     val FORMATO_FECHA: DateTimeFormatter =
-        DateTimeFormatter.ofPattern("dd-MM-uuuu").withResolverStyle(ResolverStyle.STRICT)
+    DateTimeFormatter.ofPattern("dd-MM-uuuu").withResolverStyle(ResolverStyle.STRICT)
     private val FORMATO_HORA = DateTimeFormatter.ofPattern("HH:mm")
 
     /**
-     * Fecha (dd-MM-aaaa) y hora (HH:mm) actuales del dispositivo, tomadas del mismo instante para que
-     * no se desfasen si el reloj cruza la medianoche. Es el sello de tiempo automático del registro.
-     */
+    * Fecha (dd-MM-aaaa) y hora (HH:mm) actuales del dispositivo, tomadas del mismo instante para que
+    * no se desfasen si el reloj cruza la medianoche. Es el sello de tiempo automático del registro.
+    */
     fun marcaTiempo(): Pair<String, String> {
         val ahora = LocalDateTime.now()
         return ahora.format(FORMATO_FECHA) to ahora.format(FORMATO_HORA)
@@ -51,7 +51,7 @@ object Reglas {
     // region: buzos y faena
     /** Motivos por los que un buzo no puede participar (vacía = habilitado). [profundidad] valida su categoría. */
     fun motivosHabilitacion(b: Buzo, profundidad: Int? = null): List<String> = buildList {
-        if (b.imc != null && (!b.imc.isFinite() || b.imc !in 18.5..30.0)) add("IMC fuera de rango académico")
+        if (b.imc != null && (!b.imc.isFinite() || b.imc !in 18.5..30.0)) add("IMC fuera del rango configurado")
         if (!b.examenVigente) add("examen preocupacional vencido")
         if (b.edad > EDAD_TEST_ESFUERZO && !b.testEsfuerzo) add("falta el test de esfuerzo (mayores de $EDAD_TEST_ESFUERZO años)")
         val nota = b.notaEscuela
@@ -78,9 +78,9 @@ object Reglas {
     }
 
     /**
-     * Validación de la nueva faena. Claves: centro, empresa, supervisorBuceo, profundidad, operativo, emergencia.
-     * Cada faena exige un buzo operativo y otro de emergencia, ambos habilitados para la profundidad prevista.
-     */
+    * Validación de la nueva faena. Claves: centro, empresa, supervisorBuceo, profundidad, operativo, emergencia.
+    * Cada faena exige un buzo operativo y otro de emergencia, ambos habilitados para la profundidad prevista.
+    */
     fun validarFaena(
         centro: String, empresa: String, supervisorBuceo: String, profundidad: String,
         operativo: Buzo?, emergencia: Buzo?
@@ -115,14 +115,15 @@ object Reglas {
     const val MAX_PASOS_AST = 8
 
     /**
-     * Validación del AST. Claves: tipo, pasos, paso_{i}_desc, paso_{i}_ctrl, entiende, permisos.
-     * [pasos] es la lista de (descripción, medida de control).
-     */
+    * Validación del AST. Claves: tipo, pasos, paso_{i}_desc, paso_{i}_ctrl, entiende, permisos.
+    * [pasos] es la lista de (descripción, medida de control).
+    */
     fun validarAst(tipo: String, pasos: List<Pair<String, String>>, entiende: Boolean, permisos: Boolean): Map<String, String> {
         val errores = mutableMapOf<String, String>()
         if (tipo.isBlank()) errores["tipo"] = "Selecciona el tipo de faena"
         if (pasos.size < MIN_PASOS_AST) errores["pasos"] = "Planifica al menos $MIN_PASOS_AST pasos"
-        pasos.forEachIndexed { i, (descripcion, control) ->
+        pasos.forEachIndexed {
+            i, (descripcion, control) ->
             if (descripcion.trim().length < 5) errores["paso_${i}_desc"] = "Describe el paso"
             if (control.trim().length < 5) errores["paso_${i}_ctrl"] = "Indica la medida de control"
         }
@@ -134,9 +135,9 @@ object Reglas {
 
     // region: salud
     /**
-     * Validación de los signos vitales. La glicemia es opcional. Los mensajes no incluyen rangos.
-     * Claves: temperatura, sistolica, diastolica, saturacion, pulso, glicemia.
-     */
+    * Validación de los signos vitales. La glicemia es opcional. Los mensajes no incluyen rangos.
+    * Claves: temperatura, sistolica, diastolica, saturacion, pulso, glicemia.
+    */
     fun validarSalud(
         sistolica: String, diastolica: String, saturacion: String, pulso: String,
         temperatura: String = "36.5", glicemia: String = ""
@@ -238,11 +239,11 @@ object Reglas {
     data class ErrorItem(val itemId: Long, val nombre: String, val campo: CampoItem, val mensaje: String)
 
     /**
-     * La foto es obligatoria en los puntos críticos y en cualquier hallazgo (observaciones o no cumple).
-     * En el resto de los ítems que cumplen es opcional; la evidencia general de la faena se exige aparte.
-     */
+    * La foto es obligatoria en los puntos críticos y en cualquier hallazgo (observaciones o no cumple).
+    * En el resto de los ítems que cumplen es opcional; la evidencia general de la faena se exige aparte.
+    */
     fun fotoObligatoria(item: ItemChequeo): Boolean =
-        item.critico || item.estado == EstadoItem.OBSERVADO || item.estado == EstadoItem.NO_CUMPLE
+    item.critico || item.estado == EstadoItem.OBSERVADO || item.estado == EstadoItem.NO_CUMPLE
 
     /** Errores de un ítem, en el orden en que se muestran: opción, foto y observación. */
     fun erroresItem(item: ItemChequeo): List<ErrorItem> = buildList {
@@ -279,9 +280,9 @@ object Reglas {
 
     // region: resultado
     /**
-     * Semáforo de la faena. Rojo (no apto): falla un punto crítico o la salud de algún buzo es crítica.
-     * Amarillo: hay observaciones o alertas de salud. Verde: todo conforme.
-     */
+    * Semáforo de la faena. Rojo (no apto): falla un punto crítico o la salud de algún buzo es crítica.
+    * Amarillo: hay observaciones o alertas de salud. Verde: todo conforme.
+    */
     fun calcularResultado(items: List<ItemChequeo>, salud: NivelSalud?): Resultado {
         val falloCritico = items.any { it.critico && it.estado == EstadoItem.NO_CUMPLE }
         if (falloCritico || salud == NivelSalud.CRITICO) return Resultado.REQUIERE_REVISION
@@ -307,9 +308,9 @@ object Reglas {
     val CONDICIONES_POST = listOf("Sin novedad", "Molestias leves", "Requiere atención", "No realizó inmersión")
 
     /**
-     * Validación del post-chequeo de un buzo. Claves: condicion, saturacion, profundidad, tiempo, vDesc, vAsc.
-     * Los datos del dispositivo de seguimiento se exigen solo al buzo operativo (el de emergencia no desciende).
-     */
+    * Validación del post-chequeo de un buzo. Claves: condicion, saturacion, profundidad, tiempo, vDesc, vAsc.
+    * Los datos del dispositivo de seguimiento se exigen solo al buzo operativo (el de emergencia no desciende).
+    */
     fun validarPostBuzo(
         funcion: FuncionBuzo, condicion: String, saturacion: String,
         profundidad: String, tiempo: String, vDesc: String, vAsc: String, v2: Boolean = false
@@ -328,7 +329,9 @@ object Reglas {
 
     /** Si algún buzo no quedó "Sin novedad", la observación de cierre es obligatoria. */
     fun validarObservacionPost(condiciones: List<String>, observacion: String): String? {
-        val hayNovedad = condiciones.any { it.isNotBlank() && it !in listOf(CONDICIONES_POST.first(), "No realizó inmersión") }
+        val hayNovedad = condiciones.any {
+            it.isNotBlank() && it !in listOf(CONDICIONES_POST.first(), "No realizó inmersión")
+        }
         return if (hayNovedad && observacion.trim().length < 5) "Describe lo ocurrido (mín. 5 letras)" else null
     }
 

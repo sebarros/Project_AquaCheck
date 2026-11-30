@@ -25,8 +25,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 /**
- * @param onVolver si se entrega, aparece la flecha de retroceso; si no, se muestra el emblema de la marca.
- */
+* @param onVolver si se entrega, aparece la flecha de retroceso; si no, se muestra el emblema de la marca.
+*/
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AquaTopBar(
@@ -38,23 +38,23 @@ fun AquaTopBar(
     Column {
         TopAppBar(
             title = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (onVolver == null) {
-                        AquaMark(34.dp)
-                        Spacer(Modifier.width(10.dp))
-                    }
-                    Column {
-                        Text(titulo, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        if (subtitulo != null) {
-                            Text(subtitulo, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-                        }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (onVolver == null) {
+                    AquaMark(34.dp)
+                    Spacer(Modifier.width(10.dp))
+                }
+                Column {
+                    Text(titulo, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (subtitulo != null) {
+                        Text(subtitulo, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                     }
                 }
+            }
             },
             navigationIcon = {
-                if (onVolver != null) IconButton(onClick = onVolver) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
-                }
+            if (onVolver != null) IconButton(onClick = onVolver) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
+            }
             },
             actions = acciones,
             colors = TopAppBarDefaults.topAppBarColors(

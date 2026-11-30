@@ -58,7 +58,8 @@ import cl.aquacheck.util.FormatoExport
 import cl.aquacheck.viewmodel.PreChequeoViewModel
 
 @Composable
-fun ConfirmacionScreen(id: Long, onInicio: () -> Unit, onDetalle: () -> Unit, onPostChequeo: () -> Unit, vm: PreChequeoViewModel = viewModel()) {
+fun ConfirmacionScreen(id: Long, onInicio: () -> Unit, onDetalle: () -> Unit, onPostChequeo: () -> Unit,
+    vm: PreChequeoViewModel = viewModel()) {
     LaunchedEffect(id) { vm.cargar(id) }
     val state by vm.uiState.collectAsStateWithLifecycle()
     val registro = state.registro
@@ -67,7 +68,9 @@ fun ConfirmacionScreen(id: Long, onInicio: () -> Unit, onDetalle: () -> Unit, on
 
     // El check aparece con un pequeño rebote al entrar
     val escala = remember { Animatable(0.6f) }
-    LaunchedEffect(Unit) { escala.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy)) }
+    LaunchedEffect(Unit) {
+        escala.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy))
+    }
 
     EfectosMensajes(state.mensaje, state.archivo, snackbar, vm::consumirMensaje, vm::consumirArchivo)
 
@@ -83,7 +86,8 @@ fun ConfirmacionScreen(id: Long, onInicio: () -> Unit, onDetalle: () -> Unit, on
     // Envío del informe por correo (abre el selector de apps de correo con el PDF adjunto)
     val context = LocalContext.current
     LaunchedEffect(state.archivoCorreo) {
-        state.archivoCorreo?.let { archivo ->
+        state.archivoCorreo?.let {
+            archivo ->
             Exportador.enviarPorCorreo(
                 context, archivo,
                 asunto = "AquaCheck · Pre-chequeo ${registro?.centro.orEmpty()} · ${registro?.fecha.orEmpty()}",
@@ -96,14 +100,17 @@ fun ConfirmacionScreen(id: Long, onInicio: () -> Unit, onDetalle: () -> Unit, on
     Scaffold(
         topBar = { AquaTopBar("Registro guardado") },
         snackbarHost = { SnackbarHost(snackbar) }
-    ) { padding ->
+    ) {
+        padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            IconoCirculo(Icons.Default.CheckCircle, if (registro?.cerrado == true) Verde else cl.aquacheck.ui.theme.Ambar, tamano = 52.dp, modifier = Modifier.scale(escala.value))
-            Text(if (registro?.cerrado == true && registro.syncEstado == "SINCRONIZADO") "Pre-chequeo validado" else if (registro?.syncEstado == "POR_AUTORIZAR") "Pendiente de autorización" else "Registro recibido localmente", style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+            IconoCirculo(Icons.Default.CheckCircle, if (registro?.cerrado == true) Verde else cl.aquacheck.ui.theme.Ambar,
+                tamano = 52.dp, modifier = Modifier.scale(escala.value))
+            Text(if (registro?.cerrado == true && registro.syncEstado == "SINCRONIZADO") "Pre-chequeo validado" else if (registro?.syncEstado == "POR_AUTORIZAR") "Pendiente de autorización" else "Registro recibido localmente",
+                style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
             Text(
                 registro?.syncMensaje?.takeIf { it.isNotBlank() } ?: "Pendiente de sincronizar. No representa aprobación.",
                 style = MaterialTheme.typography.bodyMedium,
@@ -114,7 +121,8 @@ fun ConfirmacionScreen(id: Long, onInicio: () -> Unit, onDetalle: () -> Unit, on
                 AquaCard(Modifier.fillMaxWidth(), espacio = 6.dp) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(registro.centro, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                        if (registro.syncEstado == "SINCRONIZADO") registro.resultado?.let { Insignia(it.etiqueta, it.color()) }
+                        if (registro.syncEstado == "SINCRONIZADO") registro.resultado?.let { Insignia(it.etiqueta,
+                                it.color()) }
                     }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     DatoFila("Buzos", registro.buzo, Icons.Outlined.Person)
@@ -145,7 +153,10 @@ fun ConfirmacionScreen(id: Long, onInicio: () -> Unit, onDetalle: () -> Unit, on
 
     if (descargando) {
         DialogoDescarga(
-            onElegir = { descargando = false; vm.exportar(it) },
+            onElegir = {
+            descargando = false;
+            vm.exportar(it)
+            },
             onCancelar = { descargando = false }
         )
     }

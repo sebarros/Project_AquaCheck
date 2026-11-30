@@ -56,7 +56,8 @@ fun BuzosScreen(rol: Rol, onVolver: () -> Unit, onNuevo: () -> Unit, onEditar: (
     val visibles = state.visibles
     val puedeEditar = rol == Rol.ADMIN
 
-    Scaffold(topBar = { AquaTopBar("Registro de buzos", onVolver) }) { padding ->
+    Scaffold(topBar = { AquaTopBar("Registro de buzos", onVolver) }) {
+        padding ->
         Column(Modifier.padding(padding)) {
             Column(Modifier.padding(horizontal = 16.dp).padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(
@@ -67,9 +68,9 @@ fun BuzosScreen(rol: Rol, onVolver: () -> Unit, onNuevo: () -> Unit, onEditar: (
                     placeholder = { Text("Buscar por nombre o empresa") },
                     leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                     trailingIcon = {
-                        if (state.busqueda.isNotEmpty()) IconButton(onClick = { vm.buscar("") }) {
-                            Icon(Icons.Default.Clear, contentDescription = "Borrar búsqueda")
-                        }
+                    if (state.busqueda.isNotEmpty()) IconButton(onClick = { vm.buscar("") }) {
+                        Icon(Icons.Default.Clear, contentDescription = "Borrar búsqueda")
+                    }
                     },
                     shape = RoundedCornerShape(14.dp),
                     colors = OutlinedTextFieldDefaults.colors(
@@ -86,12 +87,15 @@ fun BuzosScreen(rol: Rol, onVolver: () -> Unit, onNuevo: () -> Unit, onEditar: (
                             vm.filtrarNoHabilitados(false)
                         }
                     }
-                    items(CategoriaBuzo.entries, key = { it.name }) { categoria ->
+                    items(CategoriaBuzo.entries, key = { it.name }) {
+                        categoria ->
                         Chip(categoria.etiqueta, state.categoria == categoria) {
                             vm.filtrarCategoria(if (state.categoria == categoria) null else categoria)
                         }
                     }
-                    item { Chip("No habilitados", state.soloNoHabilitados) { vm.filtrarNoHabilitados(!state.soloNoHabilitados) } }
+                    item {
+                        Chip("No habilitados", state.soloNoHabilitados) { vm.filtrarNoHabilitados(!state.soloNoHabilitados) }
+                    }
                 }
                 Text(
                     if (visibles.size == 1) "1 buzo" else "${visibles.size} buzos",
@@ -106,13 +110,17 @@ fun BuzosScreen(rol: Rol, onVolver: () -> Unit, onNuevo: () -> Unit, onEditar: (
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 if (visibles.isEmpty()) {
-                    item { EstadoVacio(Icons.Outlined.Search, "Sin buzos", "No hay buzos que coincidan con la búsqueda o el filtro.") }
+                    item {
+                        EstadoVacio(Icons.Outlined.Search, "Sin buzos", "No hay buzos que coincidan con la búsqueda o el filtro.")
+                    }
                 }
-                items(visibles, key = { it.id }) { buzo ->
+                items(visibles, key = { it.id }) {
+                    buzo ->
                     val motivos = Reglas.motivosHabilitacion(buzo)
                     AquaCard(onClick = if (puedeEditar) ({ onEditar(buzo.id) }) else null) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            IconoCirculo(Icons.Outlined.Person, if (motivos.isEmpty()) Verde else Rojo, tamano = 44.dp)
+                            IconoCirculo(Icons.Outlined.Person, if (motivos.isEmpty()) Verde else Rojo,
+                                tamano = 44.dp)
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                 Text(buzo.nombre, style = MaterialTheme.typography.titleSmall)
                                 Text(
@@ -120,9 +128,11 @@ fun BuzosScreen(rol: Rol, onVolver: () -> Unit, onNuevo: () -> Unit, onEditar: (
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
-                                if (motivos.isEmpty()) Insignia("Habilitado", Verde) else Insignia("No habilitado", Rojo)
+                                if (motivos.isEmpty()) Insignia("Habilitado", Verde) else Insignia("No habilitado",
+                                    Rojo)
                             }
-                            if (puedeEditar) Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.outline)
+                            if (puedeEditar) Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null,
+                                tint = MaterialTheme.colorScheme.outline)
                         }
                         if (motivos.isNotEmpty()) {
                             Text(
