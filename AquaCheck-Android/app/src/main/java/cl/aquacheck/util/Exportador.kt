@@ -1,6 +1,6 @@
 package cl.aquacheck.util
 
- 
+// ARCHIVO: Genera el informe de un pre-chequeo en PDF o CSV y lo guarda en Descargas/AquaCheck.
 
 import android.content.ActivityNotFoundException
 import android.content.ContentValues
@@ -42,7 +42,7 @@ object Exportador {
 
     private const val CARPETA = "AquaCheck"
 
-     
+    /** Genera el archivo y lo guarda en Descargas/AquaCheck. Debe llamarse fuera del hilo principal. */
     fun exportar(
         context: Context, registro: PreChequeo, items: List<ItemChequeo>, participantes: List<Participante>,
         pasos: List<PasoAst>, formato: FormatoExport, sufijo: String = ""
@@ -66,7 +66,7 @@ object Exportador {
         }
     }
 
-     
+    /** Abre el selector de apps de correo con el informe adjunto. */
     fun enviarPorCorreo(context: Context, archivo: ArchivoExportado, asunto: String, cuerpo: String) {
         val intent = Intent(Intent.ACTION_SEND)
             .setType(archivo.mime)
@@ -103,12 +103,12 @@ object Exportador {
                 valores.put(MediaStore.Downloads.IS_PENDING, 0)
                 resolver.update(uri, valores, null, null)
             } catch (e: Exception) {
-                resolver.delete(uri, null, null)    
+                resolver.delete(uri, null, null)   // no dejar un archivo "pendiente" a medias en Descargas
                 throw e
             }
             return uri
         }
-         
+        // Android 8 y 9: carpeta propia de la app (no requiere permisos de almacenamiento).
         val base = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: context.filesDir
         val dir = File(base, CARPETA).apply { mkdirs() }
         val archivo = File(dir, nombre)
@@ -118,17 +118,17 @@ object Exportador {
 
     private fun sn(v: Boolean) = if (v) "Sí" else "No"
 
-     
+    // ---------------------------------------------------------------- CSV
 
     private fun celda(valor: String): String {
         val limpio = valor.replace("\r", " ").replace("\n", " ")
-         
+        // Evita que Excel interprete texto escrito por el usuario como fórmula.
         val seguro = if (limpio.isNotEmpty() && limpio[0] in "=+-@") "'$limpio" else limpio
         return "\"" + seguro.replace("\"", "\"\"") + "\""
     }
 
     private fun generarCsv(r: PreChequeo, items: List<ItemChequeo>, participantes: List<Participante>, pasos: List<PasoAst>): ByteArray {
-        val sb = StringBuilder("\uFEFF")  
+        val sb = StringBuilder("\uFEFF") // BOM para que Excel respete las tildes
         fun fila(vararg columnas: String) {
             sb.append(columnas.joinToString(";") { celda(it) }).append("\r\n")
         }
@@ -145,13 +145,13 @@ object Exportador {
 
         if (r.cierreFecha != null) dato("Registro", "Pre-chequeo registrado el", "${r.cierreFecha} ${r.cierreHora.orEmpty()}")
 
-         
+        // Análisis seguro del trabajo
         if (r.astCompletado) {
             dato("AST", "Tipo de faena", r.tipoFaena)
             pasos.forEach { dato("AST", "Paso ${it.orden + 1}: ${it.descripcion}", "Medida de control", it.medidaControl) }
         }
 
-         
+        // Buzos: ficha de la faena, salud y post-chequeo
         participantes.forEach { p ->
             val sec = "${p.funcion.etiqueta}: ${p.nombre}"
             dato(sec, "Categoría", p.categoria.etiqueta)
@@ -178,14 +178,14 @@ object Exportador {
             }
         }
 
-         
+        // Checklist
         val nombres = participantes.associate { it.id to it.nombre }
         items.forEach { i ->
             val seccion = i.participanteId?.let { id -> "${i.categoria} · ${nombres[id].orEmpty()}" } ?: i.categoria
             dato(seccion, i.nombre + if (i.critico) " [CRÍTICO]" else "", i.estado.etiqueta, i.observacion.trim(), sn(i.fotoUri.isNotBlank()))
         }
 
-         
+        // Evidencias generales y cierre
         dato("Evidencia general", "Equipo de buceo", "", "", sn(r.fotoEquipo.isNotBlank()))
         dato("Evidencia general", "Buzos equipados", "", "", sn(r.fotoBuzos.isNotBlank()))
         dato("Evidencia general", "Check pre-buceo firmado", "", "", sn(r.fotoCheck.isNotBlank()))
@@ -196,7 +196,7 @@ object Exportador {
         return sb.toString().toByteArray(Charsets.UTF_8)
     }
 
-     
+    // ---------------------------------------------------------------- PDF
 
     private const val AZUL = 0xFF0A3D7C.toInt()
     private const val OCEANO = 0xFF0B8FCB.toInt()
@@ -370,7 +370,7 @@ object Exportador {
 
         fun espacio(h: Float) { y += h }
 
-         
+        /** Emblema de AquaCheck con el nombre al lado y una línea de color debajo. */
         fun encabezado(emblema: android.graphics.Bitmap?) {
             val c = canvas!!
             val h = 46f
@@ -394,7 +394,7 @@ object Exportador {
             y += 26f
         }
 
-         
+        /** Franja de color con el resultado general. */
         fun recuadro(texto: String, color: Int) {
             asegurar(34f)
             val c = canvas!!
@@ -434,7 +434,7 @@ object Exportador {
             y += layout.height + 4f
         }
 
-         
+        /** Nombre del punto y su estado; si no caben en una línea, el estado pasa a la siguiente. */
         fun lineaEstado(nombre: String, estado: String, color: Int) {
             val etiqueta = "· $estado"
             val paintEstado = paint(10.5f, negrita = true, colorTexto = color)

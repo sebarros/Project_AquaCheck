@@ -1,6 +1,6 @@
 package cl.aquacheck.ui.components
 
- 
+// ARCHIVO: Barra inferior flotante: Inicio y Cuenta a los lados y, al centro, la acción principal según el rol.
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
@@ -44,16 +44,16 @@ import cl.aquacheck.model.Rol
 import cl.aquacheck.ui.theme.AzulMarino
 import cl.aquacheck.ui.theme.AzulSuave
 
- 
+/** Las dos secciones fijas de la barra. El historial no es una pestaña: se abre desde el inicio o desde la acción central. */
 enum class TabPrincipal(val etiqueta: String, val icono: ImageVector, val iconoActivo: ImageVector) {
     INICIO("Inicio", Icons.Outlined.Home, Icons.Filled.Home),
     CUENTA("Cuenta", Icons.Outlined.Person, Icons.Filled.Person)
 }
 
- 
+/** Botón central de la barra. */
 data class AccionCentral(val etiqueta: String, val icono: ImageVector)
 
- 
+/** El supervisor inicia una faena; el administrador, que solo consulta, va directo al historial. */
 fun Rol.accionCentral(): AccionCentral = when (this) {
     Rol.SUPERVISOR -> AccionCentral("Nueva faena", Icons.Filled.Add)
     Rol.JEFE_CENTRO, Rol.ADMIN -> AccionCentral("Historial", Icons.Filled.History)
@@ -73,7 +73,7 @@ fun AquaBottomBar(
             .padding(start = 20.dp, end = 20.dp, bottom = 10.dp)
             .height(88.dp)
     ) {
-         
+        // Cápsula flotante
         Surface(
             modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(66.dp),
             shape = RoundedCornerShape(30.dp),
@@ -88,7 +88,7 @@ fun AquaBottomBar(
             }
         }
 
-         
+        // Acción principal, elevada sobre la cápsula
         Surface(
             onClick = onAccion,
             modifier = Modifier.align(Alignment.TopCenter).size(62.dp),

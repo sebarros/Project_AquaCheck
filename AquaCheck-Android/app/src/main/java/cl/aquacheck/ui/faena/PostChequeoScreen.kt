@@ -1,6 +1,6 @@
 package cl.aquacheck.ui.faena
 
- 
+// ARCHIVO: Post-chequeo: condición final de cada buzo y datos del dispositivo de seguimiento de la inmersión.
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -55,7 +55,7 @@ fun PostChequeoScreen(id: Long, onVolver: () -> Unit, onGuardado: () -> Unit, vm
     val state by vm.uiState.collectAsStateWithLifecycle()
     var observacion by rememberSaveable { mutableStateOf("") }
     var intento by rememberSaveable { mutableStateOf(false) }
-     
+    // Campos de todos los buzos con clave "{idBuzo}:{campo}"; sobreviven a la rotación de pantalla
     val campos = rememberSaveable(
         saver = mapSaver(
             save = { mapa: SnapshotStateMap<String, String> -> mapa.toMap() },
@@ -70,7 +70,7 @@ fun PostChequeoScreen(id: Long, onVolver: () -> Unit, onGuardado: () -> Unit, vm
     fun guardar() {
         intento = true
         vm.guardarPost(campos, observacion) { archivo ->
-             
+            // Al guardar el cierre se abre el correo con el PDF adjunto y los destinatarios ya cargados
             if (archivo != null) {
                 val registro = state.registro
                 Exportador.enviarPorCorreo(
@@ -97,7 +97,7 @@ fun PostChequeoScreen(id: Long, onVolver: () -> Unit, onGuardado: () -> Unit, vm
             }
 
             AquaCard(espacio = 8.dp) {
-                DatoFila("Faena", "${state.registro?.centro ?: "…"} · ${state.registro?.profundidad ?: 0} m previstos", Icons.Outlined.Business)
+                DatoFila("Faena", "${state.registro?.centro ?: "…"} · ${state.registro?.profundidad ?: 0} m / ${state.registro?.tiempoPrevisto ?: 0} min previstos", Icons.Outlined.Business)
             }
 
             state.participantes.forEach { p ->
@@ -108,13 +108,13 @@ fun PostChequeoScreen(id: Long, onVolver: () -> Unit, onGuardado: () -> Unit, vm
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     Selector(
                         "Condición final", Reglas.CONDICIONES_POST, valor("condicion"),
-                        { campos[clave("condicion")] = it }, errores[clave("condicion")]
+                        { seleccion -> campos[clave("condicion")] = seleccion; if(seleccion == "No realizó inmersión") listOf("profundidad","tiempo","vDesc","vAsc").forEach { campos.remove(clave(it)) } }, errores[clave("condicion")]
                     )
                     CampoTexto(
                         valor("saturacion"), { campos[clave("saturacion")] = it.filter(Char::isDigit).take(3) }, "Saturación final (opcional)",
                         error = errores[clave("saturacion")], teclado = KeyboardType.Number, sufijo = "%"
                     )
-                    if (p.funcion == FuncionBuzo.OPERATIVO) {
+                    if ((state.registro?.asistente?.isNotBlank() == true || p.funcion == FuncionBuzo.OPERATIVO) && valor("condicion") != "No realizó inmersión") {
                         Text("Dispositivo de seguimiento", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 4.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             CampoTexto(

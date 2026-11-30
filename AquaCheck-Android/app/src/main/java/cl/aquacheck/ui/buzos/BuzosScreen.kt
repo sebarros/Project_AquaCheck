@@ -1,6 +1,6 @@
 package cl.aquacheck.ui.buzos
 
- 
+// ARCHIVO: Registro de buzos: lista con búsqueda, filtros por categoría y habilitación, y acceso a la ficha.
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column

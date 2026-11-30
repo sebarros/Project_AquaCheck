@@ -1,6 +1,6 @@
 package cl.aquacheck.data.remote
 
-fun ItemRemoto.corregible(): Boolean = estado in setOf("OBSERVADO", "NO_CUMPLE") && cl.aquacheck.util.ChecklistBase.items.any { it.nombre == nombre && !it.critico }
+fun ItemRemoto.corregible(): Boolean = estado in setOf("OBSERVADO", "NO_CUMPLE") && cl.aquacheck.util.ChecklistBase.todas.any { it.nombre == nombre && !it.critico }
 
 class RevisionRepository(private val api: AquaApi) {
     suspend fun cargar() = BandejaRemota(api.faenas(), api.alertas(), api.centros())
@@ -16,6 +16,7 @@ class RevisionRepository(private val api: AquaApi) {
         val items = f.datos.items.mapIndexed { i, item -> if (i in seleccion) item.copy(estado = "CUMPLE", observacion = comentario.trim()) else item }
         return api.corregir(f.id, CorreccionRemota(f.version, items, comentario.trim()))
     }
+    suspend fun decidir(f: FaenaRemota, accion: String, comentario: String) = api.decidir(f.id, DecisionRemota(f.version, accion, comentario.trim()))
     suspend fun revisar(id: String) = api.revisar(id)
 }
 data class BandejaRemota(val faenas: List<FaenaRemota> = emptyList(), val alertas: List<AlertaRemota> = emptyList(), val centros: List<CentroRemoto> = emptyList(), val buzos: List<BuzoRemoto> = emptyList())

@@ -10,7 +10,7 @@ plugins {
     jacoco
 }
 
- 
+// Datos de firma opcionales (archivo keystore.properties en la raíz, fuera de git)
 val keystoreProps = Properties().apply {
     val archivo = rootProject.file("keystore.properties")
     if (archivo.exists()) archivo.inputStream().use { load(it) }
@@ -24,8 +24,8 @@ android {
         applicationId = "cl.aquacheck"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "1.1"
+        versionCode = 3
+        versionName = "2.0"
         val apiUrl = providers.gradleProperty("AQUACHECK_API_URL").orElse("https://localhost:8080/").get()
         require(apiUrl.startsWith("https://") || apiUrl.startsWith("http://"))
         require(apiUrl.endsWith("/"))
@@ -103,11 +103,11 @@ dependencies {
     implementation("androidx.work:work-runtime-ktx:2.10.1")
     testImplementation("io.mockk:mockk:1.14.2")
 
-     
+    // Testing unitario (src/test)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
 
-     
+    // Testing funcional/instrumentado (src/androidTest)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.runner)

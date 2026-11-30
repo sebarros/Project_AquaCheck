@@ -13,7 +13,8 @@ public final class Reglas {
         if(f.centroId()==null||!texto(f.empresaBuceo())||!texto(f.supervisorBuceo())||!rango(f.profundidad(),1,40)) rojos.add("Datos de faena incompletos");
         if(!texto(f.tipoFaena())||!si(f.astEntiende())||!si(f.astPermisos())||lista(f.pasos()).size()<3||lista(f.pasos()).size()>8||lista(f.pasos()).stream().anyMatch(p->p==null||!texto(p.descripcion())||!texto(p.medidaControl())||p.descripcion().trim().length()<5||p.medidaControl().trim().length()<5)) rojos.add("AST incompleto");
         var ps=lista(f.participantes());
-        if(ps.size()!=2||ps.stream().filter(p->p!=null&&p.funcion()==Funcion.OPERATIVO).count()!=1||ps.stream().filter(p->p!=null&&p.funcion()==Funcion.EMERGENCIA).count()!=1||ps.stream().filter(Objects::nonNull).map(Participante::buzoId).distinct().count()!=2) rojos.add("Se requieren dos buzos distintos: operativo y emergencia");
+        if(f.plan()==null&&(ps.size()!=2||ps.stream().filter(p->p!=null&&p.funcion()==Funcion.OPERATIVO).count()!=1||ps.stream().filter(p->p!=null&&p.funcion()==Funcion.EMERGENCIA).count()!=1||ps.stream().filter(Objects::nonNull).map(Participante::buzoId).distinct().count()!=2)) rojos.add("Se requieren dos buzos distintos: operativo y emergencia");
+        if(f.plan()!=null){rojos.addAll(AutorizacionPolicy.validarPlan(f,buzos));if(lista(f.pasos()).stream().anyMatch(p->p==null||!texto(p.riesgo())||p.riesgo().strip().length()<5))rojos.add("Falta identificación del riesgo en AST");}
         for(var p:ps){
             if(p==null){rojos.add("Participante inválido");continue;}
             var b=p.buzoId()==null?null:buzos.get(p.buzoId());
@@ -25,7 +26,7 @@ public final class Reglas {
             if(!Objects.equals(b.empresa(),f.empresaBuceo())||b.categoria()==null||f.profundidad()==null||f.profundidad()>b.categoria().profundidad()) rojos.add(n+"empresa o categoría incompatible");
             salud(p,n,rojos,amarillos);
         }
-        for(var t:Checklist.ITEMS){
+        for(var t:Checklist.para(f)){
             if(t.porBuzo()) { for(var p:ps) if(p!=null) item(t,p.buzoId(),f,fotos,rojos,amarillos); }
             else item(t,null,f,fotos,rojos,amarillos);
         }

@@ -1,6 +1,6 @@
 package cl.aquacheck.ui.faena
 
- 
+// ARCHIVO: Confirmación del registro guardado, con descarga del informe y accesos rápidos.
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -65,13 +65,13 @@ fun ConfirmacionScreen(id: Long, onInicio: () -> Unit, onDetalle: () -> Unit, on
     var descargando by remember { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
 
-     
+    // El check aparece con un pequeño rebote al entrar
     val escala = remember { Animatable(0.6f) }
     LaunchedEffect(Unit) { escala.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy)) }
 
     EfectosMensajes(state.mensaje, state.archivo, snackbar, vm::consumirMensaje, vm::consumirArchivo)
 
-     
+    // Respaldo automático: al registrar la faena se guarda un PDF en Descargas/AquaCheck (una sola vez)
     var respaldado by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(registro?.id, registro?.cerrado) {
         if (registro != null && registro.cerrado && !respaldado) {
@@ -80,7 +80,7 @@ fun ConfirmacionScreen(id: Long, onInicio: () -> Unit, onDetalle: () -> Unit, on
         }
     }
 
-     
+    // Envío del informe por correo (abre el selector de apps de correo con el PDF adjunto)
     val context = LocalContext.current
     LaunchedEffect(state.archivoCorreo) {
         state.archivoCorreo?.let { archivo ->
@@ -103,7 +103,7 @@ fun ConfirmacionScreen(id: Long, onInicio: () -> Unit, onDetalle: () -> Unit, on
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             IconoCirculo(Icons.Default.CheckCircle, if (registro?.cerrado == true) Verde else cl.aquacheck.ui.theme.Ambar, tamano = 52.dp, modifier = Modifier.scale(escala.value))
-            Text(if (registro?.cerrado == true && registro.syncEstado == "SINCRONIZADO") "Pre-chequeo validado" else "Registro recibido localmente", style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+            Text(if (registro?.cerrado == true && registro.syncEstado == "SINCRONIZADO") "Pre-chequeo validado" else if (registro?.syncEstado == "POR_AUTORIZAR") "Pendiente de autorización" else "Registro recibido localmente", style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
             Text(
                 registro?.syncMensaje?.takeIf { it.isNotBlank() } ?: "Pendiente de sincronizar. No representa aprobación.",
                 style = MaterialTheme.typography.bodyMedium,

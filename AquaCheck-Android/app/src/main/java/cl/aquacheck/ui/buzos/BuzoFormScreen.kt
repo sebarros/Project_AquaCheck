@@ -1,6 +1,6 @@
 package cl.aquacheck.ui.buzos
 
- 
+// ARCHIVO: Ficha de un buzo (nueva o existente) con validación de los campos obligatorios.
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -62,7 +62,7 @@ fun BuzoFormScreen(id: Long, onVolver: () -> Unit, onGuardado: () -> Unit, vm: B
     var cargado by rememberSaveable { mutableStateOf(false) }
     var intento by rememberSaveable { mutableStateOf(false) }
 
-     
+    // Se limpian los errores de otra pantalla al entrar y se precarga la ficha existente una sola vez
     DisposableEffect(Unit) {
         vm.limpiarErrores()
         onDispose { }

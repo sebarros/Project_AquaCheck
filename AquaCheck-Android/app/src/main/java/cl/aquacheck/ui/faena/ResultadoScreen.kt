@@ -1,6 +1,6 @@
 package cl.aquacheck.ui.faena
 
- 
+// ARCHIVO: Paso 4: resultado preliminar del pre-chequeo con resumen de ítems y alertas detectadas.
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -66,16 +66,16 @@ fun ResultadoScreen(id: Long, onInicio: () -> Unit, onConfirmado: () -> Unit, vm
     val noCumplen = state.items.count { it.estado == EstadoItem.NO_CUMPLE }
     val nivelSalud = Reglas.peorNivel(state.participantes.map { Reglas.nivelDe(it) })
     val resultado = when {
-        registro == null || !registro.astCompletado || state.participantes.size != 2 || state.participantes.any { !it.saludRegistrada } || Reglas.erroresChecklist(state.items).isNotEmpty() || Reglas.evidenciasFaltantes(registro).isNotEmpty() || nivelSalud == NivelSalud.ALERTA -> Resultado.REQUIERE_REVISION
+        registro == null || !registro.astCompletado || (if (registro.asistente.isNotBlank()) state.participantes.size < 3 else state.participantes.size != 2) || state.participantes.any { !it.saludRegistrada } || Reglas.erroresChecklist(state.items).isNotEmpty() || Reglas.evidenciasFaltantes(registro).isNotEmpty() || nivelSalud == NivelSalud.ALERTA -> Resultado.REQUIERE_REVISION
         else -> Reglas.calcularResultado(state.items, nivelSalud)
     }
     val alertas = Reglas.alertas(state.items, state.participantes.associate { it.id to it.nombre })
 
-     
-     
+    // Desde aquí no se vuelve a revisar: los datos ya están completos y la salida es el registro o el inicio.
+    // (La faena queda como borrador y se puede retomar desde el inicio.)
     BackHandler(onBack = onInicio)
 
-     
+    // Mensajes del ViewModel (por ejemplo, si falta completar algo al registrar)
     LaunchedEffect(state.mensaje) {
         state.mensaje?.let {
             snackbar.showSnackbar(it)

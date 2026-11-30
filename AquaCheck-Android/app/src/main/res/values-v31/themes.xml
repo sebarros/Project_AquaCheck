@@ -1,5 +1,5 @@
 <resources>
-    
+    <!-- Pantalla de arranque de Android 12+: fondo blanco con el emblema de AquaCheck -->
     <style name="Theme.AquaCheck" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/fondo</item>
         <item name="android:statusBarColor">@android:color/transparent</item>

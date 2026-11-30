@@ -1,6 +1,6 @@
 package cl.aquacheck.ui.historial
 
- 
+// ARCHIVO: Detalle completo de una faena y acciones según rol y estado.
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -90,6 +90,7 @@ fun DetalleScreen(
     onPostChequeo: () -> Unit,
     onEliminado: () -> Unit,
     onInicio: () -> Unit,
+    onRemoto: (String) -> Unit = {},
     vm: PreChequeoViewModel = viewModel()
 ) {
     LaunchedEffect(id) { vm.cargar(id) }
@@ -113,6 +114,7 @@ fun DetalleScreen(
                 } else if (rol == Rol.SUPERVISOR && registro.cerrado && registro.syncEstado == "SINCRONIZADO" && !registro.postCompletado) {
                     BotonPrimario("Registrar post-chequeo", onClick = onPostChequeo)
                 }
+                if (registro.remotoId.isNotBlank() && registro.syncEstado in setOf("POR_AUTORIZAR", "RECHAZADA", "BLOQUEADO", "SINCRONIZADO")) BotonSecundario("Consultar revisión en línea", onClick = { onRemoto(registro.remotoId) })
                 if (rol == Rol.SUPERVISOR && registro.syncEstado == "ERROR") BotonPrimario("Reintentar sincronización", onClick = vm::reintentarSync)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (rol == Rol.SUPERVISOR && !registro.cerrado && registro.remotoId.isBlank()) {
@@ -241,7 +243,7 @@ fun DetalleScreen(
 }
 
 @Composable
-private fun SeccionDetalle(titulo: String, subtitulo: String, expandida: Boolean, onClick: () -> Unit) {
+internal fun SeccionDetalle(titulo: String, subtitulo: String, expandida: Boolean, onClick: () -> Unit) {
     AquaCard(onClick = onClick, fondo = if (expandida) MaterialTheme.colorScheme.primaryContainer else Color.White,
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 9.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -334,7 +336,7 @@ private fun BuzoResumen(p: Participante, profundidadPrevista: Int) {
 }
 
 @Composable
-private fun Dato(etiqueta: String, valor: String, modifier: Modifier = Modifier) {
+internal fun Dato(etiqueta: String, valor: String, modifier: Modifier = Modifier) {
     Column(modifier.clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(10.dp)) {
         Text(etiqueta, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(valor, style = MaterialTheme.typography.titleSmall)

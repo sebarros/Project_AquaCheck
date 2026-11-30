@@ -1,6 +1,6 @@
 package cl.aquacheck.ui.faena
 
- 
+// ARCHIVO: Paso 1 del flujo: datos de la faena, equipo de buceo (operativo y emergencia) y registro automático.
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -60,15 +60,29 @@ fun NuevaFaenaScreen(
 ) {
     val state by vm.uiState.collectAsStateWithLifecycle()
     val buzos by buzosVm.uiState.collectAsStateWithLifecycle()
+    val app=androidx.compose.ui.platform.LocalContext.current.applicationContext as cl.aquacheck.AquaCheckApp
+    var centrosDisponibles by remember { mutableStateOf(Catalogos.centros) }
+    LaunchedEffect(usuario.usuario) {
+        val copia=app.historialCompartido.cache(usuario)
+        copia?.datos?.centros?.map { it.nombre }?.takeIf { it.isNotEmpty() }?.let { centrosDisponibles=it }
+        try { app.sesionRepository.actual()?.second?.centros()?.map { it.nombre }?.let { centrosDisponibles=it } } catch(e:kotlinx.coroutines.CancellationException){throw e} catch(e:Exception) { }
+    }
     var centro by rememberSaveable { mutableStateOf("") }
     var empresa by rememberSaveable { mutableStateOf("") }
     var supervisorBuceo by rememberSaveable { mutableStateOf("") }
     var profundidad by rememberSaveable { mutableStateOf("") }
     var operativoId by rememberSaveable { mutableStateOf<Long?>(null) }
     var emergenciaId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var asistente by rememberSaveable { mutableStateOf("") }
+    var adicionales by rememberSaveable { mutableStateOf(arrayListOf<Long>()) }
+    var tiempo by rememberSaveable { mutableStateOf("") }
+    var tabla by rememberSaveable { mutableStateOf("") }
+    var limite by rememberSaveable { mutableStateOf("") }
+    var referencia by rememberSaveable { mutableStateOf("") }
+    var revisada by rememberSaveable { mutableStateOf(false) }
 
-     
-     
+    // Fecha y hora automáticas (solo lectura): el reloj de la pantalla avanza solo; el registro
+    // toma su sello de tiempo en el instante en que se crea (ver PreChequeoViewModel.crear).
     var ahora by remember { mutableStateOf(Reglas.marcaTiempo()) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -77,7 +91,7 @@ fun NuevaFaenaScreen(
         }
     }
 
-     
+    // Solo se ofrecen los buzos de la empresa elegida; la etiqueta avisa si no están habilitados.
     val deLaEmpresa = buzos.buzos.filter { it.empresa == empresa }
     fun etiqueta(b: Buzo): String {
         val estado = if (Reglas.estaHabilitado(b)) "" else " · No habilitado"
@@ -91,7 +105,7 @@ fun NuevaFaenaScreen(
             BotonPrimario(
                 "Crear faena y planificar el AST",
                 onClick = {
-                    vm.crear(centro, empresa, supervisorBuceo, profundidad, operativo, emergencia, usuario.nombre, onCreado)
+                    vm.crear(centro, empresa, supervisorBuceo, profundidad, operativo, emergencia, usuario.nombre, asistente, deLaEmpresa.filter { it.id in adicionales }, tiempo, tabla, referencia, revisada, limite, onCreado)
                 },
                 icono = Icons.AutoMirrored.Filled.ArrowForward
             )
@@ -109,7 +123,7 @@ fun NuevaFaenaScreen(
 
             AquaCard(espacio = 8.dp) {
                 Text("Faena", style = MaterialTheme.typography.titleMedium)
-                Selector("Centro de operación", Catalogos.centros, centro, { centro = it }, state.errores["centro"], Icons.Outlined.Business)
+                Selector("Centro de operación", centrosDisponibles, centro, { centro = it }, state.errores["centro"], Icons.Outlined.Business)
                 Selector(
                     "Empresa de buceo", Catalogos.empresasBuceo, empresa,
                     { nueva ->
@@ -117,6 +131,7 @@ fun NuevaFaenaScreen(
                             empresa = nueva
                             operativoId = null
                             emergenciaId = null
+                            adicionales = arrayListOf()
                         }
                     },
                     state.errores["empresa"], Icons.Outlined.Engineering
@@ -125,6 +140,7 @@ fun NuevaFaenaScreen(
                     supervisorBuceo, { supervisorBuceo = it.take(60) }, "Supervisor de buceo",
                     error = state.errores["supervisorBuceo"], icono = Icons.Outlined.Badge, imeAction = ImeAction.Next
                 )
+                CampoTexto(asistente, { asistente = it.take(60) }, "Asistente de superficie", error = state.errores["asistente"])
                 CampoTexto(
                     profundidad, { profundidad = it.filter(Char::isDigit).take(2) }, "Profundidad prevista",
                     error = state.errores["profundidad"], teclado = KeyboardType.Number, icono = Icons.Outlined.Straighten,
@@ -133,10 +149,11 @@ fun NuevaFaenaScreen(
             }
 
             cl.aquacheck.ui.components.MarineCard(centro)
+            if(centro.isNotBlank()) cl.aquacheck.ui.components.PuertoCard(centro)
             AquaCard(espacio = 8.dp) {
                 Text("Equipo de buceo", style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "Cada faena exige un buzo operativo y otro de emergencia, equipado y listo para el rescate.",
+                    "Mínimo cinco integrantes: supervisor, asistente, dos operativos y emergencia. Los dos primeros permanecen en superficie.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -153,9 +170,32 @@ fun NuevaFaenaScreen(
                         { elegido -> emergenciaId = deLaEmpresa.firstOrNull { etiqueta(it) == elegido }?.id },
                         state.errores["emergencia"], Icons.Outlined.Support
                     )
+                    Text("Operativos adicionales (mínimo uno)", style = MaterialTheme.typography.titleSmall)
+                    deLaEmpresa.filter { it.id != operativoId && it.id != emergenciaId }.forEach { b ->
+                        androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            androidx.compose.material3.Checkbox(checked = b.id in adicionales, onCheckedChange = { marcado -> adicionales = ArrayList(if(marcado) adicionales + b.id else adicionales.filter { it != b.id }) })
+                            Text(etiqueta(b))
+                        }
+                    }
+                    state.errores["adicionales"]?.let { Text(it,color=MaterialTheme.colorScheme.error) }
                 }
             }
 
+            AquaCard(espacio = 8.dp) {
+                Text("Planificación de inmersión · simulación", style = MaterialTheme.typography.titleMedium)
+                CampoTexto(tiempo, { tiempo = it.filter(Char::isDigit).take(3); revisada=false }, "Tiempo de fondo previsto (min)", teclado=KeyboardType.Number)
+                CampoTexto(limite, { limite=it.filter(Char::isDigit).take(3); revisada=false }, "Límite declarado de referencia (min)", teclado=KeyboardType.Number)
+                Text("Valor académico ingresado tras revisar la tabla. No calculado por la app.", style=MaterialTheme.typography.bodySmall)
+                Selector("Tabla de referencia", listOf("ESPANOLA", "AMERICANA"), tabla, { tabla=it; revisada=false })
+                CampoTexto(referencia, { referencia=it.take(200); revisada=false }, "Referencia revisada / inmersiones previas", lineas=3)
+                androidx.compose.foundation.layout.Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically) {
+                    androidx.compose.material3.Checkbox(revisada, { revisada=it })
+                    Text("Confirmo la revisión del plan académico; no autoriza buceo real")
+                }
+                val uri=androidx.compose.ui.platform.LocalUriHandler.current
+                androidx.compose.material3.TextButton(onClick={ uri.openUri("https://www.directemar.cl/directemar/site/docs/20210827/20210827121836/8330_1_160821_directemar.pdf") }) { Text("Consultar tablas DIRECTEMAR") }
+                state.errores["plan"]?.let { Text(it,color=MaterialTheme.colorScheme.error) }
+            }
             AquaCard(espacio = 8.dp) {
                 Text("Registro automático", style = MaterialTheme.typography.titleMedium)
                 DatoFila("Fecha y hora", "${ahora.first} · ${ahora.second}", Icons.Outlined.AccessTime)

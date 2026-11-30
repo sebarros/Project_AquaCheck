@@ -1,6 +1,6 @@
 package cl.aquacheck.ui.historial
 
- 
+// ARCHIVO: Historial de faenas: búsqueda por texto y filtros por estado o resultado.
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -64,7 +64,7 @@ fun HistorialScreen(onVolver: () -> Unit, onDetalle: (Long) -> Unit, onRemota: (
         topBar = { AquaTopBar("Historial de faenas", onVolver, acciones = { IconButton(onClick = vm::actualizar, enabled = !state.cargando) { Icon(Icons.Default.Refresh, "Actualizar historial") } }) }
     ) { padding ->
         Column(Modifier.padding(padding)) {
-             
+            // Búsqueda y filtros (fijos arriba; solo la lista se desplaza)
             Column(Modifier.padding(horizontal = 16.dp).padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(
                     value = state.busqueda,

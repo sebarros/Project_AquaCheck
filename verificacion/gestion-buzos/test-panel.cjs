@@ -2,7 +2,7 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
 const source=fs.readFileSync(process.argv[2],'utf8');
 const fields={}; const get=id=>fields[id]??(fields[id]={value:'',addEventListener(){}});
 const ctx=vm.createContext({document:{getElementById:get,querySelectorAll:()=>[]},console,Number,Error});
- 
+// Prevent initial network request; evaluate the full script and test actual form serialization.
 vm.runInContext(source.replace(/refresh\(\);\s*$/,''),ctx);
 const set=(id,value)=>get(id).value=String(value);
 Object.entries({diverName:'  Buzo ficticio de prueba  ',diverCompany:'Buceo Austral Ltda.',diverCategory:'INTERMEDIO',diverAge:48,diverImc:24.5,diverScore:86,diverExam:'true',diverStress:'false',diverRestriction:'  Observación  '}).forEach(([id,value])=>set(id,value));

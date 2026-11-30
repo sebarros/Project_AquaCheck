@@ -1,6 +1,6 @@
 package cl.aquacheck.ui.components
 
- 
+// ARCHIVO: Captura de fotos con la cámara (sin galería) reutilizable por las pantallas de evidencia.
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -13,10 +13,10 @@ import androidx.compose.ui.platform.LocalContext
 import cl.aquacheck.util.Almacenamiento
 import java.io.File
 
- 
-
-
-
+/**
+ * Devuelve una función que abre la cámara. Al tomar la foto se llama a [onFoto] con el archivo; si el usuario
+ * cancela, el archivo temporal se borra. [onError] se llama si no se puede abrir la cámara.
+ */
 @Composable
 fun rememberCamara(onFoto: (File) -> Unit, onError: () -> Unit): () -> Unit {
     val context = LocalContext.current

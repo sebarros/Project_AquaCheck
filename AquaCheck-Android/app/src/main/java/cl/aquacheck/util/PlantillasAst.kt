@@ -1,6 +1,12 @@
 package cl.aquacheck.util
 
 object PlantillasAst {
+    fun riesgo(tipo: String, i: Int): String = when(i) {
+        0 -> "Riesgos de coordinación y planificación insuficiente"
+        1 -> "Riesgos por condiciones de equipos o entorno no verificadas"
+        2, 3 -> "Riesgos específicos de ${tipo.ifBlank { "la tarea" }} pendientes de revisión"
+        else -> "Riesgos de omitir novedades en el cierre del registro"
+    }
     fun descripciones(tipo: String): List<String> = listOf(
         "Revisar la planificación, el área de trabajo y los recursos asignados",
         "Verificar los equipos y las condiciones previas de la faena",

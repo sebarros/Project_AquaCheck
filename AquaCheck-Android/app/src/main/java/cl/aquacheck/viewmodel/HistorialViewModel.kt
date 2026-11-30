@@ -1,6 +1,6 @@
 package cl.aquacheck.viewmodel
 
- 
+// ARCHIVO: ViewModel del historial: lista de registros con búsqueda y filtro por estado o resultado.
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
@@ -17,7 +17,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
- 
+/** Filtros del historial: todos, los que aún están en proceso o uno de los tres resultados. */
 enum class FiltroHistorial(val etiqueta: String) {
     TODOS("Todos"),
     EN_PROCESO("En proceso"),
@@ -44,7 +44,7 @@ data class HistorialUiState(
     val cargando: Boolean = false,
     val error: String? = null
 ) {
-     
+    /** Lista ya filtrada por texto (buzo, centro, fecha o supervisor) y por el filtro elegido. */
     val visibles: List<PreChequeo>
         get() {
             val texto = busqueda.trim()
@@ -81,7 +81,7 @@ class HistorialViewModel(app: Application) : AndroidViewModel(app) {
     val uiState: StateFlow<HistorialUiState> = _uiState.asStateFlow()
 
     init {
-         
+        // Room emite una lista nueva cada vez que cambia la tabla.
         viewModelScope.launch {
             repo.todos().collect { lista -> _uiState.update { it.copy(registros = lista.filter { r -> r.syncOwner.isBlank() || r.syncOwner == (app as AquaCheckApp).sesionRepository.actual()?.first?.usuario }) } }
         }

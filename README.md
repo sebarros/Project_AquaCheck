@@ -4,6 +4,9 @@
 
 <h1 align="center">AquaCheck</h1>
 
+> **Versión 2.0 — actualización de requisitos AquaChile (MVP académico).** Revisar [MIGRACION_V2.md](MIGRACION_V2.md) antes de reemplazar archivos o desplegar. El flujo V2 exige dotación, planificación, verificación manual de SITPORT y revisión del jefe incluso si el resultado automático es verde. La aprobación es únicamente interna y simulada; no autoriza inmersiones reales. Los resultados de pruebas de la versión 2 están en `verificacion/v2/`. No se ha medido todavía la cobertura completa de esta versión. Las secciones históricas de este README se conservan como contexto; ante diferencias prevalece la guía V2.
+
+
 <p align="center">
   <strong>Sistema de gestión y trazabilidad de controles de seguridad en operaciones de buceo</strong>
 </p>

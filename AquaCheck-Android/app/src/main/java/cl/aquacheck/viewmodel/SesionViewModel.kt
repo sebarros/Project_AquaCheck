@@ -32,5 +32,6 @@ class SesionViewModel(
             catch (e: Exception) { _uiState.value = SesionUiState(error = if (e is HttpException && e.code() == 401) "Usuario o clave incorrectos" else if (e is IllegalArgumentException && e.message == "Administrador: utiliza el panel web") e.message else "No se pudo conectar al servidor. Inicia sesión con conexión.") }
         }
     }
+    suspend fun restaurar(cargar: suspend () -> Usuario?): Boolean { val u=cargar() ?: return false; _uiState.value=SesionUiState(usuario=u);alIngresar();return true }
     fun cerrarSesion() { salir(); _uiState.value = SesionUiState() }
 }

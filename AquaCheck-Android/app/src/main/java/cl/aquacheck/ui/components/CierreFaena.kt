@@ -9,8 +9,12 @@ import cl.aquacheck.model.Resultado
 @Composable
 fun CierreFaena(resultado: Resultado, disponible: Boolean, onEnviar: () -> Unit) {
     Column {
-        if (resultado != Resultado.CUMPLE) Text("Cierre bloqueado: requiere revisión", color = MaterialTheme.colorScheme.error)
-        BotonPrimario("Solicitar cierre", onClick = onEnviar, habilitado = disponible && resultado == Resultado.CUMPLE)
-        if (resultado != Resultado.CUMPLE) BotonSecundario("Registrar alerta", onClick = onEnviar, habilitado = disponible)
+        if (resultado == Resultado.REQUIERE_REVISION) {
+            Text("Bloqueada: incumplimiento crítico", color = MaterialTheme.colorScheme.error)
+            BotonSecundario("Registrar alerta", onClick = onEnviar, habilitado = disponible)
+        } else {
+            Text("La evaluación no reemplaza la revisión del jefe de centro.")
+            BotonPrimario("Enviar al jefe de centro", onClick = onEnviar, habilitado = disponible)
+        }
     }
 }

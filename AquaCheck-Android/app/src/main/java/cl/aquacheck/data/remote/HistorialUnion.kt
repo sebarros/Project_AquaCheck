@@ -2,7 +2,7 @@ package cl.aquacheck.data.remote
 
 import cl.aquacheck.model.PreChequeo
 
- 
+// El servidor prevalece sobre una copia ya sincronizada si su cierre o bitácora cambiaron.
 fun usarVersionRemota(local: PreChequeo, remota: FaenaRemota): Boolean =
     local.remotoId.isNotBlank() && local.remotoId == remota.id && local.syncEstado == "SINCRONIZADO" &&
         (local.cerrado != remota.cerrado || local.resultado?.name != remota.evaluacion?.resultado ||

@@ -1,6 +1,6 @@
 package cl.aquacheck.ui.components
 
- 
+// ARCHIVO: Botones de AquaCheck con tamaño y forma uniformes.
 
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -38,7 +38,7 @@ private fun ContenidoBoton(texto: String, icono: ImageVector?, cargando: Boolean
     Text(texto, style = MaterialTheme.typography.labelLarge)
 }
 
- 
+/** Acción principal de la pantalla (azul marino). */
 @Composable
 fun BotonPrimario(
     texto: String,
@@ -57,7 +57,7 @@ fun BotonPrimario(
     ) { ContenidoBoton(texto, icono, cargando) }
 }
 
- 
+/** Acción secundaria con borde. */
 @Composable
 fun BotonSecundario(
     texto: String,
@@ -75,7 +75,7 @@ fun BotonSecundario(
     ) { ContenidoBoton(texto, icono, false) }
 }
 
- 
+/** Acción terciaria sin borde (volver, ver detalle). */
 @Composable
 fun BotonTexto(
     texto: String,

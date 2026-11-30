@@ -25,13 +25,14 @@ public class SecurityConfig {
         return manager;
     }
     @Bean BCryptPasswordEncoder encoder(){return new BCryptPasswordEncoder();}
-    @Bean SecurityFilterChain security(HttpSecurity http) throws Exception {
-        return http.csrf(c->c.disable()).sessionManagement(s->s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+    @Bean SecurityFilterChain security(HttpSecurity http,CuentaAuthProvider cuentas,UserDetailsService users,BCryptPasswordEncoder encoder) throws Exception {
+        var bootstrap=new org.springframework.security.authentication.dao.DaoAuthenticationProvider(users);bootstrap.setPasswordEncoder(encoder);
+        return http.authenticationProvider(cuentas).authenticationProvider(bootstrap).csrf(c->c.disable()).sessionManagement(s->s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(a->a.requestMatchers("/swagger-ui/**","/swagger-ui.html","/v3/api-docs/**").permitAll()
-                .requestMatchers("/admin", "/admin/**", "/api/v1/panel/**").hasRole("ADMIN")
+                .requestMatchers("/admin", "/admin/**", "/api/v1/panel/**", "/api/v1/usuarios", "/api/v1/usuarios/**").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.PUT,"/api/v1/alertas/**").hasRole("JEFE_CENTRO")
                 .requestMatchers(HttpMethod.GET,"/api/v1/alertas/**").hasAnyRole("ADMIN","JEFE_CENTRO","SUPERVISOR")
-                .requestMatchers(HttpMethod.POST,"/api/v1/faenas/*/revision").hasRole("JEFE_CENTRO")
+                .requestMatchers(HttpMethod.POST,"/api/v1/faenas/*/revision","/api/v1/faenas/*/decision","/api/v1/puertos/**").hasRole("JEFE_CENTRO")
                 .requestMatchers(HttpMethod.POST,"/api/v1/faenas/**").hasRole("SUPERVISOR")
                 .requestMatchers(HttpMethod.PUT,"/api/v1/faenas/**").hasRole("SUPERVISOR")
                 .requestMatchers(HttpMethod.POST,"/api/v1/buzos/**","/api/v1/centros/**").hasRole("ADMIN")

@@ -8,10 +8,10 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
- 
-
-
-
+/**
+ * Tests unitarios de las reglas de negocio de AquaCheck.
+ * No necesitan emulador porque Reglas contiene funciones puras.
+ */
 class ReglasTest {
 
     @Test

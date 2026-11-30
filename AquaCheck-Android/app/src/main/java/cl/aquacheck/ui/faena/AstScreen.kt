@@ -1,6 +1,6 @@
 package cl.aquacheck.ui.faena
 
- 
+// ARCHIVO: Paso 2: Análisis Seguro del Trabajo (AST): tipo de faena, pasos con medida de control y confirmaciones.
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -54,8 +54,8 @@ import cl.aquacheck.util.Catalogos
 import cl.aquacheck.util.Reglas
 import cl.aquacheck.viewmodel.PreChequeoViewModel
 
- 
-data class PasoForm(val descripcion: String = "", val control: String = "")
+/** Un paso del AST tal como se edita en pantalla. */
+data class PasoForm(val descripcion: String = "", val control: String = "", val riesgo: String = "")
 
 @Composable
 fun AstScreen(id: Long, onVolver: () -> Unit, onContinuar: () -> Unit, vm: PreChequeoViewModel = viewModel()) {
@@ -69,15 +69,18 @@ fun AstScreen(id: Long, onVolver: () -> Unit, onContinuar: () -> Unit, vm: PreCh
     var cargado by rememberSaveable { mutableStateOf(false) }
     var intento by rememberSaveable { mutableStateOf(false) }
     var tipoPendiente by rememberSaveable { mutableStateOf("") }
-     
+    var confirmados by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
+    val integrantes = listOfNotNull(registro?.supervisorBuceo, registro?.asistente?.takeIf { it.isNotBlank() }) + state.participantes.map { it.nombre }
+    val v2 = registro?.asistente?.isNotBlank() == true
+    // Los pasos sobreviven a la rotación de pantalla (se guardan como lista plana de textos)
     val pasos = rememberSaveable(
         saver = listSaver<SnapshotStateList<PasoForm>, String>(
-            save = { lista -> lista.flatMap { listOf(it.descripcion, it.control) } },
-            restore = { plano -> plano.chunked(2).map { PasoForm(it[0], it.getOrElse(1) { "" }) }.toMutableStateList() }
+            save = { lista -> lista.flatMap { listOf(it.descripcion, it.control, it.riesgo) } },
+            restore = { plano -> plano.chunked(3).map { PasoForm(it[0], it.getOrElse(1) { "" }, it.getOrElse(2) { "" }) }.toMutableStateList() }
         )
     ) { mutableStateListOf<PasoForm>() }
 
-     
+    // Se carga una sola vez: lo ya guardado o, si es nuevo, los pasos sugeridos para completar
     LaunchedEffect(registro, state.pasos) {
         if (registro != null && registro.id == id && !cargado) {
             cargado = true
@@ -85,8 +88,9 @@ fun AstScreen(id: Long, onVolver: () -> Unit, onContinuar: () -> Unit, vm: PreCh
                 tipo = registro.tipoFaena
                 entiende = registro.astEntiende
                 permisos = registro.astPermisos
+                confirmados = ArrayList(registro.confirmacionesAst.split("\n").filter { it.isNotBlank() })
                 pasos.clear()
-                pasos.addAll(state.pasos.map { PasoForm(it.descripcion, it.medidaControl) })
+                pasos.addAll(state.pasos.map { PasoForm(it.descripcion, it.medidaControl, it.riesgo) })
             } else {
                 pasos.clear()
                 pasos.addAll(AstBase.pasosIniciales.map { PasoForm(it, "") })
@@ -99,8 +103,9 @@ fun AstScreen(id: Long, onVolver: () -> Unit, onContinuar: () -> Unit, vm: PreCh
     fun aplicarTipo(nuevo: String) {
         tipo = nuevo
         pasos.clear()
-        pasos.addAll(PlantillasAst.descripciones(nuevo).map { PasoForm(it, "") })
+        pasos.addAll(PlantillasAst.descripciones(nuevo).mapIndexed { i, desc -> PasoForm(desc, "", PlantillasAst.riesgo(nuevo,i)) })
         entiende = false
+        confirmados = arrayListOf()
         permisos = false
         intento = false
     }
@@ -115,7 +120,7 @@ fun AstScreen(id: Long, onVolver: () -> Unit, onContinuar: () -> Unit, vm: PreCh
 
     fun guardar() {
         intento = true
-        vm.guardarAst(tipo, pasos.map { it.descripcion to it.control }, entiende, permisos, onContinuar)
+        vm.guardarAst(tipo, pasos.map { it.descripcion to it.control }, entiende && (!v2 || confirmados.toSet() == integrantes.toSet()), permisos, confirmados, pasos.map { it.riesgo }, onContinuar)
     }
 
     Scaffold(topBar = { AquaTopBar("Análisis seguro del trabajo", onVolver) }) { padding ->
@@ -156,8 +161,20 @@ fun AstScreen(id: Long, onVolver: () -> Unit, onContinuar: () -> Unit, vm: PreCh
                         paso.descripcion, { pasos[i] = paso.copy(descripcion = it.take(120)) }, "Descripción del paso",
                         error = errores["paso_${i}_desc"], lineas = 2
                     )
+                    CampoTexto(paso.riesgo, { pasos[i] = paso.copy(riesgo=it.take(200)) }, "Peligro o riesgo identificado", error=errores["paso_${i}_riesgo"], lineas=2)
+                    Text("Controles sugeridos (verificación académica)", style=MaterialTheme.typography.labelMedium)
+                    listOf("Verificación documentada del paso", "Revisión de riesgos y condiciones por responsable", "Confirmación de equipo y permisos aplicables").forEach { sugerencia ->
+                        Row(verticalAlignment=Alignment.CenterVertically) {
+                            val marcado = paso.control.split("; ").contains(sugerencia)
+                            androidx.compose.material3.Checkbox(marcado, { checked ->
+                                val partes=paso.control.split("; ").filter { it.isNotBlank() && it != sugerencia }
+                                pasos[i]=paso.copy(control=(if(checked) partes+sugerencia else partes).joinToString("; "))
+                            })
+                            Text(sugerencia,style=MaterialTheme.typography.bodySmall)
+                        }
+                    }
                     CampoTexto(
-                        paso.control, { pasos[i] = paso.copy(control = it.take(120)) }, "Medida de control",
+                        paso.control, { pasos[i] = paso.copy(control = it.take(500)) }, "Medida de control y adicionales",
                         error = errores["paso_${i}_ctrl"], lineas = 2, imeAction = ImeAction.Next
                     )
                 }
@@ -170,9 +187,14 @@ fun AstScreen(id: Long, onVolver: () -> Unit, onContinuar: () -> Unit, vm: PreCh
             AquaCard(espacio = 8.dp) {
                 Text("Confirmaciones", style = MaterialTheme.typography.titleMedium)
                 FilaConfirmacion("El equipo de buceo entiende la tarea y sus riesgos", entiende) { entiende = it }
+                if(v2) integrantes.forEach { nombre ->
+                    FilaConfirmacion("$nombre confirma comprensión", nombre in confirmados) { marcado ->
+                        confirmados=ArrayList(if(marcado) (confirmados+nombre).distinct() else confirmados.filter { it!=nombre })
+                    }
+                }
                 errores["entiende"]?.let { MensajeError(it) }
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                FilaConfirmacion("Se cuenta con los permisos necesarios para la faena", permisos) { permisos = it }
+                FilaConfirmacion("Permisos, capacitación, equipos, zona y respuesta ante emergencia verificados", permisos) { permisos = it }
                 errores["permisos"]?.let { MensajeError(it) }
             }
 

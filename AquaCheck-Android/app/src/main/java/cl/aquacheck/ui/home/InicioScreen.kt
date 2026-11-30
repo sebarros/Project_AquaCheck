@@ -1,6 +1,6 @@
 package cl.aquacheck.ui.home
 
- 
+// ARCHIVO: Pantalla de inicio: saludo, acción principal, resumen de resultados y actividad reciente.
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -127,7 +127,7 @@ fun InicioScreen(
             contentPadding = PaddingValues(horizontal = 18.dp, vertical = 18.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-             
+            // Bienvenida: el bloque azul saluda al usuario (la acción "Nueva faena" ya está en la barra inferior)
             item {
                 Row(
                     Modifier
@@ -156,7 +156,7 @@ fun InicioScreen(
 
             item { cl.aquacheck.ui.components.EstadoConexion(); cl.aquacheck.ui.components.EstadoHistorial(state.actualizado, state.desdeCache, state.cargando) }
             if (esSupervisor) item { AquaCard(onClick = onCompartidas, fondo = cl.aquacheck.ui.theme.AzulSuave) { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { Icon(Icons.Default.History, null, tint = AzulOceano); Column(Modifier.weight(1f)) { Text("Faenas y revisiones en línea", style = MaterialTheme.typography.titleMedium); Text(if(correcciones > 0) "$correcciones correcciones solicitadas" else "Historial compartido · Correcciones del jefe de centro", style = MaterialTheme.typography.bodySmall, color = if(correcciones > 0) Ambar else MaterialTheme.colorScheme.onSurfaceVariant) }; Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null) } } }
-             
+            // Pendientes del supervisor (borradores y post-chequeos)
             if (esSupervisor && (borradores.isNotEmpty() || pendientesPost.isNotEmpty())) {
                 item {
                     SeccionTitulo("Requieren tu atención", "${borradores.size + pendientesPost.size} faena(s) por completar")
@@ -169,7 +169,7 @@ fun InicioScreen(
                 }
             }
 
-             
+            // Resumen
             item { SeccionTitulo("Resumen de faenas", "${registros.size + compartidas.size} registro(s) almacenado(s)") }
             item {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -191,7 +191,7 @@ fun InicioScreen(
                 }
             }
 
-             
+            // Acceso al historial completo (búsqueda y filtros)
             item {
                 AquaCard(onClick = onHistorial) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -209,7 +209,7 @@ fun InicioScreen(
                 }
             }
 
-             
+            // Registro de buzos y su habilitación
             item {
                 AquaCard(onClick = onBuzos) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -227,7 +227,7 @@ fun InicioScreen(
                 }
             }
 
-             
+            // Actividad reciente
             item {
                 SeccionTitulo("Actividad reciente", "Últimos registros de la aplicación") {
                     if (registros.size + compartidas.size > 4) TextButton(onClick = onHistorial) { Text("Ver todo") }

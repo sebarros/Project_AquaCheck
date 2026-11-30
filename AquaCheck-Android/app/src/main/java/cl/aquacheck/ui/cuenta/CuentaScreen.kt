@@ -1,6 +1,6 @@
 package cl.aquacheck.ui.cuenta
 
- 
+// ARCHIVO: Cuenta del usuario: datos de la sesión, información de la aplicación y cierre de sesión.
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column

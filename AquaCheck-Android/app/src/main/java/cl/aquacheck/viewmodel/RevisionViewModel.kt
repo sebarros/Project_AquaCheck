@@ -32,6 +32,9 @@ class RevisionViewModel(private val repo: RevisionRepository, private val reconc
         if (!c.desdeCache) reconciliar(c.datos.faenas)
     }
     private suspend fun abrirDetalle(id: String) {
+        if (_state.value.actualizado == null) leerCopia?.invoke()?.let { previa ->
+            _state.update { it.copy(bandeja = previa.datos, actualizado = previa.actualizado, desdeCache = true) }
+        }
         val c = cargarDetalle?.invoke(id) ?: CopiaHistorial(repo.detalle(id), System.currentTimeMillis(), false)
         _state.update { it.copy(detalle = c.datos, detalleCache = c.desdeCache) }
     }
@@ -40,5 +43,6 @@ class RevisionViewModel(private val repo: RevisionRepository, private val reconc
     fun cerrar() { if (!_state.value.cargando) _state.update { it.copy(detalle = null) } }
     fun solicitar(texto: String) = ejecutar { check(!_state.value.detalleCache); val f = requireNotNull(_state.value.detalle).faena; repo.solicitar(f, texto); cargar(); abrirDetalle(f.id) }
     fun corregir(seleccion: Set<Int>, texto: String) = ejecutar { check(!_state.value.detalleCache); val f = requireNotNull(_state.value.detalle).faena; repo.corregir(f, seleccion, texto); cargar(); abrirDetalle(f.id) }
+    fun decidir(accion: String, texto: String) = ejecutar { check(!_state.value.detalleCache); val f = requireNotNull(_state.value.detalle).faena; repo.decidir(f, accion, texto); cargar(); abrirDetalle(f.id) }
     fun revisar(id: String) = ejecutar { check(!_state.value.desdeCache); repo.revisar(id); cargar() }
 }

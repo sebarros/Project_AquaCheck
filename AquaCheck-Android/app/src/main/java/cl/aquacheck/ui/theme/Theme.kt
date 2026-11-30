@@ -1,6 +1,6 @@
 package cl.aquacheck.ui.theme
 
- 
+// ARCHIVO: Tema Material 3 de AquaCheck: fondo blanco y colores de la marca.
 
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -10,10 +10,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
- 
-
-
-
+/**
+ * Todos los "surfaceContainer" se fijan en blanco: Material 3 los usa para tarjetas, barra de navegación,
+ * diálogos y menús, y sin esto tomarían tonos grisáceos del esquema base y romperían el fondo blanco.
+ */
 private val Colores = lightColorScheme(
     primary = AzulAccion,
     onPrimary = Color.White,

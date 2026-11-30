@@ -1,6 +1,6 @@
 package cl.aquacheck.ui.components
 
- 
+// ARCHIVO: Tarjeta de evidencia fotográfica general de la faena (equipo, buzos equipados, check firmado).
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable

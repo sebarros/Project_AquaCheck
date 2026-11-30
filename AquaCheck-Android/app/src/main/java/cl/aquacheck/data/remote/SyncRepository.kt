@@ -45,7 +45,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
             if (!copia.desdeCache) app.buzoRepositorio.actualizarCatalogo(copia.datos.buzos)
             if (!copia.desdeCache && usuario.rol == Rol.SUPERVISOR) app.syncRepository.reconciliar(usuario.usuario, api, copia.datos.faenas)
         } catch (e: CancellationException) { throw e }
-        catch (e: Exception) {   }
+        catch (e: Exception) { /* La descarga no elimina operaciones pendientes. */ }
         return if (enviados) Result.success() else Result.retry()
     }
 }
@@ -75,7 +75,7 @@ class SyncRepository(private val db: AquaCheckDatabase, private val context: Con
         return !reintentar
     }
     suspend fun reconciliar(owner: String, api: AquaApi, remotas: List<FaenaRemota>) {
-        val locales = dao.observarTodos().first().filter { it.syncOwner == owner && it.syncEstado == "BLOQUEADO" }
+        val locales = dao.observarTodos().first().filter { it.syncOwner == owner && it.syncEstado in setOf("BLOQUEADO", "POR_AUTORIZAR", "RECHAZADA") }
         if (locales.isEmpty()) return
         val buzos = api.buzos()
         for (local in locales) {
@@ -83,7 +83,7 @@ class SyncRepository(private val db: AquaCheckDatabase, private val context: Con
             val e = f.evaluacion ?: continue
             db.withTransaction {
                 val actual = dao.observar(local.id).first() ?: return@withTransaction
-                if (actual.syncEstado != "BLOQUEADO") return@withTransaction
+                if (actual.syncEstado !in setOf("BLOQUEADO", "POR_AUTORIZAR", "RECHAZADA")) return@withTransaction
                 val personas = dao.observarParticipantes(local.id).first()
                 val ids = personas.associate { p -> p.id to (buzos.singleOrNull { it.nombre == p.nombre && it.empresa == local.empresaBuceo }?.id ?: return@withTransaction) }
                 val items = dao.observarItems(local.id).first()
@@ -92,7 +92,7 @@ class SyncRepository(private val db: AquaCheckDatabase, private val context: Con
                 for ((i, remoto) in pares) { dao.actualizarEstado(i.id, EstadoItem.valueOf(remoto.estado)); dao.actualizarObservacion(i.id, remoto.observacion) }
                 val cierre = f.cierre?.let { java.time.Instant.parse(it).atZone(java.time.ZoneId.systemDefault()) }
                 val conforme = f.cerrado && e.aprobado && e.resultado == "CUMPLE" && cierre != null
-                dao.actualizar(actual.copy(resultado = Resultado.valueOf(e.resultado), cerrado = conforme, cierreFecha = if(conforme) cierre?.format(Reglas.FORMATO_FECHA) else null, cierreHora = if(conforme) cierre?.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")) else null, syncEstado = if(conforme) "SINCRONIZADO" else "BLOQUEADO", syncMensaje = if(conforme) "Reevaluado y validado por servidor" else e.motivos.joinToString("\n")))
+                dao.actualizar(actual.copy(resultado = Resultado.valueOf(e.resultado), cerrado = conforme, cierreFecha = if(conforme) cierre?.format(Reglas.FORMATO_FECHA) else null, cierreHora = if(conforme) cierre?.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")) else null, syncEstado = if(conforme) "SINCRONIZADO" else estadoPendiente(e,f.estadoRevision), syncMensaje = if(conforme) "Autorización interna registrada por el jefe" else mensajePendiente(e,f.estadoRevision)))
             }
         }
     }
@@ -105,7 +105,8 @@ class SyncRepository(private val db: AquaCheckDatabase, private val context: Con
         val personasDto = personas.map { p -> PersonaRemota(ids.getValue(p.id), p.funcion.name, p.saludRegistrada, p.temperatura, p.sistolica, p.diastolica, p.saturacion, p.pulso, p.glicemia, p.sintomas, p.malDescanso, p.medicamentos, p.halito) }
         val itemsBase = items.map { i -> ItemRemoto(i.participanteId?.let { ids.getValue(it) }, i.nombre, i.estado.name, i.observacion, null) }
         val centro = api.centros().singleOrNull { it.nombre == r.centro } ?: error("Centro no registrado en servidor")
-        val base = DatosRemotos(centro.id, r.empresaBuceo, r.supervisorBuceo, r.profundidad, r.tipoFaena, r.astEntiende, r.astPermisos, pasos.map { PasoRemoto(it.descripcion,it.medidaControl) }, personasDto, itemsBase)
+        val plan = if(r.asistente.isBlank()) null else PlanRemoto(r.asistente,r.tiempoPrevisto,r.tablaReferencia,r.referenciaPlan,r.planRevisado,r.confirmacionesAst.split("\n").filter { it.isNotBlank() },r.limiteReferencia)
+        val base = DatosRemotos(centro.id, r.empresaBuceo, r.supervisorBuceo, r.profundidad, r.tipoFaena, r.astEntiende, r.astPermisos, pasos.map { PasoRemoto(it.descripcion,it.medidaControl,it.riesgo.ifBlank { null }) }, personasDto, itemsBase, plan)
         val consulta = api.faena(id)
         var remota = when {
             consulta.isSuccessful -> consulta.body() ?: error("Respuesta vacía")
@@ -115,7 +116,7 @@ class SyncRepository(private val db: AquaCheckDatabase, private val context: Con
         require(remota.supervisor == owner) { "Conflicto de responsable" }
         if (r.syncEstado == "POST_PENDIENTE") {
             require(remota.cerrado && remota.evaluacion?.aprobado == true) { "No hay aprobación del servidor" }
-            val post = personas.map { p -> BitacoraRemota(ids.getValue(p.id), p.postProfundidad,p.postTiempo,p.postVelDescenso,p.postVelAscenso,p.postCondicion,r.postObservacion) }
+            val post = personas.map { p -> BitacoraRemota(ids.getValue(p.id), p.postProfundidad,p.postTiempo,p.postVelDescenso,p.postVelAscenso,p.postCondicion,r.postObservacion,postSaturacion=p.postSaturacion) }
             if (remota.bitacoras.isEmpty()) remota = api.post(id,PostRemoto(remota.version,post))
             require(remota.bitacoras == post) { "Conflicto de bitácora: revisar servidor" }
             dao.estadoSync(r.id,"SINCRONIZADO", "Bitácora sincronizada")
@@ -123,8 +124,8 @@ class SyncRepository(private val db: AquaCheckDatabase, private val context: Con
         }
         require(remota.datos.copy(items = remota.datos.items.map { it.copy(evidenciaId = null) }) == base) { "Conflicto: datos remotos diferentes; no se sobrescribieron" }
         if (!remota.cerrado) {
-            if (remota.evaluacion?.aprobado == false) {
-                bloquear(r, remota.evaluacion!!); return
+            if (remota.evaluacion != null) {
+                bloquear(r, remota.evaluacion!!, remota.estadoRevision); return
             }
             val fotosExistentes = api.evidencias(id).map { it.id }.toSet()
             suspend fun subir(uri: String, nombre: String, itemId: Long?, buzoId: Long?, equipo: String?): String? {
@@ -144,7 +145,7 @@ class SyncRepository(private val db: AquaCheckDatabase, private val context: Con
             if (remota.datos != final) remota = api.editar(id,ActualizarRemoto(remota.version,final))
             val cierre = api.cerrar(id,CerrarRemoto(remota.version))
             if (!cierre.isSuccessful && cierre.code()!=409) throw HttpException(cierre)
-             
+            // Releer estado persistido, incluso si la respuesta del cierre fue un bloqueo.
             val actual = api.faena(id)
             if (!actual.isSuccessful) throw HttpException(actual)
             remota = actual.body() ?: error("Respuesta vacía")
@@ -155,9 +156,11 @@ class SyncRepository(private val db: AquaCheckDatabase, private val context: Con
             val fecha = sello.format(Reglas.FORMATO_FECHA)
             val hora = sello.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))
             db.withTransaction { dao.actualizar(r.copy(resultado=cl.aquacheck.model.Resultado.CUMPLE,cerrado=true,cierreFecha=fecha,cierreHora=hora,syncEstado="SINCRONIZADO",syncMensaje="Validado por servidor")) }
-        } else bloquear(r,e)
+        } else bloquear(r,e,remota.estadoRevision)
     }
-    private suspend fun bloquear(r: PreChequeo,e: EvaluacionRemota) {
-        dao.actualizar(r.copy(resultado=cl.aquacheck.model.Resultado.valueOf(e.resultado),cerrado=false,syncEstado="BLOQUEADO",syncMensaje=e.motivos.joinToString("\n")))
+    private fun estadoPendiente(e: EvaluacionRemota, revision: String?) = when { revision == "RECHAZADA" -> "RECHAZADA"; e.aprobado -> "POR_AUTORIZAR"; else -> "BLOQUEADO" }
+    private fun mensajePendiente(e: EvaluacionRemota, revision: String?) = when { revision == "RECHAZADA" -> "Rechazada por el jefe de centro"; e.aprobado -> "Pendiente de autorización del jefe de centro"; else -> e.motivos.joinToString("\n") }
+    private suspend fun bloquear(r: PreChequeo,e: EvaluacionRemota,revision:String?) {
+        dao.actualizar(r.copy(resultado=Resultado.valueOf(e.resultado),cerrado=false,syncEstado=estadoPendiente(e,revision),syncMensaje=mensajePendiente(e,revision)))
     }
 }

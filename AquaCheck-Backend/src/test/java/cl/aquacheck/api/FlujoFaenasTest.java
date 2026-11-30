@@ -29,8 +29,12 @@ class FlujoFaenasTest {
     private Caso caso(long centro, Estado estado) {
         UUID id=UUID.randomUUID();
         var fotos=new ArrayList<Evidencia>(); var items=new ArrayList<Item>();
+        var ps=List.of(CasosReglas.persona(1,Funcion.OPERATIVO,false,98),CasosReglas.persona(2,Funcion.EMERGENCIA,false,98),CasosReglas.persona(3,Funcion.OPERATIVO,false,98));
+        var plan=new Plan("Asistente ficticio",30,"ESPANOLA","Referencia académica simulada",true,List.of("Supervisor ficticio","Asistente ficticio","Marcelo Andrade","Cristian Oyarzún","Pablo Vargas"),40);
+        var base=CasosReglas.datos(ps,List.of());
+        var inicial=new DatosFaena(centro,"Buceo Austral Ltda.",base.supervisorBuceo(),20,"Reparación de red pecera",true,true,base.pasos().stream().map(s->new Paso(s.descripcion(),s.medidaControl(),"Riesgo académico registrado")).toList(),ps,List.of(),plan);
         boolean cambiado=false;
-        for(var t:Checklist.ITEMS) for(Long participante:t.porBuzo()?List.of(1L,2L):Collections.<Long>singletonList(null)) {
+        for(var t:Checklist.para(inicial)) for(Long participante:t.porBuzo()?List.of(1L,2L,3L):Collections.<Long>singletonList(null)) {
             UUID foto=UUID.randomUUID();
             Estado s=!cambiado&&!t.critico()?estado:Estado.CUMPLE;
             if(s!=Estado.CUMPLE)cambiado=true;
@@ -39,8 +43,7 @@ class FlujoFaenasTest {
         }
         for(String n:List.of("Equipo de buceo","Buzos equipados","Check pre-buceo firmado")) fotos.add(new Evidencia(UUID.randomUUID(),id,null,n,null,null,null,null,null,null,""));
         for(Equipo e:Equipo.values()) fotos.add(new Evidencia(UUID.randomUUID(),id,e,null,null,null,null,null,null,null,""));
-        var d=CasosReglas.datos(CasosReglas.PS,items);
-        return new Caso(id,new DatosFaena(centro,"Buceo Austral Ltda.",d.supervisorBuceo(),d.profundidad(),d.tipoFaena(),d.astEntiende(),d.astPermisos(),d.pasos(),d.participantes(),d.items()),fotos);
+        return new Caso(id,new DatosFaena(centro,inicial.empresaBuceo(),inicial.supervisorBuceo(),inicial.profundidad(),inicial.tipoFaena(),true,true,inicial.pasos(),ps,items,plan),fotos);
     }
     private MockHttpServletRequestBuilder sup(MockHttpServletRequestBuilder b){return b.with(user("supervisor").roles("SUPERVISOR"));}
     private MockHttpServletRequestBuilder jefe(MockHttpServletRequestBuilder b){return b.with(user("jefe").roles("JEFE_CENTRO"));}
@@ -83,13 +86,19 @@ class FlujoFaenasTest {
         cerrar(c,0,200);cerrar(c,0,200);
         mvc.perform(sup(get(c.url()+"/intentos"))).andExpect(jsonPath("$.length()").value(1));
         mvc.perform(sup(get(c.url()+"/evaluacion"))).andExpect(jsonPath("$.resultado").value("CUMPLE"));
+        mvc.perform(sup(get(c.url()))).andExpect(jsonPath("$.cerrado").value(false));
+        mvc.perform(jefe(json(post("/api/v1/puertos/2"),new PuertoController.Cambio("DESCONOCIDO","Consulta pendiente")))).andExpect(status().isOk());
+        mvc.perform(jefe(json(post(c.url()+"/decision"),new FaenaController.Decision(1L,"AUTORIZADA","Revisión académica")))).andExpect(status().isConflict());
+        mvc.perform(jefe(json(post("/api/v1/puertos/2"),new PuertoController.Cambio("SIN_RESTRICCION","Verificación simulada SITPORT")))).andExpect(status().isOk());
+        mvc.perform(jefe(json(post(c.url()+"/decision"),new FaenaController.Decision(1L,"AUTORIZADA","Revisión académica")))).andExpect(status().isOk()).andExpect(jsonPath("$.cerrado").value(true));
         mvc.perform(sup(delete(c.url()))).andExpect(status().isConflict());
-        var postDatos=List.of(new Bitacora(1L,22,30,25,10,"Sin novedad","","SIMULACION"),new Bitacora(2L,null,null,null,null,"Molestias leves","Observación de prueba","CENSUS"));
-        var req=new FaenaController.Post(1L,postDatos);
-        mvc.perform(sup(json(post(c.url()+"/bitacora"),new FaenaController.Post(1L,List.of())))).andExpect(status().isBadRequest());
-        mvc.perform(sup(json(post(c.url()+"/bitacora"),req))).andExpect(status().isOk()).andExpect(jsonPath("$.bitacoras.length()").value(2));
+        var postDatos=List.of(new Bitacora(1L,22,30,25,10,"Sin novedad","","SIMULACION"),new Bitacora(2L,null,null,null,null,"No realizó inmersión","","SIMULACION"),new Bitacora(3L,20,25,24,9,"Sin novedad","","SIMULACION"));
+        var req=new FaenaController.Post(2L,postDatos);
+        mvc.perform(sup(json(post(c.url()+"/bitacora"),new FaenaController.Post(2L,List.of())))).andExpect(status().isBadRequest());
+        mvc.perform(sup(json(post(c.url()+"/bitacora"),req))).andExpect(status().isOk()).andExpect(jsonPath("$.bitacoras.length()").value(3));
         mvc.perform(sup(json(post(c.url()+"/bitacora"),req))).andExpect(status().isOk());
         mvc.perform(sup(get(c.url()+"/bitacora"))).andExpect(status().isOk());
+        mvc.perform(sup(get(c.url()+"/informe.pdf"))).andExpect(status().isOk()).andExpect(content().contentType(MediaType.APPLICATION_PDF));
         var alertas=mapper.readValue(mvc.perform(jefe(get("/api/v1/alertas"))).andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray(),Alerta[].class);
         var alerta=Arrays.stream(alertas).filter(a->a.faenaId().equals(c.id())).findFirst().orElseThrow();
         for(int i=0;i<2;i++)mvc.perform(jefe(put("/api/v1/alertas/"+alerta.id()+"/revision"))).andExpect(status().isOk()).andExpect(jsonPath("$.estado").value("REVISADA"));
@@ -112,7 +121,7 @@ class FlujoFaenasTest {
         mvc.perform(jefe(json(post(c.url()+"/revision"),new FaenaController.SolicitudRevision(1L,"Revisar observación")))).andExpect(status().isOk()).andExpect(jsonPath("$.estado").value("CORRECCION_SOLICITADA"));
         mvc.perform(sup(json(post(c.url()+"/correccion"),new FaenaController.Correccion(2L,c.datos().items(),"Sin cambios")))).andExpect(status().isBadRequest());
         var items=c.datos().items().stream().map(i->i.estado()==Estado.OBSERVADO?new Item(i.participanteId(),i.nombre(),Estado.CUMPLE,"Corrección documentada",i.evidenciaId()):i).toList();
-        mvc.perform(sup(json(post(c.url()+"/correccion"),new FaenaController.Correccion(2L,items,"Se corrigió el ítem")))).andExpect(status().isOk()).andExpect(jsonPath("$.cerrado").value(true));
-        mvc.perform(jefe(get(c.url()+"/revision"))).andExpect(jsonPath("$.estado").value("CONFORME")).andExpect(jsonPath("$.eventos.length()").value(2));
+        mvc.perform(sup(json(post(c.url()+"/correccion"),new FaenaController.Correccion(2L,items,"Se corrigió el ítem")))).andExpect(status().isOk()).andExpect(jsonPath("$.cerrado").value(false));
+        mvc.perform(jefe(get(c.url()+"/revision"))).andExpect(jsonPath("$.estado").value("PENDIENTE_REVISION")).andExpect(jsonPath("$.eventos.length()").value(2));
     }
 }

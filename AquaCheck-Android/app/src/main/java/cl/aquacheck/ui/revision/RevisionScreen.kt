@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -31,11 +32,15 @@ import cl.aquacheck.model.*
 import cl.aquacheck.ui.components.*
 import cl.aquacheck.ui.theme.*
 import cl.aquacheck.viewmodel.RevisionViewModel
+import cl.aquacheck.ui.historial.SeccionDetalle
+import cl.aquacheck.ui.historial.Dato
+import cl.aquacheck.util.ChecklistBase
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import java.time.LocalTime
 
-private fun etiqueta(f: FaenaRemota) = when(f.evaluacion?.resultado) { "CUMPLE" -> if(f.cerrado && f.evaluacion?.aprobado == true) Resultado.CUMPLE.etiqueta else "Preliminar"; "OBSERVADO" -> "Con observaciones"; "REQUIERE_REVISION" -> "Bloqueada"; else -> "En proceso" }
-private fun color(f: FaenaRemota) = when(f.evaluacion?.resultado) { "CUMPLE" -> if(f.cerrado && f.evaluacion?.aprobado == true) Verde else Ambar; "OBSERVADO" -> Ambar; "REQUIERE_REVISION" -> Rojo; else -> Gris }
+private fun etiqueta(f: FaenaRemota) = if(f.estadoRevision=="RECHAZADA") "Rechazada" else if(f.estadoRevision=="PENDIENTE_REVISION" && f.evaluacion?.aprobado==true) "Por autorizar" else when(f.evaluacion?.resultado) { "CUMPLE" -> if(f.cerrado && f.evaluacion?.aprobado == true) Resultado.CUMPLE.etiqueta else "Preliminar"; "OBSERVADO" -> "Con observaciones"; "REQUIERE_REVISION" -> "Bloqueada"; else -> "En proceso" }
+private fun color(f: FaenaRemota) = if(f.estadoRevision=="RECHAZADA") Rojo else when(f.evaluacion?.resultado) { "CUMPLE" -> if(f.cerrado && f.evaluacion?.aprobado == true) Verde else Ambar; "OBSERVADO" -> Ambar; "REQUIERE_REVISION" -> Rojo; else -> Gris }
 private fun fecha(s: String?) = s?.replace('T',' ')?.take(16).orEmpty()
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -70,7 +75,7 @@ fun RevisionScreen(usuario: Usuario, onVolver: (() -> Unit)?, onTab: (TabPrincip
     Scaffold(
         topBar = {
             AquaTopBar(
-                titulo = if (detalle != null) "Detalle de faena" else if (inicioJefe) "AquaCheck" else if (jefe) "Historial de faenas" else "Faenas en línea",
+                titulo = if (detalle != null) "Detalle de la faena" else if (inicioJefe) "AquaCheck" else if (jefe) "Historial de faenas" else "Faenas en línea",
                 onVolver = volver,
                 subtitulo = if (inicioJefe && detalle == null) "Seguridad operacional en buceo" else null,
                 acciones = {
@@ -96,7 +101,7 @@ fun RevisionScreen(usuario: Usuario, onVolver: (() -> Unit)?, onTab: (TabPrincip
             state.error?.let { Text(it, color = Rojo, modifier = Modifier.padding(12.dp), style = MaterialTheme.typography.bodySmall) }
             if (detalle != null) {
                 if (state.detalleCache) Text("Copia local · Solo lectura", color = Ambar, modifier = Modifier.padding(12.dp))
-                DetalleRevision(detalle, jefe, state.cargando || state.detalleCache, vm)
+                DetalleRevision(detalle, state.bandeja, jefe, state.cargando || state.detalleCache, vm, volver ?: vm::cerrar)
             } else if (idInicial != null) { if (!state.cargando) Text("Detalle no disponible. Actualiza con conexión.", modifier = Modifier.padding(16.dp)) }
             else if (inicioJefe) { cl.aquacheck.ui.components.EstadoHistorial(state.actualizado, state.desdeCache, state.cargando); InicioJefe(
                 usuario = usuario,
@@ -116,12 +121,12 @@ fun RevisionScreen(usuario: Usuario, onVolver: (() -> Unit)?, onTab: (TabPrincip
                     AquaCard(Modifier.weight(1f), onClick={filtro="Alertas"}, fondo=AzulSuave) { Icon(Icons.Default.Notifications,null,tint=AzulOceano); Text("$alertas",style=MaterialTheme.typography.headlineMedium,color=AzulMarino); Text("Alertas pendientes",style=MaterialTheme.typography.labelMedium) }
                 } }
                 item { OutlinedTextField(buscar,{buscar=it},Modifier.fillMaxWidth(),singleLine=true,label={Text("Buscar faena o centro")},leadingIcon={Icon(Icons.Default.Search,null)},shape=RoundedCornerShape(16.dp)) }
-                item { androidx.compose.foundation.lazy.LazyRow(horizontalArrangement=Arrangement.spacedBy(6.dp)) { items(listOf("Todas","Observadas","Bloqueadas","Alertas")) { t -> FilterChip(filtro==t,{filtro=t},{Text(t)}) } } }
+                item { androidx.compose.foundation.lazy.LazyRow(horizontalArrangement=Arrangement.spacedBy(6.dp)) { items(listOf("Todas","Por autorizar","Observadas","Bloqueadas","Alertas")) { t -> FilterChip(filtro==t,{filtro=t},{Text(t)}) } } }
                 if(filtro=="Alertas") {
                     items(b.alertas.filter { it.motivo.contains(buscar,true) },key={it.id}) { a -> AquaCard { Text(a.motivo,style=MaterialTheme.typography.titleSmall); Text("${fecha(a.fecha)} · ${a.estado}",style=MaterialTheme.typography.labelSmall); Row { a.faenaId?.let { TextButton({vm.abrir(it)}) {Text("Ver faena")} }; if(jefe && a.estado=="PENDIENTE") TextButton({vm.revisar(a.id)},enabled=!state.cargando && !state.desdeCache) {Text("Marcar revisada")} } } }
                     if(b.alertas.isEmpty()) item { Text("Sin alertas disponibles") }
                 } else {
-                    val lista = b.faenas.filter { f -> (filtro=="Todas" || filtro=="Observadas" && f.evaluacion?.resultado=="OBSERVADO" || filtro=="Bloqueadas" && f.evaluacion?.resultado=="REQUIERE_REVISION") && listOf(f.datos.tipoFaena,centros[f.datos.centroId].orEmpty(),f.datos.supervisorBuceo).any{it.contains(buscar,true)} }.sortedByDescending { it.creada }
+                    val lista = b.faenas.filter { f -> (filtro=="Todas" || filtro=="Por autorizar" && !f.cerrado && f.estadoRevision!="RECHAZADA" && f.evaluacion?.aprobado==true || filtro=="Observadas" && f.evaluacion?.resultado=="OBSERVADO" || filtro=="Bloqueadas" && f.evaluacion?.resultado=="REQUIERE_REVISION") && listOf(f.datos.tipoFaena,centros[f.datos.centroId].orEmpty(),f.datos.supervisorBuceo).any{it.contains(buscar,true)} }.sortedByDescending { it.creada }
                     item { SeccionTitulo("Historial compartido", "${lista.size} registros del servidor") }
                     items(lista, key = { it.id }) { f ->
                         FaenaEnLineaCard(f, centros[f.datos.centroId].orEmpty()) { vm.abrir(f.id) }
@@ -144,8 +149,9 @@ private fun InicioJefe(
     val centros = bandeja.centros.associate { it.id to it.nombre }
     val nombreCentro = centros[usuario.centroId] ?: "Centro asignado"
     val registros = bandeja.faenas
-    val conformes = registros.count { it.evaluacion?.resultado == "CUMPLE" }
+    val conformes = registros.count { it.cerrado && it.evaluacion?.resultado == "CUMPLE" }
     val observados = registros.count { it.evaluacion?.resultado == "OBSERVADO" }
+    val pendientes = registros.count { !it.cerrado && it.estadoRevision!="RECHAZADA" && it.evaluacion?.aprobado==true }
     val bloqueados = registros.count { it.evaluacion?.resultado == "REQUIERE_REVISION" }
     val alertas = bandeja.alertas.count { it.estado == "PENDIENTE" }
     val saludo = when (LocalTime.now().hour) {
@@ -177,7 +183,9 @@ private fun InicioJefe(
             }
         }
         item { EstadoConexion() }
+        item { cl.aquacheck.ui.components.PuertoCard(nombreCentro, usuario.centroId, true) }
         item { SeccionTitulo("Requieren tu atención", "Observaciones y alertas del centro") }
+        item { AccesoJefe(Icons.Default.CheckCircle, "Pendientes de autorización", "$pendientes pre-chequeos favorables sin decisión") { onBandeja("Por autorizar") } }
         item {
             AccesoJefe(Icons.Default.Warning, "Faenas con observaciones", "$observados registros con observaciones", Ambar, AzulSuave) { onBandeja("Observadas") }
         }
@@ -257,21 +265,221 @@ fun FaenaEnLineaCard(f: FaenaRemota, centro: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun DetalleRevision(d: DetalleRemoto, jefe: Boolean, ocupado: Boolean, vm: RevisionViewModel) {
+private fun DetalleRevision(
+    d: DetalleRemoto,
+    bandeja: BandejaRemota,
+    jefe: Boolean,
+    ocupado: Boolean,
+    vm: RevisionViewModel,
+    onVolver: () -> Unit
+) {
     val f = d.faena
-    var comentario by remember(f.id,f.version) { mutableStateOf("") }
-    var elegidos by remember(f.id,f.version) { mutableStateOf(setOf<Int>()) }
-    val solicitar = jefe && d.revision.estado == "PENDIENTE_REVISION"
+    val datos = f.datos
+    val centro = bandeja.centros.firstOrNull { it.id == datos.centroId }?.nombre ?: "Centro #${datos.centroId}"
+    val catalogo = bandeja.buzos.associateBy { it.id }
+    fun nombreBuzo(id: Long) = catalogo[id]?.nombre ?: "Buzo #$id"
+    val resultado = f.evaluacion
+    val estadoRevision = when (d.revision.estado) {
+        "AUTORIZADA" -> "Autorización interna registrada"
+        "FINALIZADA" -> "Finalizada"
+        "CONFORME" -> "Registro anterior a V2"
+        "PENDIENTE_REVISION" -> "Pendiente de revisión"
+        "CORRECCION_SOLICITADA" -> "Corrección solicitada"
+        "DETALLE_NO_DESCARGADO" -> "Detalle pendiente de descargar"
+        else -> d.revision.estado.replace('_', ' ').lowercase().replaceFirstChar { it.uppercase() }
+    }
+    val solicitar = jefe && d.revision.estado == "PENDIENTE_REVISION" && f.evaluacion?.resultado=="OBSERVADO"
+    val decidir = jefe && d.revision.estado == "PENDIENTE_REVISION"
     val corregir = !jefe && d.revision.estado == "CORRECCION_SOLICITADA"
-    LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
-        item { AquaCard(fondo=color(f).copy(alpha=.08f)) { Text(f.datos.tipoFaena,style=MaterialTheme.typography.titleLarge); Text(etiqueta(f),color=color(f),style=MaterialTheme.typography.titleMedium); Text(if (d.revision.estado == "CONFORME") Resultado.CUMPLE.etiqueta else d.revision.estado.replace('_',' '),style=MaterialTheme.typography.labelMedium); Text("Resultado académico; no autoriza una inmersión real.",style=MaterialTheme.typography.bodySmall) } }
-        item { AquaCard { Text("Datos de la faena",style=MaterialTheme.typography.titleMedium); Text("${f.datos.empresaBuceo} · ${f.datos.profundidad} m"); Text("Supervisor: ${f.datos.supervisorBuceo}"); Text(fecha(f.creada)); f.evaluacion?.motivos?.forEach { Text("• $it",color=color(f),style=MaterialTheme.typography.bodySmall) } } }
-        item { AquaCard { Text("Registro de revisión",style=MaterialTheme.typography.titleMedium); if(d.revision.estado == "DETALLE_NO_DESCARGADO") Text("Cronología y evidencias disponibles al conectar.") else if(d.revision.eventos.isEmpty()) Text("Sin revisiones registradas"); d.revision.eventos.forEach { e -> HorizontalDivider(); Text(e.accion.replace('_',' '),style=MaterialTheme.typography.labelMedium); Text(e.comentario); Text("${e.responsable} · ${fecha(e.fecha)}",style=MaterialTheme.typography.labelSmall) } } }
-        if(solicitar || corregir) item { AquaCard { Text(if(solicitar) "Solicitar corrección" else "Documentar correcciones",style=MaterialTheme.typography.titleMedium); if(corregir) { Text("Selecciona solo los ítems no críticos realmente corregidos. El servidor vuelve a evaluar.",style=MaterialTheme.typography.bodySmall); if(f.datos.items.none { it.corregible() }) Text("No hay ítems corregibles por este flujo. Los antecedentes de salud y equipos críticos requieren un nuevo control; no se pueden omitir.",style=MaterialTheme.typography.bodySmall,color=Ambar); f.datos.items.forEachIndexed { i,it -> if(it.corregible()) Row(verticalAlignment=Alignment.CenterVertically) { Checkbox(i in elegidos,{b -> elegidos=if(b) elegidos+i else elegidos-i},enabled=!ocupado); Column { Text(it.nombre); Text(it.observacion,style=MaterialTheme.typography.bodySmall) } } } }; OutlinedTextField(comentario,{if(it.length<=1000) comentario=it},Modifier.fillMaxWidth(),label={Text("Comentario (obligatorio)")},minLines=2); Button(onClick={if(solicitar) vm.solicitar(comentario) else vm.corregir(elegidos,comentario)},enabled=!ocupado&&comentario.trim().length>=5&&(solicitar||elegidos.isNotEmpty()),modifier=Modifier.fillMaxWidth()) {Text(if(solicitar) "Enviar al supervisor" else "Enviar y reevaluar")} } }
-        item { AquaCard { Text("Análisis seguro del trabajo",style=MaterialTheme.typography.titleMedium); f.datos.pasos.forEachIndexed { i,p -> Text("${i+1}. ${p.descripcion}"); Text(p.medidaControl,style=MaterialTheme.typography.bodySmall) } } }
-        item { AquaCard { Text("Salud de los buzos",style=MaterialTheme.typography.titleMedium); f.datos.participantes.forEach { p -> Text("Buzo #${p.buzoId} · ${p.funcion}"); Text(if(p.saludRegistrada) "Salud registrada · Pulso ${p.pulso ?: "—"} · Saturación ${p.saturacion ?: "—"}" else "Salud pendiente",style=MaterialTheme.typography.bodySmall) } } }
-        item { AquaCard { Text("Checklist",style=MaterialTheme.typography.titleMedium); f.datos.items.forEach { i -> Text("${i.nombre} · ${i.estado}",style=MaterialTheme.typography.bodySmall); if(i.observacion.isNotBlank()) Text(i.observacion,style=MaterialTheme.typography.labelSmall) } } }
-        item { ComparacionEvidencia(f.id, d.fotos) }
-        item { AquaCard { Text("Bitácora post-inmersión",style=MaterialTheme.typography.titleMedium); if(f.bitacoras.isEmpty()) Text("Sin registro"); f.bitacoras.forEach { p -> Text("Buzo #${p.buzoId} · ${p.postCondicion}"); Text("Profundidad ${p.postProfundidad ?: "—"} m · Fondo ${p.postTiempo ?: "—"} min · Descenso ${p.postVelDescenso ?: "—"} · Ascenso ${p.postVelAscenso ?: "—"}",style=MaterialTheme.typography.bodySmall) } } }
+    val corregibles = datos.items.withIndex().filter { it.value.corregible() }
+    var comentario by rememberSaveable(f.id, f.version) { mutableStateOf("") }
+    var elegidos by remember(f.id, f.version) { mutableStateOf(setOf<Int>()) }
+    var seccion by rememberSaveable(f.id) { mutableStateOf("") }
+    val lista = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    fun alternar(clave: String) { seccion = if (seccion == clave) "" else clave }
+    val plantillas = remember { ChecklistBase.todas.associateBy { it.nombre } }
+
+    Column(Modifier.fillMaxSize().imePadding()) {
+        LazyColumn(
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            state = lista,
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            item {
+                AquaCard(fondo = MaterialTheme.colorScheme.primaryContainer, espacio = 6.dp) {
+                    Text("REGISTRO DEL SERVIDOR", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                    Text(centro, style = MaterialTheme.typography.headlineSmall)
+                    Text(datos.tipoFaena, style = MaterialTheme.typography.titleSmall)
+                    Text("${fecha(f.creada).ifBlank { "Fecha no registrada" }} · ${datos.profundidad} m", style = MaterialTheme.typography.bodySmall)
+                    Insignia(etiqueta(f), color(f))
+                    Text(estadoRevision,style=MaterialTheme.typography.titleSmall)
+                    Text("Resultado académico; no autoriza una inmersión real.", style = MaterialTheme.typography.bodySmall)
+                    resultado?.motivos?.forEach { motivo ->
+                        Text("• $motivo", style = MaterialTheme.typography.bodySmall, color = color(f))
+                    }
+                }
+            }
+            item { SeccionTitulo("Información del registro", "Toca una sección para consultar sus datos") }
+            item {
+                SeccionDetalle("Revisión y observaciones", estadoRevision, seccion == "revision") { alternar("revision") }
+            }
+            if (seccion == "revision") item {
+                AquaCard(espacio = 10.dp) {
+                    Text(estadoRevision, style = MaterialTheme.typography.titleMedium)
+                    if (d.revision.estado == "DETALLE_NO_DESCARGADO") {
+                        Text("Cronología y evidencias disponibles al conectar.")
+                    } else if (d.revision.eventos.isEmpty()) {
+                        Text("Sin revisiones registradas", style = MaterialTheme.typography.bodySmall)
+                    }
+                    d.revision.eventos.forEach { e ->
+                        HorizontalDivider()
+                        Text(e.accion.replace('_', ' ').lowercase().replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.titleSmall)
+                        Text(e.comentario, style = MaterialTheme.typography.bodyMedium)
+                        Text("${e.responsable} · ${fecha(e.fecha)}", style = MaterialTheme.typography.labelSmall)
+                    }
+                    if (solicitar || corregir || decidir) {
+                        HorizontalDivider()
+                        Text(if (solicitar || decidir) "Decisión del jefe de centro" else "Documentar correcciones", style = MaterialTheme.typography.titleMedium)
+                        if (ocupado) Text("Las acciones requieren una conexión y un registro actualizado.", style = MaterialTheme.typography.bodySmall, color = Ambar)
+                        if (corregir) {
+                            Text("Selecciona solo los ítems no críticos realmente corregidos. El servidor vuelve a evaluar.", style = MaterialTheme.typography.bodySmall)
+                            if (corregibles.isEmpty()) Text("Los antecedentes de salud y equipos críticos requieren un nuevo control; no se pueden omitir.", style = MaterialTheme.typography.bodySmall, color = Ambar)
+                            corregibles.forEach { (i, it) ->
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Checkbox(i in elegidos, { b -> elegidos = if (b) elegidos + i else elegidos - i }, enabled = !ocupado)
+                                    Column(Modifier.weight(1f)) {
+                                        Text(it.nombre, style = MaterialTheme.typography.titleSmall)
+                                        it.participanteId?.let { id -> Text(nombreBuzo(id), style = MaterialTheme.typography.labelSmall) }
+                                        Text(it.observacion, style = MaterialTheme.typography.bodySmall)
+                                    }
+                                }
+                            }
+                        }
+                        OutlinedTextField(comentario, { if (it.length <= 1000) comentario = it }, Modifier.fillMaxWidth(), enabled = !ocupado, label = { Text("Comentario (obligatorio)") }, minLines = 2)
+                        if(solicitar || corregir) BotonPrimario(if (solicitar) "Enviar al supervisor" else "Enviar y reevaluar", onClick = {
+                            if (solicitar) vm.solicitar(comentario) else vm.corregir(elegidos, comentario)
+                        }, habilitado = !ocupado && comentario.trim().length >= 5 && (solicitar || elegidos.isNotEmpty()))
+                        if(decidir) {
+                            BotonPrimario("Autorizar (simulación)", onClick={ vm.decidir("AUTORIZADA",comentario) }, habilitado = !ocupado && comentario.trim().length>=5 && resultado?.aprobado==true && f.datos.plan!=null)
+                            BotonSecundario("Rechazar faena", onClick={ vm.decidir("RECHAZADA",comentario) }, habilitado = !ocupado && comentario.trim().length>=5)
+                            Text("Requiere puerto verificado y evaluación favorable del servidor.",style=MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+            }
+            if(datos.plan!=null) item { AquaCard { Text("Plan de inmersión · académico",style=MaterialTheme.typography.titleMedium); DatoFila("Asistente",datos.plan.asistente); DatoFila("Tiempo previsto","${datos.plan.tiempoPrevisto} min"); DatoFila("Tabla",datos.plan.tabla); Text(datos.plan.referencia); Text("Confirmaciones AST: ${datos.plan.confirmaciones.joinToString()}") } }
+            item { SeccionDetalle("Datos de la faena", "Responsables y fechas", seccion == "datos") { alternar("datos") } }
+            if (seccion == "datos") item {
+                AquaCard(borde = color(f).copy(alpha = .45f), espacio = 12.dp) {
+                    DatoFila("Centro", centro)
+                    DatoFila("Tipo de faena", datos.tipoFaena)
+                    DatoFila("Empresa de buceo", datos.empresaBuceo)
+                    DatoFila("Supervisor de buceo", datos.supervisorBuceo)
+                    DatoFila("Profundidad prevista", "${datos.profundidad} m")
+                    DatoFila("Responsable del registro", f.supervisor)
+                    DatoFila("Inicio del registro", fecha(f.creada).ifBlank { "No registrado" })
+                    f.cierre?.let { DatoFila("Cierre del pre-chequeo", fecha(it)) }
+                    DatoFila("Identificador del servidor", f.id)
+                }
+            }
+            item { SeccionDetalle("Análisis seguro del trabajo", "${datos.pasos.size} pasos", seccion == "ast") { alternar("ast") } }
+            if (seccion == "ast") item {
+                AquaCard(espacio = 8.dp) {
+                    Text(datos.tipoFaena, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                    DatoFila("Comprensión del AST", if (datos.astEntiende) "Registrada" else "No confirmada")
+                    DatoFila("Permisos de trabajo", if (datos.astPermisos) "Registrados" else "No confirmados")
+                    if (datos.pasos.isEmpty()) Text("Sin pasos registrados")
+                    datos.pasos.forEachIndexed { i, p ->
+                        HorizontalDivider()
+                        Text("${i + 1}. ${p.descripcion}", style = MaterialTheme.typography.bodyMedium)
+                        Text("Riesgo: ${p.riesgo.orEmpty().ifBlank { "No registrado" }}", style=MaterialTheme.typography.bodySmall)
+                        Text("Control: ${p.medidaControl.ifBlank { "No registrado" }}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+            item { SeccionDetalle("Buzos de la faena", "${datos.participantes.size} participantes · Salud e inmersión", seccion == "buzos") { alternar("buzos") } }
+            if (seccion == "buzos") {
+                if (datos.participantes.isEmpty()) item { AquaCard { Text("Sin participantes registrados") } }
+                items(datos.participantes) { p ->
+                    AquaCard(espacio = 8.dp) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Column(Modifier.weight(1f)) {
+                                Text(nombreBuzo(p.buzoId), style = MaterialTheme.typography.titleSmall)
+                                val funcion = FuncionBuzo.entries.firstOrNull { it.name == p.funcion }?.etiqueta ?: p.funcion
+                                val categoria = catalogo[p.buzoId]?.categoria?.let { c -> CategoriaBuzo.entries.firstOrNull { it.name == c }?.etiqueta ?: c }
+                                Text(listOfNotNull(funcion, categoria).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Insignia(if (p.saludRegistrada) "Salud registrada" else "Salud pendiente", if (p.saludRegistrada) AzulOceano else Gris)
+                        }
+                        if (p.saludRegistrada) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Dato("Temp.", p.temperatura?.let { "$it °C" } ?: "—", Modifier.weight(1f))
+                                Dato("Presión", "${p.sistolica ?: "—"}/${p.diastolica ?: "—"}", Modifier.weight(1f))
+                            }
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Dato("SpO₂", p.saturacion?.let { "$it%" } ?: "—", Modifier.weight(1f))
+                                Dato("Pulso", p.pulso?.let { "$it lpm" } ?: "—", Modifier.weight(1f))
+                                p.glicemia?.let { Dato("Glicemia", "$it", Modifier.weight(1f)) }
+                            }
+                            DatoFila("Síntomas declarados", if (p.sintomas) "Sí" else "No")
+                            DatoFila("Mal descanso", if (p.malDescanso) "Sí" else "No")
+                            DatoFila("Alcohol o medicamentos", if (p.medicamentos) "Sí" else "No")
+                            DatoFila("Hálito observado", if (p.halito) "Sí" else "No")
+                        }
+                    }
+                }
+            }
+            item { SeccionDetalle("Checklist TPR-24", "${datos.items.size} puntos de revisión", seccion == "check") { alternar("check") } }
+            if (seccion == "check") {
+                if (datos.items.isEmpty()) item { AquaCard { Text("Sin ítems registrados") } }
+                datos.items.groupBy { it.participanteId to (plantillas[it.nombre]?.categoria ?: "Otros controles") }.forEach { (clave, grupo) ->
+                    item {
+                        val titulo = clave.first?.let { "${clave.second} · ${nombreBuzo(it)}" } ?: clave.second
+                        Text(titulo, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 4.dp))
+                    }
+                    items(grupo) { i ->
+                        val estado = EstadoItem.entries.firstOrNull { it.name == i.estado }
+                        AquaCard(contentPadding = PaddingValues(12.dp)) {
+                            Text(i.nombre, style = MaterialTheme.typography.titleSmall)
+                            if (i.observacion.isNotBlank()) Text(i.observacion, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Insignia(estado?.etiqueta ?: i.estado, estado?.color() ?: Gris)
+                            if (i.evidenciaId != null) Text("Evidencia registrada · Consulta la sección de fotografías", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                        }
+                    }
+                }
+            }
+            item { SeccionDetalle("Evidencia fotográfica", "${d.fotos.size} evidencias · Comparación con línea base", seccion == "fotos") { alternar("fotos") } }
+            if (seccion == "fotos") item { ComparacionEvidencia(f.id, d.fotos) }
+            item { SeccionDetalle("Bitácora post-inmersión", if (f.bitacoras.isEmpty()) "Sin registro" else "${f.bitacoras.size} registros de inmersión", seccion == "post") { alternar("post") } }
+            if (seccion == "post") {
+                if (f.bitacoras.isEmpty()) item { AquaCard { Text("Aún no hay bitácora registrada en el servidor.") } }
+                items(f.bitacoras) { p ->
+                    AquaCard(espacio = 8.dp) {
+                        Text(nombreBuzo(p.buzoId), style = MaterialTheme.typography.titleMedium)
+                        DatoFila("Condición post-chequeo", p.postCondicion.ifBlank { "No registrada" })
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Dato("Profundidad", p.postProfundidad?.let { "$it m" } ?: "—", Modifier.weight(1f))
+                            Dato("Tiempo de fondo", p.postTiempo?.let { "$it min" } ?: "—", Modifier.weight(1f))
+                        }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Dato("Descenso", p.postVelDescenso?.let { "$it m/min" } ?: "—", Modifier.weight(1f))
+                            Dato("Ascenso", p.postVelAscenso?.let { "$it m/min" } ?: "—", Modifier.weight(1f))
+                        }
+                        DatoFila("Origen del dato", p.origen)
+                        if (p.observaciones.isNotBlank()) DatoFila("Observaciones", p.observaciones)
+                    }
+                }
+            }
+        }
+        PieAcciones(Modifier.navigationBarsPadding()) {
+            if (solicitar || corregir || decidir) BotonPrimario(
+                if (solicitar || decidir) "Revisar y decidir" else "Documentar correcciones",
+                onClick = { seccion = "revision"; scope.launch { lista.scrollToItem(2) } },
+                habilitado = !ocupado
+            )
+            BotonSecundario("Volver", onClick = onVolver)
+        }
     }
 }

@@ -1,6 +1,6 @@
 package cl.aquacheck.ui.components
 
- 
+// ARCHIVO: Componentes de formulario: campo con error, selector desplegable y diálogo de confirmación.
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -38,7 +38,7 @@ import androidx.compose.ui.unit.sp
 
 private val FormaCampo = RoundedCornerShape(14.dp)
 
- 
+/** Colores comunes de los campos: fondo blanco, borde gris suave y borde azul marino al enfocar. */
 @Composable
 private fun coloresCampo() = OutlinedTextFieldDefaults.colors(
     focusedContainerColor = Color.White,
@@ -54,7 +54,7 @@ private fun coloresCampo() = OutlinedTextFieldDefaults.colors(
     disabledSupportingTextColor = MaterialTheme.colorScheme.onSurfaceVariant
 )
 
- 
+/** Campo de texto con mensaje de error debajo. [etiquetaCompacta] reduce la letra de la etiqueta y la deja en una línea. */
 @Composable
 fun CampoTexto(
     valor: String,
@@ -78,7 +78,7 @@ fun CampoTexto(
         value = valor,
         onValueChange = onCambio,
         label = {
-             
+            // Etiquetas largas en campos angostos: letra más pequeña y una sola línea
             Text(
                 etiqueta,
                 fontSize = if (etiquetaCompacta) 12.sp else TextUnit.Unspecified,
@@ -108,7 +108,7 @@ fun CampoTexto(
     )
 }
 
- 
+/** Lista desplegable simple: un campo de solo lectura que abre un menú. */
 @Composable
 fun Selector(
     etiqueta: String,
@@ -133,7 +133,7 @@ fun Selector(
             colors = coloresCampo(),
             modifier = Modifier.fillMaxWidth()
         )
-         
+        // Capa transparente que recibe el toque y abre el menú (el campo de solo lectura no lo hace solo)
         Box(Modifier.matchParentSize().clickable(onClickLabel = "Elegir $etiqueta") { abierto = true })
         DropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }) {
             opciones.forEach { opcion ->

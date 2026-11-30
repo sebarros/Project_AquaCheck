@@ -1,6 +1,6 @@
 package cl.aquacheck.data.local
 
- 
+// ARCHIVO: DAO: consultas y operaciones SQL sobre faenas, buzos participantes, pasos del AST e ítems.
 
 import androidx.room.Dao
 import androidx.room.Insert
@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface PreChequeoDao {
 
-     
+    // region: consultas
     @Query("SELECT * FROM pre_chequeos ORDER BY id DESC")
     fun observarTodos(): Flow<List<PreChequeo>>
 
@@ -31,7 +31,7 @@ interface PreChequeoDao {
 
     @Query("SELECT * FROM pasos_ast WHERE preChequeoId = :id ORDER BY orden")
     fun observarPasos(id: Long): Flow<List<PasoAst>>
-     
+    // endregion
 
     @Query("SELECT * FROM pre_chequeos WHERE syncOwner = :owner AND syncEstado IN ('PENDIENTE', 'POST_PENDIENTE') ORDER BY id")
     suspend fun pendientes(owner: String): List<PreChequeo>
@@ -45,9 +45,12 @@ interface PreChequeoDao {
     @Query("UPDATE pre_chequeos SET remotoId=:uuid, syncOwner=:owner, syncEstado='PENDIENTE', syncMensaje='' WHERE id=:id AND cerrado=0 AND syncEstado IN ('LOCAL','ERROR','BLOQUEADO')")
     suspend fun encolar(id: Long, uuid: String, owner: String): Int
 
-     
+    // region: escritura
     @Insert
     suspend fun insertar(preChequeo: PreChequeo): Long
+
+    @Query("DELETE FROM items_chequeo WHERE preChequeoId = :id")
+    suspend fun borrarItems(id: Long)
 
     @Insert
     suspend fun insertarItem(item: ItemChequeo)
@@ -81,5 +84,5 @@ interface PreChequeoDao {
 
     @Query("DELETE FROM pre_chequeos WHERE id = :id")
     suspend fun eliminar(id: Long)
-     
+    // endregion
 }

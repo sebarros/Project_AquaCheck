@@ -74,6 +74,19 @@ class RevisionRepositoryTest {
         assertEquals(4,reconciliaciones)
         coVerify(exactly=1) { api.solicitar("id", any()); api.corregir("id",any()); api.revisar("a") }
     }
+    @Test fun detalleDirectoRecuperaCatalogosDeCopia() = runTest {
+        val bandeja = BandejaRemota(faenas = listOf(f), centros = listOf(CentroRemoto(2, "Puerto Montt")),
+            buzos = listOf(BuzoRemoto(1, "Buzo de prueba", "Empresa", "BASICO", 30, true, true, 90, null, 24.0)))
+        val detalle = DetalleRemoto(f, rev, emptyList())
+        val vm = RevisionViewModel(RevisionRepository(api),
+            cargarDetalle = { CopiaHistorial(detalle, 200L, false) },
+            leerCopia = { CopiaHistorial(bandeja, 100L, true) })
+        vm.abrir("id"); advanceUntilIdle()
+        assertEquals(detalle, vm.state.value.detalle)
+        assertEquals(bandeja.centros, vm.state.value.bandeja.centros)
+        assertEquals(bandeja.buzos, vm.state.value.bandeja.buzos)
+        assertFalse(vm.state.value.detalleCache)
+    }
     @Test fun copiaOfflineImpideEscritura() = runTest {
         val copia = CopiaHistorial(BandejaRemota(faenas=listOf(f)), 100L, true)
         val vm = RevisionViewModel(RevisionRepository(api), cargarCopia={copia}, cargarDetalle={CopiaHistorial(DetalleRemoto(f,rev,emptyList()),100L,true)}, leerCopia={copia})

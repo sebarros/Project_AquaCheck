@@ -54,7 +54,7 @@ class PreChequeoViewModelTest {
         val buzo=Buzo(id=1,nombre="Buzo ficticio",categoria=CategoriaBuzo.PROFESIONAL,empresa="Empresa",edad=30,notaEscuela=90,imc=24.0)
         coEvery { repo.crear(any(),any()) } returns 5L
         var id=0L
-        vm.crear("Centro","Empresa","Supervisor ficticio","20",buzo,buzo.copy(id=2),"supervisor") { id=it }
+        vm.crear("Centro","Empresa","Supervisor ficticio","20",buzo,buzo.copy(id=2,nombre="Buzo dos"),"supervisor",asistente="Asistente ficticio",adicionales=listOf(buzo.copy(id=3,nombre="Buzo tres")),tiempoPrevisto="30",tabla="ESPANOLA",referencia="Referencia simulada",revisada=true,limiteReferencia="40") { id=it }
         advanceUntilIdle(); assertEquals(5L,id)
     }
     @Test fun astValidaYGuarda() = runTest {

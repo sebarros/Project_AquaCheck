@@ -1,6 +1,6 @@
 package cl.aquacheck.ui.theme
 
- 
+// ARCHIVO: Escala tipográfica: títulos firmes y texto de lectura cómodo.
 
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
