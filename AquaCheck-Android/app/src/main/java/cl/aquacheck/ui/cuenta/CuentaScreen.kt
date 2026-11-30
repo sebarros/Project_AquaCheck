@@ -87,7 +87,7 @@ fun CuentaScreen(usuario: Usuario, onTab: (TabPrincipal) -> Unit, onAccion: () -
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("Acerca de AquaCheck", style = MaterialTheme.typography.titleSmall)
-                        Text("Versión 2.0", style = MaterialTheme.typography.bodySmall)
+                        Text("Versión 2.1", style = MaterialTheme.typography.bodySmall)
                     }
                     TextButton(onClick = { acercaDe = !acercaDe }) { Text(if (acercaDe) "Ocultar" else "Ver más") }
                 }
@@ -95,7 +95,7 @@ fun CuentaScreen(usuario: Usuario, onTab: (TabPrincipal) -> Unit, onAccion: () -
                     Text("Control de seguridad previo y posterior a operaciones de buceo: checklist DPR-24, evidencia fotográfica y trazabilidad de cada faena.",
                         style = MaterialTheme.typography.bodyMedium)
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    DatoFila("Versión", "1.0", Icons.Outlined.Info)
+                    DatoFila("Versión", "2.1", Icons.Outlined.Info)
                     DatoFila("Registros", "Guardados en este dispositivo", Icons.Outlined.Storage)
                     DatoFila("Evidencias", "Fotografías con sello de fecha y hora", Icons.Outlined.PhotoCamera)
                 }

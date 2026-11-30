@@ -40,7 +40,7 @@ fun AquaTopBar(
             title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (onVolver == null) {
-                    AquaMark(88.dp)
+                    AquaMark(34.dp)
                     Spacer(Modifier.width(12.dp))
                 }
                 Column {

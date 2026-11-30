@@ -4,7 +4,7 @@
 
 <h1 align="center">AquaCheck</h1>
 
-> **Versión 2.0 — ajuste de interfaz y flujo de seguridad.** Consultar [ACTUALIZACION.md](ACTUALIZACION.md) y [MIGRACION_V2.md](MIGRACION_V2.md) antes de desplegar. Se conserva la dotación, planificación, verificación manual de SITPORT y revisión obligatoria del jefe de centro. El acceso Consultar puerto es independiente de Nueva faena. El checklist resumido se aplica a registros nuevos y conserva las plantillas históricas. La evaluación no sustituye la autorización marítima ni profesional; utilizar únicamente datos de prueba, sin información médica real. Los resultados de comprobaciones se encuentran en `verificacion/ajuste-final/`. La cobertura completa aún no está acreditada.
+> **Versión 2.1 — actualización de funcionamiento.** Consulta `ACTUALIZACION_2_1.txt` para instalar, probar y conocer las limitaciones de la referencia oficial de inmersión. Se preservan las versiones históricas y los archivos de entrega anteriores.
 
 
 <p align="center">

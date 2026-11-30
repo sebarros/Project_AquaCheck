@@ -72,6 +72,33 @@ public final class Checklist {
         new Plantilla("Oxígeno de contingencia disponible", true, false),
         new Plantilla("Señalización, comunicaciones y condiciones del mar verificadas", false, false)
     );
+    public static final List<Plantilla> INDIVIDUAL = List.of(
+        new Plantilla("Regulador", true, true),
+        new Plantilla("Botella de emergencia", true, true),
+        new Plantilla("Umbilical", true, true),
+        new Plantilla("Manifold block", true, true),
+        new Plantilla("Máscara facial con comunicaciones", false, true),
+        new Plantilla("Arnés de escape rápido", false, true),
+        new Plantilla("Cinturón de lastre con hebilla de escape", false, true),
+        new Plantilla("Traje térmico", false, true),
+        new Plantilla("Cuchillo", false, true),
+        new Plantilla("Profundímetro", false, true),
+        new Plantilla("Reloj de buceo", false, true),
+        new Plantilla("Aletas", true, true),
+        new Plantilla("Dispositivo Census", true, true),
+        new Plantilla("Maleta de suministro de aire", true, false),
+        new Plantilla("Filtros del compresor", true, false),
+        new Plantilla("Compresor operativo", true, false),
+        new Plantilla("Filtros Kaeser en buen estado", true, false),
+        new Plantilla("Toma de aire alejada del motor del compresor", true, false),
+        new Plantilla("Filtros de toma de aire del compresor", false, false),
+        new Plantilla("Consola de superficie", false, false),
+        new Plantilla("Buzo de emergencia disponible", true, false),
+        new Plantilla("Oxígeno de contingencia disponible", true, false),
+        new Plantilla("Señalización visible para embarcaciones", false, false),
+        new Plantilla("Comunicaciones probadas", false, false),
+        new Plantilla("Condiciones del mar y clima aptas", false, false)
+    );
     public static final Map<String, String> TAREAS = Map.of(
         "Reparación de red pecera", "Verificación específica de reparación de red pecera",
         "Cambio de red lobera", "Verificación específica de cambio de red lobera",
@@ -90,9 +117,10 @@ public final class Checklist {
         if (f.plan() == null)return ITEMS;
         boolean v3 = List.of("EQUIPO_CONFIRMADO_V3").equals(f.plan().confirmaciones());
         boolean v4 = List.of("EQUIPO_CONFIRMADO_V4").equals(f.plan().confirmaciones());
-        var r = new ArrayList<>(v4 ? POR_ROL : v3 ? RESUMIDO : COMPACTO);
-        var tareas = v3 || v4 ? TAREAS_RESUMIDAS : TAREAS;
-        r.add(new Plantilla(tareas.getOrDefault(Objects.toString(f.tipoFaena(), ""), v3 || v4 ? TAREAS_RESUMIDAS.get("Otra faena crítica de buceo") : "Verificación específica de la tarea declarada"),
+        boolean v5 = List.of("EQUIPO_CONFIRMADO_V5").equals(f.plan().confirmaciones());
+        var r = new ArrayList<>(v5 ? INDIVIDUAL : v4 ? POR_ROL : v3 ? RESUMIDO : COMPACTO);
+        var tareas = v3 || v4 || v5 ? TAREAS_RESUMIDAS : TAREAS;
+        r.add(new Plantilla(tareas.getOrDefault(Objects.toString(f.tipoFaena(), ""), v3 || v4 || v5 ? TAREAS_RESUMIDAS.get("Otra faena crítica de buceo") : "Verificación específica de la tarea declarada"),
                 false, false));
         return List.copyOf(r);
     }
@@ -101,6 +129,7 @@ public final class Checklist {
         r.addAll(COMPACTO);
         r.addAll(RESUMIDO);
         r.addAll(POR_ROL);
+        r.addAll(INDIVIDUAL);
         TAREAS.values().forEach(t -> r.add(new Plantilla(t, false, false)));
         TAREAS_RESUMIDAS.values().forEach(t -> r.add(new Plantilla(t, false, false)));
         return r;

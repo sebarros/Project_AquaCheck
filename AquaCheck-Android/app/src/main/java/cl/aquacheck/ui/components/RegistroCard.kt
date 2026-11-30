@@ -29,6 +29,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import cl.aquacheck.model.PreChequeo
 import cl.aquacheck.ui.theme.Ambar
+import cl.aquacheck.ui.theme.AzulOceano
+import cl.aquacheck.ui.theme.Verde
 
 
 
@@ -67,7 +69,9 @@ fun RegistroCard(registro: PreChequeo, onClick: () -> Unit, modifier: Modifier =
                         registro.syncEstado == "RECHAZADA" -> Insignia("Rechazada por jefe", MaterialTheme.colorScheme.error)
                         registro.syncEstado == "LEGADO" -> Insignia("Sin validar en servidor", Ambar)
                         registro.syncEstado == "ERROR" -> Insignia("Error de sincronización", Ambar)
+                        registro.postCompletado && registro.syncEstado == "SINCRONIZADO" -> Insignia(cl.aquacheck.util.EstadoFaena.etiqueta(registro), if (registro.faseOperacion == "FINALIZADA_CON_ALERTAS") Ambar else Verde)
                         aviso != null -> Insignia(aviso, Ambar)
+                        registro.cerrado -> Insignia(cl.aquacheck.util.EstadoFaena.etiqueta(registro), AzulOceano)
                         registro.resultado != null -> Insignia(registro.resultado.etiqueta, registro.resultado.color())
                         else -> Insignia("En proceso", Color(0xFF5B6B7F))
                     }

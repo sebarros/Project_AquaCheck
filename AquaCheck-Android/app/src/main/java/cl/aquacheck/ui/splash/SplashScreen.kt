@@ -42,7 +42,7 @@ fun SplashScreen(onTerminado: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            AquaLogo(ancho = 260.dp)
+            AquaLogo(ancho = 104.dp)
         }
         Text(
             "Seguridad operacional en buceo",

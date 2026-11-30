@@ -30,7 +30,9 @@ public class FaenaController {
     public record Crear(UUID id, DatosFaena datos) {}
     public record Actualizar(Long version, DatosFaena datos) {}
     public record Cerrar(Long version) {}
-    public record Post(Long version, List<Bitacora> bitacoras) {}
+    public record Post(Long version, List<Bitacora> bitacoras, String observacionSuperficie) {
+        public Post(Long version, List<Bitacora> bitacoras) { this(version, bitacoras, null); }
+    }
     @GetMapping public List<Faena> todas() {
         return db.todos("faena", Faena.class).stream().filter(acceso::visible).map(this::conEstado).toList();
     }
@@ -132,12 +134,12 @@ public class FaenaController {
         }
         exigir(f.evaluacion() == null, "No se modifican evidencias de una faena evaluada");
         if (referenciaId == null && equipo != null) {
-            referenciaId = db.todos("evidencia", Evidencia.class).stream().filter(x -> x.equipo() == equipo && !x.faenaId().equals(id) && Objects.equals(db.obtener("faena",
+            referenciaId = db.todos("evidencia", Evidencia.class).stream().filter(x -> x.equipo() == equipo && Objects.equals(x.participanteId(), participanteId) && !x.faenaId().equals(id) && Objects.equals(db.obtener("faena",
                     x.faenaId(), Faena.class).datos().centroId(), f.datos().centroId())).max(Comparator.comparing(Evidencia::fecha)).map(Evidencia::id).orElse(null);
         }
         if (referenciaId != null) {
             var ref = db.obtener("evidencia", referenciaId, Evidencia.class);
-            exigir(equipo != null && equipo == ref.equipo() && !ref.faenaId().equals(id) && Objects.equals(db.obtener("faena",
+            exigir(equipo != null && equipo == ref.equipo() && Objects.equals(ref.participanteId(), participanteId) && !ref.faenaId().equals(id) && Objects.equals(db.obtener("faena",
                     ref.faenaId(), Faena.class).datos().centroId(), f.datos().centroId()), "Referencia debe corresponder al mismo equipo de otra faena");
         }
         var e = new Evidencia(evidenciaId, id, equipo, nombreItem, participanteId, Instant.now(), p.getName(),
@@ -162,6 +164,28 @@ public class FaenaController {
         una(ref.faenaId());
         return ResponseEntity.ok().contentType(MediaType.parseMediaType(ref.tipo())).body(r.foto);
     }
+    @PostMapping("/{id}/inicio-operacion") @Transactional public Faena iniciarOperacion(@PathVariable UUID id, Principal p) {
+        var f = db.bloquear("faena", id, Faena.class);
+        responsable(f, p);
+        var fase = RevisionPolicy.estado(f, ultimo(id));
+        if ("EN_EJECUCION".equals(fase)) return conEstado(f);
+        exigir("AUTORIZADA".equals(fase), "La faena debe estar autorizada");
+        var puerto = db.existe("puerto", f.datos().centroId()) ? db.bloquear("puerto", f.datos().centroId(), AutorizacionPolicy.Puerto.class) : null;
+        if (!AutorizacionPolicy.puertoVigente(puerto, Instant.now())) throw new ResponseStatusException(HttpStatus.CONFLICT, "Comprobación portuaria pendiente o vencida");
+        evento(id, "INICIO_OPERACION", "Inicio de operación declarado por el supervisor", p);
+        alerta(id, "Faena en ejecución", p.getName());
+        return guardar(new Faena(id, f.version()+1, f.datos(), f.supervisor(), f.creada(), true, f.evaluacion(), f.cierre(), f.bitacoras()));
+    }
+    @PostMapping("/{id}/fin-operacion") @Transactional public Faena terminarOperacion(@PathVariable UUID id, Principal p) {
+        var f = db.bloquear("faena", id, Faena.class);
+        responsable(f, p);
+        var fase = RevisionPolicy.estado(f, ultimo(id));
+        if ("POST_PENDIENTE".equals(fase)) return conEstado(f);
+        exigir("EN_EJECUCION".equals(fase), "Registra primero el inicio de operación");
+        evento(id, "FIN_OPERACION", "Fin de operación declarado por el supervisor", p);
+        alerta(id, "Operación terminada: post-chequeo pendiente", p.getName());
+        return guardar(new Faena(id, f.version()+1, f.datos(), f.supervisor(), f.creada(), true, f.evaluacion(), f.cierre(), f.bitacoras()));
+    }
     @GetMapping("/{id}/bitacora") public RegistroPost consultarPost(@PathVariable UUID id) {
         una(id);
         return db.obtener("post", id, RegistroPost.class);
@@ -172,39 +196,29 @@ public class FaenaController {
         responsable(f, p);
         exigir(f.cerrado(), "Pre-chequeo no aprobado");
         if (!f.bitacoras().isEmpty()) {
-            if (f.bitacoras().equals(req.bitacoras()))return f;
+            if (f.bitacoras().equals(req.bitacoras()) && Objects.equals(Objects.toString(db.obtener("post", id, RegistroPost.class).observacionSuperficie(), ""), Objects.toString(req.observacionSuperficie(), "").strip()))return f;
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Bitácora ya registrada");
         }
         version(f, req.version());
         var bs = lista(req.bitacoras());
-        exigir(bs.size() == f.datos().participantes().size() && bs.stream().noneMatch(Objects::isNull) && bs.stream().map(Bitacora::buzoId).distinct().count() == bs.size(),
-            "Registra todos los participantes de buceo");
-        for (var b:bs) {
-            var participante = f.datos().participantes().stream().filter(x -> Objects.equals(x.buzoId(),
-                    b.buzoId())).findFirst().orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "Buzo ajeno a faena"));
-            exigir(List.of("Sin novedad", "Molestias leves", "Requiere atención", "No realizó inmersión").contains(Objects.toString(b.postCondicion(),
-                    "")) && List.of("CENSUS", "SIMULACION").contains(Objects.toString(b.origen(), "")),
-                "Condición u origen inválido");
-            if (!List.of("Sin novedad", "No realizó inmersión").contains(b.postCondicion()))exigir(texto(b.observaciones()) && b.observaciones().trim().length() >= 5,
-                "Describe la novedad");
-            if (!"No realizó inmersión".equals(b.postCondicion()) && (f.datos().plan() != null || participante.funcion() == Funcion.OPERATIVO || b.postProfundidad() != null))exigir(rango(b.postProfundidad(),
-                    1, 100) && rango(b.postTiempo(), 1, 600) && rango(b.postVelDescenso(), 0, 100) && rango(b.postVelAscenso(),
-                    0, 100), "Datos de inmersión incompletos");
-            if ("No realizó inmersión".equals(b.postCondicion()))exigir(b.postProfundidad() == null && b.postTiempo() == null && b.postVelDescenso() == null && b.postVelAscenso() == null,
-                "No registres métricas de quien no descendió");
-            if (b.postSaturacion() != null)exigir(rango(b.postSaturacion(), 50, 100), "Registro de saturación inválido");
-            if (AutorizacionPolicy.superaPlan(b, f.datos().plan()))alerta(id, "Tiempo de fondo superior al plan registrado (buzo " + b.buzoId() + ")",
-                p.getName());
+        var observacionSuperficie = Objects.toString(req.observacionSuperficie(), "").strip();
+        exigir(observacionSuperficie.length() <= 1000, "Observación de superficie demasiado larga");
+        var errores = PostPolicy.validar(bs, f.datos());
+        exigir(errores.isEmpty(), String.join("; ", errores));
+        for (var b : bs) {
             var buzo = catalogo.buzo(b.buzoId());
-            for (var motivo:reglas.alarmas(b, f.datos().profundidad(), buzo.categoria()))alerta(id, motivo + " (buzo " + b.buzoId() + ")",
-                p.getName());
+            var motivos = new LinkedHashSet<String>(reglas.alarmas(b, f.datos().profundidad(), buzo.categoria()));
+            motivos.addAll(PlanInmersion.desviaciones(b, f.datos()));
+            for (var motivo : motivos) alerta(id, "Desviación post-chequeo: " + motivo + " (" + buzo.nombre() + ", inmersión " + Objects.toString(b.numero(), "1") + ")", p.getName());
         }
-        db.guardar("post", id, id, new RegistroPost(id, Instant.now(), p.getName(), List.copyOf(bs)),
-            null);
+        if (f.datos().plan() != null && List.of("EQUIPO_CONFIRMADO_V5").equals(f.datos().plan().confirmaciones()) && !"POST_PENDIENTE".equals(RevisionPolicy.estado(f, ultimo(id)))) alerta(id, "Cierre registrado sin todas las etapas operativas declaradas; revisar trazabilidad", p.getName());
+        db.guardar("post", id, id, new RegistroPost(id, Instant.now(), p.getName(), List.copyOf(bs), observacionSuperficie), null);
         var finalizada = guardar(new Faena(id, f.version() + 1, f.datos(), f.supervisor(), f.creada(),
                 true, f.evaluacion(), f.cierre(), List.copyOf(bs)));
-        informes.obtener(finalizada, p.getName());
+        alerta(id, "Post-chequeo registrado; consulta la bitácora y sus alertas", p.getName());
+        try { informes.obtener(finalizada, p.getName()); } catch (IllegalStateException e) {
+            alerta(id, "Informe PDF pendiente de generación; reintentar descarga", p.getName());
+        }
         return finalizada;
     }
     @GetMapping("/{id}/informe.pdf") @Transactional public ResponseEntity<byte[]> informe(@PathVariable UUID id,
@@ -234,6 +248,8 @@ public class FaenaController {
                 AutorizacionPolicy.Puerto.class):null;
             if (f.datos().plan() == null || !AutorizacionPolicy.autorizar(f, ultimo(id), puerto, Instant.now()))throw new ResponseStatusException(HttpStatus.CONFLICT,
                 "Requiere evaluación verde, plan V2 y puerto verificado vigente");
+            Integer limiteOficial = PlanInmersion.limite(f.datos().profundidad(), f.datos().plan().tabla());
+            exigir(limiteOficial != null && f.datos().plan().tiempoPrevisto() != null && f.datos().plan().tiempoPrevisto() <= limiteOficial && Objects.equals(limiteOficial, f.datos().plan().limiteReferencia()) && PlanInmersion.REFERENCIA.equals(f.datos().plan().referencia()), "El plan debe revisarse con la referencia oficial actualizada. Registra una nueva faena.");
             var e = calcular(f);
             if (!e.aprobado())throw new ResponseStatusException(HttpStatus.CONFLICT, "La reevaluación del servidor no es favorable");
             evento(id, "AUTORIZADA", req.comentario().strip(), p);
@@ -259,7 +275,7 @@ public class FaenaController {
     }
     @GetMapping("/{id}/revision") public Revision revision(@PathVariable UUID id) {
         var f = una(id);
-        return new Revision(RevisionPolicy.estado(f, ultimo(id)), eventos(id));
+        return new Revision(f.estadoRevision(), eventos(id));
     }
     @PostMapping("/{id}/revision") @Transactional public Revision solicitar(@PathVariable UUID id, @RequestBody SolicitudRevision req,
         Principal p) {
@@ -311,12 +327,15 @@ public class FaenaController {
         var intento = new Intento(UUID.randomUUID(), id, Instant.now(), p.getName(), e);
         db.guardar("intento", intento.id(), id, intento, null);
         if (!e.aprobado())for (var motivo:e.motivos())alerta(id, motivo, p.getName());
+        else alerta(id, "Faena reevaluada: pendiente de autorización", p.getName());
         return guardar(new Faena(id, borrador.version(), nuevo, f.supervisor(), f.creada(), false, e,
                 null, List.of()));
     }
     private Faena conEstado(Faena f) {
+        String estado = RevisionPolicy.estado(f, ultimo(f.id()));
+        if ("FINALIZADA".equals(estado) && db.asociados("alerta", f.id(), Alerta.class).stream().anyMatch(a -> a.motivo().startsWith("Desviación post-chequeo:") || a.motivo().startsWith("Cierre registrado sin"))) estado = "FINALIZADA_CON_ALERTAS";
         return new Faena(f.id(), f.version(), f.datos(), f.supervisor(), f.creada(), f.cerrado(), f.evaluacion(),
-            f.cierre(), f.bitacoras(), RevisionPolicy.estado(f, ultimo(f.id())));
+            f.cierre(), f.bitacoras(), estado);
     }
     private Faena guardar(Faena f) {
         return conEstado(db.guardar("faena", f.id(), f.id(), f, null));
@@ -338,7 +357,7 @@ public class FaenaController {
                 f.centroId())), "Centro inválido");
     }
     private void validarSupervisor(DatosFaena datos, Principal principal) {
-        if (datos.plan() == null || !List.of("EQUIPO_CONFIRMADO_V4").equals(datos.plan().confirmaciones())) return;
+        if (datos.plan() == null || !List.of(List.of("EQUIPO_CONFIRMADO_V4"), List.of("EQUIPO_CONFIRMADO_V5")).contains(datos.plan().confirmaciones())) return;
         var auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
         String nombre = auth != null && auth.getPrincipal() instanceof CuentaService.Perfil perfil
             ? perfil.nombre() : "supervisor".equals(principal.getName()) ? "Rodrigo Soto" : principal.getName();

@@ -50,7 +50,7 @@ fun SaludScreen(
     val participantes = state.participantes
     val todosListos = participantes.isNotEmpty() && participantes.all { it.saludRegistrada }
 
-    Scaffold(topBar = { AquaTopBar("Salud de los buzos", onVolver) }) {
+    Scaffold(topBar = { AquaTopBar("Salud del equipo", onVolver) }) {
         padding ->
         PantallaFormulario(padding, acciones = {
             BotonPrimario(
@@ -64,7 +64,7 @@ fun SaludScreen(
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("Evaluación previa a la inmersión", style = MaterialTheme.typography.headlineSmall)
                 Text(
-                    "Mide y registra la salud de cada buzo. Es una evaluación preventiva y no constituye un diagnóstico médico.",
+                    "Mide y registra la salud de cada participante, incluido el asistente. Es una evaluación preventiva y no constituye un diagnóstico médico.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -98,7 +98,7 @@ fun SaludScreen(
 
             if (!todosListos) {
                 Text(
-                    "Registra la salud de todos los buzos para ver el resultado de la faena.",
+                    "Registra la salud de todos los participantes para ver el resultado de la faena.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

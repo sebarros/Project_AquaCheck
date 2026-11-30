@@ -40,6 +40,7 @@ enum class CategoriaBuzo(val etiqueta: String, val profundidadMax: Int) {
 
  
 enum class FuncionBuzo(val etiqueta: String) {
+    ASISTENTE("Asistente de buceo"),
     OPERATIVO("Buzo operativo"),
     EMERGENCIA("Buzo de emergencia")
 }

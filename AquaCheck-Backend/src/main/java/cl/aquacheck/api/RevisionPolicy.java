@@ -12,7 +12,12 @@ final class RevisionPolicy {
     }
     static String estado(Faena f, String ultimo) {
         if (f.cerrado() && f.datos().plan() == null)return "CONFORME";
-        if (f.cerrado())return f.bitacoras() != null && !f.bitacoras().isEmpty()?"FINALIZADA":"AUTORIZADA";
+        if (f.cerrado()) {
+            if (f.bitacoras() != null && !f.bitacoras().isEmpty()) return "FINALIZADA";
+            if ("INICIO_OPERACION".equals(ultimo)) return "EN_EJECUCION";
+            if ("FIN_OPERACION".equals(ultimo)) return "POST_PENDIENTE";
+            return "AUTORIZADA";
+        }
         if ("RECHAZADA".equals(ultimo))return ultimo;
         if (f.evaluacion() == null)return "EN_PROCESO";
         if (f.evaluacion().resultado() == Resultado.REQUIERE_REVISION)return "BLOQUEADA";

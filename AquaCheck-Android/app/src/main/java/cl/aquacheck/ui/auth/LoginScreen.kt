@@ -171,7 +171,7 @@ private fun EncabezadoLogin() {
                 Color(0xFF064773), Color(0xF0064F80), Color(0xB0096399), Color(0x35168BCB)))))
         Column(Modifier.widthIn(max = 560.dp).padding(start = 26.dp, end = 26.dp, top = 22.dp, bottom = 42.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            AquaLogo(ancho = 150.dp)
+            Surface(shape = RoundedCornerShape(14.dp), color = Color.White) { AquaLogo(ancho = 48.dp, modifier = Modifier.padding(8.dp)) }
             Spacer(Modifier.height(5.dp))
             Text("AquaCheck", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold,
                 color = Color.White)

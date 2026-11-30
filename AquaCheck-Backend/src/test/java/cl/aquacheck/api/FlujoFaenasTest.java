@@ -37,9 +37,9 @@ class FlujoFaenasTest {
         var items = new ArrayList<Item>();
         var ps = List.of(CasosReglas.persona(1, Funcion.OPERATIVO, false, 98), CasosReglas.persona(2,
                 Funcion.EMERGENCIA, false, 98), CasosReglas.persona(3, Funcion.OPERATIVO, false, 98));
-        var plan = new Plan("Asistente ficticio", 30, "ESPANOLA", "Referencia académica simulada", true,
+        var plan = new Plan("Asistente ficticio", 30, "ESPANOLA", PlanInmersion.REFERENCIA, true,
             List.of("Supervisor ficticio", "Asistente ficticio", "Marcelo Andrade", "Cristian Oyarzún",
-                "Pablo Vargas"), 40);
+                "Pablo Vargas"), 50);
         var base = CasosReglas.datos(ps, List.of());
         var inicial = new DatosFaena(centro, "Buceo Austral Ltda.", base.supervisorBuceo(), 20, "Reparación de red pecera",
             true, true, base.pasos().stream().map(s -> new Paso(s.descripcion(), s.medidaControl(), "Riesgo académico registrado")).toList(),

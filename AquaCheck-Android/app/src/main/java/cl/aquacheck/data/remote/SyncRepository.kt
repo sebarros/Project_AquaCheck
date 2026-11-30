@@ -85,7 +85,7 @@ class SyncRepository(private val db: AquaCheckDatabase, private val context: Con
     }
     suspend fun reconciliar(owner: String, api: AquaApi, remotas: List<FaenaRemota>) {
         val locales = dao.observarTodos().first().filter {
-            it.syncOwner == owner && it.syncEstado in setOf("BLOQUEADO", "POR_AUTORIZAR", "RECHAZADA")
+            it.syncOwner == owner && it.syncEstado in setOf("BLOQUEADO", "POR_AUTORIZAR", "RECHAZADA", "SINCRONIZADO") && !it.postCompletado
         }
         if (locales.isEmpty()) return
         val buzos = api.buzos()
@@ -94,7 +94,7 @@ class SyncRepository(private val db: AquaCheckDatabase, private val context: Con
             val e = f.evaluacion ?: continue
             db.withTransaction {
                 val actual = dao.observar(local.id).first() ?: return@withTransaction
-                if (actual.syncEstado !in setOf("BLOQUEADO", "POR_AUTORIZAR", "RECHAZADA")) return@withTransaction
+                if (actual.syncEstado !in setOf("BLOQUEADO", "POR_AUTORIZAR", "RECHAZADA", "SINCRONIZADO") || actual.postCompletado) return@withTransaction
                 val personas = dao.observarParticipantes(local.id).first()
                 val ids = personas.associate {
                     p -> p.id to (buzos.singleOrNull {
@@ -116,7 +116,7 @@ class SyncRepository(private val db: AquaCheckDatabase, private val context: Con
                     java.time.Instant.parse(it).atZone(java.time.ZoneId.systemDefault())
                 }
                 val conforme = f.cerrado && e.aprobado && e.resultado == "CUMPLE" && cierre != null
-                dao.actualizar(actual.copy(resultado = Resultado.valueOf(e.resultado), cerrado = conforme,
+                dao.actualizar(actual.copy(resultado = Resultado.valueOf(e.resultado), cerrado = conforme, faseOperacion = f.estadoRevision.orEmpty(),
                         cierreFecha = if (conforme) cierre?.format(Reglas.FORMATO_FECHA) else null, cierreHora = if (conforme) cierre?.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")) else null,
                         syncEstado = if (conforme) "SINCRONIZADO" else estadoPendiente(e, f.estadoRevision),
                         syncMensaje = if (conforme) "Autorización interna registrada por el jefe" else mensajePendiente(e,
@@ -160,13 +160,12 @@ class SyncRepository(private val db: AquaCheckDatabase, private val context: Con
         require(remota.supervisor == owner) { "Conflicto de responsable" }
         if (r.syncEstado == "POST_PENDIENTE") {
             require(remota.cerrado && remota.evaluacion?.aprobado == true) { "No hay aprobación del servidor" }
-            val post = personas.map {
-                p -> BitacoraRemota(ids.getValue(p.id), p.postProfundidad, p.postTiempo, p.postVelDescenso,
-                    p.postVelAscenso, p.postCondicion, r.postObservacion, postSaturacion = p.postSaturacion)
+            val post = personas.flatMap { p ->
+                cl.aquacheck.util.BitacoraLocal.leer(p, r.postObservacion).map { it.copy(buzoId = ids.getValue(p.id)) }
             }
-            if (remota.bitacoras.isEmpty()) remota = api.post(id, PostRemoto(remota.version, post))
+            remota = api.post(id, PostRemoto(remota.version, post, r.postObservacion))
             require(remota.bitacoras == post) { "Conflicto de bitácora: revisar servidor" }
-            dao.estadoSync(r.id, "SINCRONIZADO", "Bitácora sincronizada")
+            dao.actualizar(r.copy(syncEstado = "SINCRONIZADO", syncMensaje = "Bitácora sincronizada", faseOperacion = remota.estadoRevision ?: "FINALIZADA"))
             return
         }
         require(remota.datos.copy(items = remota.datos.items.map { it.copy(evidenciaId = null) }) == base) {
@@ -187,8 +186,16 @@ class SyncRepository(private val db: AquaCheckDatabase, private val context: Con
                         f.name, f.asRequestBody("image/jpeg".toMediaType())))
                 return fotoId
             }
-            val equipos = mapOf("Maleta de suministro de aire (evidencia)" to "MALETA", "Filtros del compresor (evidencia)" to "FILTROS",
-                "Aletas (evidencia)" to "ALETAS", "Dispositivo Census (evidencia)" to "CENSUS")
+            val equipos = mapOf(
+                "Maleta de suministro de aire (evidencia)" to "MALETA",
+                "Maleta de suministro de aire" to "MALETA",
+                "Filtros del compresor (evidencia)" to "FILTROS",
+                "Filtros del compresor" to "FILTROS",
+                "Aletas (evidencia)" to "ALETAS",
+                "Aletas" to "ALETAS",
+                "Dispositivo Census (evidencia)" to "CENSUS",
+                "Dispositivo Census" to "CENSUS"
+            )
             val conFotos = items.mapIndexed {
                 idx, i -> itemsBase[idx].copy(evidenciaId = subir(i.fotoUri, i.nombre, i.id, itemsBase[idx].participanteId,
                         equipos[i.nombre]))
@@ -213,7 +220,7 @@ class SyncRepository(private val db: AquaCheckDatabase, private val context: Con
             val fecha = sello.format(Reglas.FORMATO_FECHA)
             val hora = sello.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))
             db.withTransaction {
-                dao.actualizar(r.copy(resultado = cl.aquacheck.model.Resultado.CUMPLE, cerrado = true,
+                dao.actualizar(r.copy(resultado = cl.aquacheck.model.Resultado.CUMPLE, cerrado = true, faseOperacion = remota.estadoRevision.orEmpty(),
                         cierreFecha = fecha, cierreHora = hora, syncEstado = "SINCRONIZADO", syncMensaje = "Validado por servidor"))
             }
         } else bloquear(r, e, remota.estadoRevision)
@@ -229,7 +236,7 @@ class SyncRepository(private val db: AquaCheckDatabase, private val context: Con
         else -> e.motivos.joinToString("\n")
     }
     private suspend fun bloquear(r: PreChequeo, e: EvaluacionRemota, revision:String?) {
-        dao.actualizar(r.copy(resultado = Resultado.valueOf(e.resultado), cerrado = false, syncEstado = estadoPendiente(e,
+        dao.actualizar(r.copy(resultado = Resultado.valueOf(e.resultado), cerrado = false, faseOperacion = revision.orEmpty(), syncEstado = estadoPendiente(e,
                 revision), syncMensaje = mensajePendiente(e, revision)))
     }
 }

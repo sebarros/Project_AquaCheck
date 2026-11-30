@@ -14,13 +14,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -131,7 +130,7 @@ fun ChecklistItemCard(
                 Text(numero.toString(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(item.nombre, style = MaterialTheme.typography.titleSmall)
+                Text(item.nombre.removeSuffix(" (evidencia)"), style = MaterialTheme.typography.titleSmall)
                 if (item.critico) {
                     Insignia("Punto crítico", Rojo)
                     Text(
@@ -144,18 +143,20 @@ fun ChecklistItemCard(
         }
 
          
-        Column(Modifier.fillMaxWidth().selectableGroup(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf(EstadoItem.CUMPLE, EstadoItem.NO_CUMPLE).forEach { estado ->
-                    FilterChip(selected = item.estado == estado, onClick = { onEstado(estado) },
-                        enabled = habilitado, label = { Text(estado.etiqueta) }, modifier = Modifier.weight(1f),
-                        colors = FilterChipDefaults.filterChipColors(selectedContainerColor = estado.colorOpcion().copy(alpha = .12f), selectedLabelColor = estado.colorOpcion()))
+        Row(
+            Modifier.fillMaxWidth().selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            listOf(EstadoItem.CUMPLE, EstadoItem.OBSERVADO, EstadoItem.NO_CUMPLE).forEach { estado ->
+                Box(Modifier.weight(1f)) {
+                    OpcionEstado(
+                        estado = estado,
+                        seleccionado = item.estado == estado,
+                        habilitado = habilitado,
+                        onClick = { onEstado(estado) }
+                    )
                 }
             }
-            FilterChip(selected = item.estado == EstadoItem.OBSERVADO,
-                onClick = { onEstado(EstadoItem.OBSERVADO) }, enabled = habilitado,
-                label = { Text("Observaciones") }, modifier = Modifier.fillMaxWidth(),
-                colors = FilterChipDefaults.filterChipColors(selectedContainerColor = EstadoItem.OBSERVADO.colorOpcion().copy(alpha = .12f), selectedLabelColor = EstadoItem.OBSERVADO.colorOpcion()))
         }
         mensaje(Reglas.CampoItem.ESTADO)?.let { MensajeError(it) }
 
@@ -191,7 +192,6 @@ fun ChecklistItemCard(
         }
 
          
-        Text(if (Reglas.fotoObligatoria(item)) "Evidencia fotográfica *" else "Evidencia fotográfica (opcional)", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (item.fotoUri.isBlank()) {
             val colorBorde = if (mensaje(Reglas.CampoItem.FOTO) != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline
             Column(
@@ -213,7 +213,7 @@ fun ChecklistItemCard(
             ) {
                 if (habilitado) {
                     Icon(Icons.Outlined.AddAPhoto, null, tint = MaterialTheme.colorScheme.primary)
-                    Text("Tomar foto", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 4.dp))
+                    Text(if (Reglas.fotoObligatoria(item)) "Adjuntar fotografía *" else "Adjuntar fotografía", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 4.dp), textAlign = TextAlign.Center)
                 } else {
                     Text("Sin foto adjunta", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -251,39 +251,34 @@ private fun OpcionEstado(estado: EstadoItem, seleccionado: Boolean, habilitado: 
     val color = estado.colorOpcion()
     val fondo by animateColorAsState(if (seleccionado) color.copy(alpha = 0.10f) else Color.White, label = "fondo")
     val borde by animateColorAsState(if (seleccionado) color else MaterialTheme.colorScheme.outlineVariant, label = "bordeOpcion")
-    val forma = RoundedCornerShape(12.dp)
-    Row(
+    val forma = RoundedCornerShape(14.dp)
+    Column(
         Modifier
-        .fillMaxWidth()
-        .alpha(if (!habilitado && !seleccionado) 0.5f else 1f)    
-        .clip(forma)
-        .background(fondo)
-        .border(BorderStroke(if (seleccionado) 1.5.dp else 1.dp, borde), forma)
-        .selectable(selected = seleccionado, enabled = habilitado, onClick = onClick, role = Role.RadioButton)
-        .heightIn(min = 48.dp)
-        .padding(horizontal = 12.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+            .fillMaxWidth()
+            .alpha(if (!habilitado && !seleccionado) 0.5f else 1f)
+            .clip(forma)
+            .background(fondo)
+            .border(BorderStroke(if (seleccionado) 1.5.dp else 1.dp, borde), forma)
+            .selectable(selected = seleccionado, enabled = habilitado, onClick = onClick, role = Role.RadioButton)
+            .height(88.dp)
+            .padding(horizontal = 8.dp, vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Icon(
-            estado.iconoOpcion(), contentDescription = null,
+            estado.iconoOpcion(),
+            contentDescription = null,
             tint = if (seleccionado) color else MaterialTheme.colorScheme.outline,
             modifier = Modifier.size(22.dp)
         )
         Text(
             estado.etiqueta,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = if (seleccionado) FontWeight.SemiBold else FontWeight.Normal,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = if (seleccionado) FontWeight.SemiBold else FontWeight.Medium,
             color = if (seleccionado) color else MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.weight(1f)
+            textAlign = TextAlign.Center,
+            maxLines = 2
         )
-         
-        Box(
-            Modifier.size(20.dp).clip(CircleShape).border(BorderStroke(1.5.dp, if (seleccionado) color else MaterialTheme.colorScheme.outline), CircleShape),
-            contentAlignment = Alignment.Center
-        ) {
-            if (seleccionado) Box(Modifier.size(10.dp).clip(CircleShape).background(color))
-        }
     }
 }
 

@@ -45,6 +45,7 @@ import cl.aquacheck.ui.components.DatoFila
 import cl.aquacheck.ui.components.PasosFaena
 import cl.aquacheck.ui.components.Selector
 import cl.aquacheck.util.Catalogos
+import cl.aquacheck.util.PlanInmersion
 import cl.aquacheck.util.Reglas
 import cl.aquacheck.viewmodel.BuzosViewModel
 import cl.aquacheck.viewmodel.PreChequeoViewModel
@@ -78,10 +79,8 @@ fun NuevaFaenaScreen(
     var asistenteId by rememberSaveable { mutableStateOf<Long?>(null) }
     var plazasAdicionales by rememberSaveable { mutableStateOf(1) }
     var adicionales by rememberSaveable { mutableStateOf(arrayListOf<Long>()) }
+    var tabla by rememberSaveable { mutableStateOf("AMERICANA") }
     var tiempo by rememberSaveable { mutableStateOf("") }
-    var tabla by rememberSaveable { mutableStateOf("") }
-    var limite by rememberSaveable { mutableStateOf("") }
-    var referencia by rememberSaveable { mutableStateOf("") }
     var revisada by rememberSaveable { mutableStateOf(false) }
 
      
@@ -103,6 +102,7 @@ fun NuevaFaenaScreen(
     val operativo = deLaEmpresa.firstOrNull { it.id == operativoId }
     val emergencia = deLaEmpresa.firstOrNull { it.id == emergenciaId }
     val asistente = deLaEmpresa.firstOrNull { it.id == asistenteId }
+    val limite = PlanInmersion.limite(profundidad.toIntOrNull(), tabla)
     val ocupados = listOfNotNull(operativoId, emergenciaId, asistenteId).toSet() + adicionales
     fun opciones(actual: Long?) = deLaEmpresa.filter {
         it.nombre.trim().lowercase() != usuario.nombre.trim().lowercase() &&
@@ -117,8 +117,9 @@ fun NuevaFaenaScreen(
                 "Crear faena y planificar el AST",
                 onClick = {
                 vm.crear(centro, empresa, supervisorBuceo, profundidad, operativo, emergencia, usuario.nombre,
-                    asistente?.nombre.orEmpty(), deLaEmpresa.filter { it.id in adicionales }, tiempo, tabla, referencia,
-                    revisada, limite, onCreado)
+                    asistente, deLaEmpresa.filter { it.id in adicionales },
+                    tiempo, tabla, PlanInmersion.REFERENCIA, revisada, limite?.toString().orEmpty(),
+                    onCreado)
                 },
                 icono = Icons.AutoMirrored.Filled.ArrowForward
             )
@@ -208,37 +209,19 @@ fun NuevaFaenaScreen(
 
             AquaCard(espacio = 8.dp) {
                 Text("Plan de inmersión", style = MaterialTheme.typography.titleMedium)
-                androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    CampoTexto(tiempo, {
-                        tiempo = it.filter(Char::isDigit).take(3);
-                        revisada = false
-                        }, "Tiempo previsto", modifier = Modifier.weight(1f), teclado = KeyboardType.Number,
-                        sufijo = "min", etiquetaCompacta = true)
-                    CampoTexto(limite, {
-                        limite = it.filter(Char::isDigit).take(3);
-                        revisada = false
-                        }, "Límite de referencia", modifier = Modifier.weight(1f), teclado = KeyboardType.Number,
-                        sufijo = "min", etiquetaCompacta = true)
-                }
-                Text("Consulta la tabla y registra su referencia. El límite no lo calcula la app.", style = MaterialTheme.typography.bodySmall)
-                val tablas = mapOf("Española" to "ESPANOLA", "Americana" to "AMERICANA")
+                val tablas = mapOf("Americana" to "AMERICANA", "Española" to "ESPANOLA")
                 Selector("Tabla de referencia", tablas.keys.toList(), tablas.entries.firstOrNull { it.value == tabla }?.key.orEmpty(),
-                    {
-                    tabla = tablas.getValue(it);
-                    revisada = false
-                    })
-                CampoTexto(referencia, {
-                    referencia = it.take(200);
-                    revisada = false
-                    }, "Referencia e inmersiones previas", lineas = 3)
+                    { tabla = tablas.getValue(it); revisada = false })
+                CampoTexto(tiempo, { tiempo = it.filter(Char::isDigit).take(3); revisada = false }, "Tiempo de fondo previsto", teclado = KeyboardType.Number, sufijo = "min")
+                DatoFila("Límite tabulado sin descompresión", limite?.let { "$it min" } ?: "Revisión profesional requerida")
+                if (limite != null && (tiempo.toIntOrNull() ?: 0) > limite) Text("El tiempo supera la referencia de la tabla.", color = MaterialTheme.colorScheme.error)
+                Text("Referencia solo para una inmersión con aire a nivel del mar; no calcula descompresión ni inmersiones sucesivas.", style = MaterialTheme.typography.bodySmall)
+                val uri = androidx.compose.ui.platform.LocalUriHandler.current
+                androidx.compose.material3.TextButton(onClick = { uri.openUri(PlanInmersion.FUENTE) }) { Text("Tablas oficiales DIRECTEMAR") }
                 androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     androidx.compose.material3.Checkbox(revisada, { revisada = it })
-                    Text("He revisado el plan y la referencia técnica")
+                    Text("Confirmo revisión profesional del plan y que ningún buzo realizó inmersiones en las últimas 24 horas.", style = MaterialTheme.typography.bodySmall)
                 }
-                val uri = androidx.compose.ui.platform.LocalUriHandler.current
-                androidx.compose.material3.TextButton(onClick = {
-                    uri.openUri("https://www.directemar.cl/directemar/site/docs/20210827/20210827121836/8330_1_160821_directemar.pdf")
-                    }) { Text("Consultar tablas DIRECTEMAR") }
                 state.errores["plan"]?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             }
             AquaCard(espacio = 8.dp) {

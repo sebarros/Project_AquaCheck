@@ -58,5 +58,6 @@ data class PreChequeo(
     @androidx.room.ColumnInfo(defaultValue = "''") val referenciaPlan: String = "",
     @androidx.room.ColumnInfo(defaultValue = "0") val planRevisado: Boolean = false,
     @androidx.room.ColumnInfo(defaultValue = "''") val confirmacionesAst: String = "",
-    @androidx.room.ColumnInfo(defaultValue = "0") val limiteReferencia: Int = 0
+    @androidx.room.ColumnInfo(defaultValue = "0") val limiteReferencia: Int = 0,
+    @androidx.room.ColumnInfo(defaultValue = "''") val faseOperacion: String = ""
 )

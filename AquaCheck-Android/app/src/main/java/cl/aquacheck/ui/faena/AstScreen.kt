@@ -133,7 +133,7 @@ fun AstScreen(id: Long, onVolver: () -> Unit, onContinuar: () -> Unit, vm: PreCh
         }
         val confirmacion = when {
             !entiende || !v2 -> emptyList()
-            else -> listOf("EQUIPO_CONFIRMADO_V4")
+            else -> listOf(if (registro?.referenciaPlan == cl.aquacheck.util.PlanInmersion.REFERENCIA) "EQUIPO_CONFIRMADO_V5" else "EQUIPO_CONFIRMADO_V4")
         }
         val primero = pasos.indexOfFirst {
             it.descripcion.trim().length < 5 || it.control.trim().length < 5 || it.riesgo.trim().length < 5

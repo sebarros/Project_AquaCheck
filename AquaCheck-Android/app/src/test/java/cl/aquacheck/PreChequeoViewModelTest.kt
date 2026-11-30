@@ -63,9 +63,9 @@ class PreChequeoViewModelTest {
         coEvery { repo.crear(any(), any()) } returns 5L
         var id = 0L
         vm.crear("Centro", "Empresa", "Supervisor ficticio", "20", buzo, buzo.copy(id = 2, nombre = "Buzo dos"),
-            "supervisor", asistente = "Asistente ficticio", adicionales = listOf(buzo.copy(id = 3, nombre = "Buzo tres")),
-            tiempoPrevisto = "30", tabla = "ESPANOLA", referencia = "Referencia simulada", revisada = true,
-            limiteReferencia = "40") { id = it }
+            "supervisor", asistenteBuzo = buzo.copy(id = 4, nombre = "Asistente ficticio"), adicionales = listOf(buzo.copy(id = 3, nombre = "Buzo tres")),
+            tiempoPrevisto = "30", tabla = "ESPANOLA", referencia = cl.aquacheck.util.PlanInmersion.REFERENCIA, revisada = true,
+            limiteReferencia = "50") { id = it }
         advanceUntilIdle();
         assertEquals(5L, id)
     }

@@ -112,7 +112,10 @@ fun DetalleScreen(
             if (rol == Rol.SUPERVISOR && !registro.cerrado && registro.remotoId.isBlank()) {
                 BotonPrimario("Continuar pre-chequeo", onClick = onContinuar)
             } else if (rol == Rol.SUPERVISOR && registro.cerrado && registro.syncEstado == "SINCRONIZADO" && !registro.postCompletado) {
-                BotonPrimario("Registrar post-chequeo", onClick = onPostChequeo)
+                if (registro.confirmacionesAst == "EQUIPO_CONFIRMADO_V5" && registro.faseOperacion != "POST_PENDIENTE") {
+                    BotonPrimario(if (registro.faseOperacion == "EN_EJECUCION") "Registrar fin de operación" else "Registrar inicio de operación", onClick = { vm.cambiarFaseOperacion(registro.faseOperacion != "EN_EJECUCION") }, cargando = state.exportando)
+                    BotonSecundario("Registrar bitácora de una operación ya realizada", onClick = onPostChequeo)
+                } else BotonPrimario("Registrar post-chequeo", onClick = onPostChequeo)
             }
             if (registro.remotoId.isNotBlank() && registro.syncEstado in setOf("POR_AUTORIZAR", "RECHAZADA",
                     "BLOQUEADO", "SINCRONIZADO")) BotonSecundario("Consultar revisión en línea", onClick = { onRemoto(registro.remotoId) })
@@ -163,7 +166,8 @@ fun DetalleScreen(
                         Dato("Fecha y hora", "${registro.fecha} · ${registro.hora}", Modifier.weight(1f))
                         Dato("Profundidad", "${registro.profundidad} m", Modifier.weight(1f))
                     }
-                    Text("Sincronización: ${registro.syncEstado}", style = MaterialTheme.typography.labelMedium)
+                    Text("Estado: ${cl.aquacheck.util.EstadoFaena.etiqueta(registro)}", style = MaterialTheme.typography.titleSmall)
+                    Text("Sincronización: ${cl.aquacheck.util.EstadoFaena.sincronizacion(registro)}", style = MaterialTheme.typography.labelMedium)
                     if (registro.syncMensaje.isNotBlank()) Text(registro.syncMensaje, style = MaterialTheme.typography.bodySmall)
                     if (registro.syncEstado != "LEGADO") registro.resultado?.let {
                         Insignia(it.etiqueta, it.color())
@@ -388,19 +392,12 @@ private fun BuzoResumen(p: Participante, profundidadPrevista: Int) {
         }
         if (p.postRegistrado) {
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            Text("Post-chequeo: ${p.postCondicion}", style = MaterialTheme.typography.titleSmall)
-            if (p.postProfundidad != null) {
-                Text(
-                    "Profundidad ${p.postProfundidad} m · Fondo ${p.postTiempo} min · Descenso ${p.postVelDescenso} m/min · Ascenso ${p.postVelAscenso} m/min",
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            Reglas.alarmasInmersion(p, profundidadPrevista).forEach {
-                alarma ->
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Icon(Icons.Default.ErrorOutline, null, tint = Rojo, modifier = Modifier.size(16.dp))
-                    Text(alarma, style = MaterialTheme.typography.bodySmall, color = Rojo)
-                }
+            cl.aquacheck.util.BitacoraLocal.leer(p).forEach { b ->
+                Text(if (b.numero == 0) "Superficie" else "Inmersión ${b.numero ?: 1}", style = MaterialTheme.typography.titleSmall)
+                DatoFila("Condición", b.postCondicion)
+                if (b.postProfundidad != null) Text("Profundidad ${b.postProfundidad} m · Fondo ${b.postTiempo} min · Descenso ${b.postVelDescenso} m/min · Ascenso ${b.postVelAscenso} m/min", style = MaterialTheme.typography.bodySmall)
+                b.intervaloSuperficieMin?.let { DatoFila("Intervalo en superficie", "$it min") }
+                if (b.observaciones.isNotBlank()) DatoFila("Observación", b.observaciones)
             }
         }
     }

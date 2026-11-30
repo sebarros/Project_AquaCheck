@@ -1,0 +1,1 @@
+Prueba de Chromium no ejecutable: ERR_BLOCKED_BY_ADMINISTRATOR. No se verificó visualmente la interfaz ni se ejecutó la compilación integral (Maven y Android SDK no disponibles).

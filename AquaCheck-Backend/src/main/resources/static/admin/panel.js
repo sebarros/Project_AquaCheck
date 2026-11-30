@@ -27,7 +27,22 @@ function center(id) {
 function diver(id) {
     return data.buzos.find(b => b.id === id)?.nombre ?? `Buzo ${id??'—'}`;
 }
+
+function evidenceLabel(code) {
+    const labels = { MALETA:'Maleta de suministro de aire', FILTROS:'Filtros del compresor', ALETAS:'Aletas', CENSUS:'Dispositivo Census' };
+    return labels[code] ?? code ?? 'Evidencia general';
+}
+function evidenceReason(p) {
+    if (p.nombreItem) return `Registro individual del checklist para «${p.nombreItem}».`;
+    if (p.equipo) return `Evidencia general asociada a ${evidenceLabel(p.equipo).toLowerCase()}.`;
+    return 'Evidencia registrada para respaldar la faena.';
+}
 function state(f) {
+    if (f.estadoRevision === "FINALIZADA_CON_ALERTAS") return ["Finalizada con alertas", "amarillo"];
+    if (f.estadoRevision === "FINALIZADA") return ["Finalizada", "verde"];
+    if (f.estadoRevision === "EN_EJECUCION") return ["En ejecución", "pendiente"];
+    if (f.estadoRevision === "POST_PENDIENTE") return ["Post-chequeo pendiente", "pendiente"];
+    if (f.estadoRevision === "AUTORIZADA") return ["Autorizada · post pendiente", "verde"];
     if (f.estadoRevision === 'RECHAZADA')return ['Rechazada por jefe', 'rojo'];
     if (f.estadoRevision === 'PENDIENTE_REVISION' && f.evaluacion?.aprobado)return ['Pendiente de autorización',
         'pendiente'];
@@ -254,6 +269,7 @@ async function detail(f) {
         ['Estado', stateLabel]
     ]));
 
+    if (d.plan) section(body, "Plan de inmersión", facts([["Tabla", d.plan.tabla], ["Tiempo previsto", `${d.plan.tiempoPrevisto} min`], ["Límite tabulado", `${d.plan.limiteReferencia} min`], ["Asistente", d.plan.asistente], ["Referencia", d.plan.referencia]]));
     const reasons = el('ul');
     (f.evaluacion?.motivos ?? []).forEach(m => reasons.append(el('li', m)));
     if (reasons.childElementCount) section(body, 'Motivos de evaluación', reasons).open = true;
@@ -262,9 +278,9 @@ async function detail(f) {
         (d.participantes ?? []).map(p => [diver(p.buzoId), p.funcion, p.saludRegistrada ? 'Sí' : 'No', p.temperatura, p.saturacion])));
     section(body, 'AST', facts([['Entiende AST', d.astEntiende ? 'Sí' : 'No'], ['Permisos', d.astPermisos ? 'Sí' : 'No']]));
     section(body, 'Pasos AST', table(['Descripción', 'Control'], (d.pasos ?? []).map(p => [p.descripcion, p.medidaControl])));
-    section(body, 'Checklist TPR-24', table(['Ítem', 'Buzo', 'Estado', 'Observación'], (d.items ?? []).map(i => [i.nombre, i.participanteId ? diver(i.participanteId) : 'General', i.estado, i.observacion])));
-    section(body, 'Bitácora post-inmersión', table(['Buzo', 'Profundidad (m)', 'Tiempo (min)', 'Descenso (m/min)', 'Ascenso (m/min)', 'Condición', 'Observaciones'],
-        (f.bitacoras ?? []).map(b => [diver(b.buzoId), b.postProfundidad, b.postTiempo, b.postVelDescenso, b.postVelAscenso, b.postCondicion, b.observaciones])));
+    section(body, 'Checklist DPR-24', table(['Ítem', 'Buzo', 'Estado', 'Observación'], (d.items ?? []).map(i => [i.nombre.replace(/ \(evidencia\)$/, ""), i.participanteId ? diver(i.participanteId) : 'General', i.estado, i.observacion])));
+    section(body, 'Bitácora post-inmersión', table(['Participante', 'Registro', 'Profundidad (m)', 'Tiempo (min)', 'Intervalo (min)', 'Descenso (m/min)', 'Ascenso (m/min)', 'Condición', 'Observaciones'],
+        (f.bitacoras ?? []).map(b => [diver(b.buzoId), b.numero === 0 ? 'Superficie' : `Inmersión ${b.numero ?? 1}`, b.postProfundidad, b.postTiempo, b.intervaloSuperficieMin, b.postVelDescenso, b.postVelAscenso, b.postCondicion, b.observaciones])));
 
     const gallery = el('div', 'Cargando evidencias…', 'gallery');
     section(body, 'Evidencias fotográficas', gallery).open = true;
@@ -273,15 +289,18 @@ async function detail(f) {
     const revisiones = el('div', 'Cargando revisiones…');
     section(body, 'Revisión del jefe de centro', revisiones).open = true;
 
+    if (!dialog.open) dialog.showModal();
     const prefix = `/faenas/${encodeURIComponent(f.id)}`;
-    const results = await Promise.allSettled([get(prefix + '/evidencias'), get(prefix + '/intentos'), get(prefix + '/revision')]);
+    const results = await Promise.allSettled([get(prefix + '/evidencias'), get(prefix + '/intentos'), get(prefix + '/revision'), (f.bitacoras ?? []).length ? get(prefix + '/bitacora') : Promise.resolve(null)]);
     if (dialog.marker !== marker) return;
     detailExport = {
         faena: f,
         evidencias: results[0].status === 'fulfilled' ? results[0].value : null,
         intentos: results[1].status === 'fulfilled' ? results[1].value : null,
-        revision: results[2].status === 'fulfilled' ? results[2].value : null
+        revision: results[2].status === 'fulfilled' ? results[2].value : null,
+        cierre: results[3].status === 'fulfilled' ? results[3].value : null
     };
+    if (detailExport.cierre?.observacionSuperficie) section(body, 'Observación del supervisor', el('p', detailExport.cierre.observacionSuperficie));
     $('exportOne').disabled = false;
     $('printOne').disabled = false;
 
@@ -291,13 +310,14 @@ async function detail(f) {
         if (!photos.length) gallery.append(el('p', 'Sin evidencias sincronizadas.', 'muted'));
         photos.forEach(p => {
             const card = el('article', undefined, 'photo');
-            card.append(el('strong', p.equipo ?? p.nombreItem ?? 'Evidencia'));
+            card.append(el('strong', (p.nombreItem ?? evidenceLabel(p.equipo)).replace(/ \(evidencia\)$/, "")));
+            card.append(el('p', evidenceReason(p), 'muted'));
             const meta = el('div', undefined, 'photo-meta');
             meta.append(
                 el('span', `Registro: ${date(p.fecha)}`, 'photo-chip'),
                 el('span', `Responsable: ${p.responsable ?? '—'}`, 'photo-chip')
             );
-            if (p.nombreItem) meta.append(el('span', `Ítem: ${p.nombreItem}`, 'photo-chip'));
+            if (p.participanteId != null) meta.append(el("span", `Participante: ${diver(p.participanteId)}`, "photo-chip"));
             if (p.equipo) meta.append(el('span', `Equipo: ${p.equipo}`, 'photo-chip'));
             if (p.referenciaId) meta.append(el('span', 'Incluye referencia', 'photo-chip'));
             card.append(meta);
@@ -341,6 +361,7 @@ $('search').addEventListener('input', render);
 $('filter').addEventListener('change', render);
 $('refresh').addEventListener('click', refresh);
 $('close').addEventListener('click', () => $('detail').close());
+$('detail').addEventListener('close', () => { $('detail').marker = null; });
 $('exportCsv').addEventListener('click', () => {
     const rows = [['ID', 'Centro', 'Tipo de faena', 'Fecha', 'Supervisor', 'Empresa', 'Estado'], ...visibleFaenas.map(f => [f.id,
             center(f.datos?.centroId), f.datos?.tipoFaena, date(f.creada), f.supervisor, f.datos?.empresaBuceo,

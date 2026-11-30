@@ -14,19 +14,19 @@ import cl.aquacheck.R
 @Composable
 fun AquaLogo(ancho: Dp, modifier: Modifier = Modifier) {
     Image(
-        painter = painterResource(R.drawable.logo_aquachile),
+        painter = painterResource(R.drawable.logo_aquachile_mark),
         contentDescription = "AquaChile",
         contentScale = ContentScale.Fit,
-        modifier = modifier.width(ancho).aspectRatio(1128f / 240f)
+        modifier = modifier.width(ancho).aspectRatio(1f)
     )
 }
 
 @Composable
-fun AquaMark(ancho: Dp = 92.dp, modifier: Modifier = Modifier) {
+fun AquaMark(ancho: Dp = 42.dp, modifier: Modifier = Modifier) {
     Image(
-        painter = painterResource(R.drawable.logo_aquachile),
+        painter = painterResource(R.drawable.logo_aquachile_mark),
         contentDescription = "AquaChile",
         contentScale = ContentScale.Fit,
-        modifier = modifier.width(ancho).aspectRatio(1128f / 240f)
+        modifier = modifier.width(ancho).aspectRatio(1f)
     )
 }

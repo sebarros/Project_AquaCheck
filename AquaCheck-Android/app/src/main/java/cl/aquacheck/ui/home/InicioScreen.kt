@@ -120,6 +120,7 @@ fun InicioScreen(
     Scaffold(
         topBar = {
         AquaTopBar("AquaCheck", subtitulo = "Seguridad operacional en buceo", acciones = {
+            cl.aquacheck.ui.components.Notificaciones(state.bandeja.alertas, state.desdeCache, vm::actualizar, onRemota)
             IconButton(onClick = onHistorial) {
                 Icon(Icons.Default.History, contentDescription = "Historial de faenas")
             }
@@ -204,7 +205,7 @@ fun InicioScreen(
                 }
                 items(pendientesPost.take(3), key = { "post_${it.id}" }) {
                     registro ->
-                    RegistroCard(registro, onClick = { onPostChequeo(registro.id) }, aviso = "Post-chequeo")
+                    RegistroCard(registro, onClick = { onDetalle(registro.id) }, aviso = cl.aquacheck.util.EstadoFaena.etiqueta(registro))
                 }
                 items(borradores.take(3), key = { "borrador_${it.id}" }) {
                     registro ->

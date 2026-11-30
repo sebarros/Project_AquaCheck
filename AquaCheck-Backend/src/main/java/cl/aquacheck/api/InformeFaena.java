@@ -21,28 +21,61 @@ class InformeFaena {
     }
     byte[] generar(Faena f) {
         try (var doc = new PDDocument(); var out = new ByteArrayOutputStream(); var w = new Paginas(doc)) {
-            try (var logo = InformeFaena.class.getResourceAsStream("/static/admin/logo.png")) {
+            try (var logo = InformeFaena.class.getResourceAsStream("/static/admin/aquachile-mark.png")) {
                 if (logo != null)w.logo(logo.readAllBytes());
             }
-            w.titulo("AQUACHECK | Informe de faena");
+            w.titulo("AQUACHILE | Informe de faena");
             w.linea("Registro de apoyo - no sustituye la autorizacion maritima ni profesional");
             w.linea("ID: " + f.id());
             w.linea("Fecha del registro: " + f.creada());
-            w.seccion("Datos, planificación, AST, participantes y evaluación");
-            w.nodo("", mapper.valueToTree(f));
-            var revisiones = db.asociados("revision", f.id(), FaenaController.EventoRevision.class);
-            w.seccion("Decisiones y revisión del jefe de centro");
-            w.nodo("", mapper.valueToTree(revisiones));
-            w.seccion("Intentos y alertas");
-            w.nodo("", mapper.valueToTree(db.asociados("intento", f.id(), Intento.class)));
-            w.nodo("", mapper.valueToTree(db.asociados("alerta", f.id(), Alerta.class)));
-            w.seccion("Evidencias fotográficas y trazabilidad");
+            var d = f.datos();
+            w.seccion("1. Datos de la faena");
+            w.linea("Centro: " + d.centroId() + " | Empresa: " + d.empresaBuceo());
+            w.linea("Tarea: " + d.tipoFaena() + " | Supervisor: " + d.supervisorBuceo());
+            w.linea("Profundidad prevista: " + d.profundidad() + " m");
+            w.linea("Evaluación: " + (f.evaluacion() == null ? "Pendiente" : f.evaluacion().resultado()));
+            if (f.evaluacion() != null) for (var motivo : Reglas.lista(f.evaluacion().motivos())) w.linea(motivo);
+            if (d.plan() != null) {
+                w.seccion("2. Plan de inmersión");
+                w.linea("Asistente: " + d.plan().asistente() + " | Tabla: " + d.plan().tabla());
+                w.linea("Tiempo previsto: " + d.plan().tiempoPrevisto() + " min | Referencia tabulada: " + d.plan().limiteReferencia() + " min");
+                w.linea(d.plan().referencia());
+            }
+            w.seccion("3. AST y controles");
+            w.linea("Comprensión: " + d.astEntiende() + " | Permisos: " + d.astPermisos());
+            for (var paso : Reglas.lista(d.pasos())) {
+                w.linea(paso.descripcion()); w.linea("Riesgo: " + paso.riesgo()); w.linea("Control: " + paso.medidaControl());
+            }
+            w.seccion("4. Participantes y evaluación preventiva");
+            for (var persona : Reglas.lista(d.participantes())) {
+                w.linea("Participante " + persona.buzoId() + " | " + persona.funcion());
+                w.linea("Salud registrada: " + persona.saludRegistrada() + " | Temp.: " + persona.temperatura() + " | Presión: " + persona.sistolica() + "/" + persona.diastolica() + " | SpO2: " + persona.saturacion() + " | Pulso: " + persona.pulso());
+                w.linea("Síntomas: " + persona.sintomas() + " | Descanso alterado: " + persona.malDescanso() + " | Medicamentos: " + persona.medicamentos() + " | Hálito: " + persona.halito() + " | Glicemia: " + persona.glicemia());
+            }
+            w.seccion("5. Checklist DPR-24");
+            for (var item : Reglas.lista(d.items())) w.linea(item.nombre().replace(" (evidencia)", "") + " | " + Objects.toString(item.participanteId(), "Común") + " | " + item.estado() + " | " + Objects.toString(item.observacion(), ""));
+            w.seccion("6. Decisiones y auditoría");
+            for (var rev : db.asociados("revision", f.id(), FaenaController.EventoRevision.class)) w.linea(rev.fecha() + " | " + rev.responsable() + " | " + rev.accion() + " | " + rev.comentario());
+            for (var intento : db.asociados("intento", f.id(), Intento.class)) w.linea(intento.fecha() + " | " + intento.evaluacion().resultado() + " | " + String.join("; ", intento.evaluacion().motivos()));
+            w.seccion("7. Bitácora posterior");
+            for (var b : Reglas.lista(f.bitacoras())) {
+                w.linea("Participante " + b.buzoId() + " | " + (Objects.equals(b.numero(),0) ? "Superficie" : "Inmersión " + Objects.toString(b.numero(), "1")) + " | " + b.postCondicion());
+                if (b.postProfundidad() != null) w.linea("Profundidad: " + b.postProfundidad() + " m | Fondo: " + b.postTiempo() + " min | Descenso: " + b.postVelDescenso() + " | Ascenso: " + b.postVelAscenso() + " m/min");
+                if (b.intervaloSuperficieMin() != null) w.linea("Intervalo de superficie: " + b.intervaloSuperficieMin() + " min");
+                if (b.postSaturacion() != null) w.linea("Saturación posterior: " + b.postSaturacion() + "%");
+                w.linea("Origen: " + b.origen() + " | Observación: " + Objects.toString(b.observaciones(), ""));
+            }
+            if (db.existe("post", f.id())) w.linea("Observación del supervisor: " + Objects.toString(db.obtener("post", f.id(), RegistroPost.class).observacionSuperficie(), ""));
+            w.seccion("8. Alertas y notificaciones");
+            for (var a : db.asociados("alerta", f.id(), Alerta.class)) w.linea(a.fecha() + " | " + a.estado() + " | " + a.motivo());
+            w.seccion("9. Evidencias fotográficas");
             for (var foto:db.asociados("evidencia", f.id(), Evidencia.class)) {
                 w.seccion(Objects.toString(foto.nombreItem(), Objects.toString(foto.equipo(), "Evidencia")));
-                w.nodo("", mapper.valueToTree(foto));
+                w.linea("Participante: " + Objects.toString(foto.participanteId(), "Común") + " | " + foto.fecha() + " | " + foto.responsable());
+                w.linea("Fotografía registrada");
                 w.foto(db.fila("evidencia", foto.id()).foto);
                 if (foto.referenciaId() != null && db.existe("evidencia", foto.referenciaId())) {
-                    w.linea("Evidencia de referencia histórica: " + foto.referenciaId());
+                    w.linea("Fotografía de referencia histórica: " + foto.referenciaId());
                     w.foto(db.fila("evidencia", foto.referenciaId()).foto);
                 }
             }

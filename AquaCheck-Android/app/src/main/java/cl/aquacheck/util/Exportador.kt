@@ -173,14 +173,16 @@ object Exportador {
                 dato(sec, "Hálito alcohólico o sustancias", sn(p.halito))
                 dato(sec, "Nivel de salud", Reglas.nivelDe(p)?.etiqueta ?: "", Reglas.motivosDe(p).joinToString("; ") { it.texto })
             }
-            if (p.postRegistrado) {
-                dato(sec, "Condición final", p.postCondicion)
-                p.postProfundidad?.let { dato(sec, "Profundidad máxima", "$it m") }
-                p.postTiempo?.let { dato(sec, "Tiempo de fondo", "$it min") }
-                p.postVelDescenso?.let { dato(sec, "Velocidad de descenso", "$it m/min") }
-                p.postVelAscenso?.let { dato(sec, "Velocidad de ascenso", "$it m/min") }
-                val alarmas = Reglas.alarmasInmersion(p, r.profundidad)
-                if (alarmas.isNotEmpty()) dato(sec, "Alarmas de inmersión", "Sí", alarmas.joinToString("; "))
+            BitacoraLocal.leer(p, r.postObservacion).forEach { b ->
+                val bloque = "$sec · ${if (b.numero == 0) "Superficie" else "Inmersión ${b.numero ?: 1}"}"
+                dato(bloque, "Condición", b.postCondicion)
+                b.postProfundidad?.let { dato(bloque, "Profundidad máxima", "$it m") }
+                b.postTiempo?.let { dato(bloque, "Tiempo de fondo", "$it min") }
+                b.postVelDescenso?.let { dato(bloque, "Descenso", "$it m/min") }
+                b.postVelAscenso?.let { dato(bloque, "Ascenso", "$it m/min") }
+                b.intervaloSuperficieMin?.let { dato(bloque, "Intervalo de superficie", "$it min") }
+                if (b.observaciones.isNotBlank()) dato(bloque, "Observación", b.observaciones)
+                PlanInmersion.desviaciones(b.postProfundidad, b.postTiempo, r.tablaReferencia, r.profundidad, r.tiempoPrevisto, b.postVelDescenso, b.postVelAscenso, (b.numero ?: 1)>1 || b.intervaloSuperficieMin != null).forEach { dato(bloque, "Alerta", it) }
             }
         }
 
@@ -220,7 +222,7 @@ object Exportador {
         val folio = "AC-%05d".format(r.id)
         val pdf = PdfBuilder("AquaCheck · $folio · ${r.centro} · ${r.fecha} ${r.hora}")
         pdf.nueva()
-        pdf.encabezado(BitmapFactory.decodeResource(context.resources, R.drawable.logo_aquachile))
+        pdf.encabezado(BitmapFactory.decodeResource(context.resources, R.drawable.logo_aquachile_mark))
         pdf.titulo("Informe de pre-chequeo de seguridad")
         val (fechaInforme, horaInforme) = Reglas.marcaTiempo()
         pdf.texto("Checklist DPR-24 · Folio $folio · Emitido el $fechaInforme a las $horaInforme", pdf.pSub)
@@ -308,14 +310,15 @@ object Exportador {
             participantes.forEach {
                 p ->
                 pdf.subtitulo("${p.funcion.etiqueta}: ${p.nombre}")
-                pdf.texto("Condición final: ${p.postCondicion}" + (p.postSaturacion?.let { " · Saturación final: $it %" } ?: ""),
-                    pdf.pNegrita)
-                if (p.postProfundidad != null) {
-                    pdf.texto("Profundidad máxima: ${p.postProfundidad} m · Tiempo de fondo: ${p.postTiempo} min · " +
-                        "Descenso: ${p.postVelDescenso} m/min · Ascenso: ${p.postVelAscenso} m/min")
+                BitacoraLocal.leer(p, r.postObservacion).forEach { b ->
+                    pdf.texto(if (b.numero == 0) "Superficie" else "Inmersión ${b.numero ?: 1}", pdf.pNegrita)
+                    pdf.texto("Condición: ${b.postCondicion}")
+                    b.postSaturacion?.let { pdf.texto("Saturación final: $it %") }
+                    if (b.postProfundidad != null) pdf.texto("Profundidad ${b.postProfundidad} m · Fondo ${b.postTiempo} min · Descenso ${b.postVelDescenso} m/min · Ascenso ${b.postVelAscenso} m/min")
+                    b.intervaloSuperficieMin?.let { pdf.texto("Intervalo en superficie: $it min") }
+                    if (b.observaciones.isNotBlank()) pdf.texto("Observación: ${b.observaciones}")
+                    PlanInmersion.desviaciones(b.postProfundidad, b.postTiempo, r.tablaReferencia, r.profundidad, r.tiempoPrevisto, b.postVelDescenso, b.postVelAscenso, (b.numero ?: 1)>1 || b.intervaloSuperficieMin != null).forEach { pdf.texto("ALERTA: $it", pdf.pNegrita) }
                 }
-                Reglas.alarmasInmersion(p, r.profundidad).forEach { pdf.texto("ALARMA: $it", pdf.pNegrita,
-                        sangria = 12f) }
             }
             if (r.postObservacion.isNotBlank()) pdf.texto("Observaciones de cierre: ${r.postObservacion}")
             if (r.postFecha != null) pdf.texto("Registrado: ${r.postFecha} · ${r.postHora.orEmpty()}",

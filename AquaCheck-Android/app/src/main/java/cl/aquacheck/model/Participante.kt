@@ -45,5 +45,6 @@ data class Participante(
     val postProfundidad: Int? = null,
     val postTiempo: Int? = null,
     val postVelDescenso: Int? = null,
-    val postVelAscenso: Int? = null
+    val postVelAscenso: Int? = null,
+    @androidx.room.ColumnInfo(defaultValue = "''") val postRegistrosJson: String = ""
 )

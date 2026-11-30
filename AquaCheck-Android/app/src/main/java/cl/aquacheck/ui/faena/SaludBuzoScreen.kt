@@ -152,13 +152,13 @@ fun SaludBuzoScreen(id: Long, participanteId: Long, onVolver: () -> Unit, onGuar
         )
     }
 
-    Scaffold(topBar = { AquaTopBar("Salud del buzo", onVolver) }) {
+    Scaffold(topBar = { AquaTopBar("Salud del participante", onVolver) }) {
         padding ->
         PantallaFormulario(padding, acciones = {
             BotonPrimario(if (bloqueado) "Volver a la lista" else "Guardar evaluación", onClick = { guardar() })
             }) {
             AquaCard(espacio = 8.dp) {
-                DatoFila("Buzo evaluado", participante?.nombre ?: "…", Icons.Outlined.Person)
+                DatoFila("Participante evaluado", participante?.nombre ?: "…", Icons.Outlined.Person)
                 DatoFila("Función", "${participante?.funcion?.etiqueta ?: "…"} · ${participante?.categoria?.etiqueta ?: ""}")
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 DatoFila("Evaluado por", state.registro?.supervisor ?: "…", Icons.Outlined.Badge)

@@ -39,13 +39,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import java.time.LocalTime
 
-private fun etiqueta(f: FaenaRemota) = if (f.estadoRevision == "RECHAZADA") "Rechazada" else if (f.estadoRevision == "PENDIENTE_REVISION" && f.evaluacion?.aprobado == true) "Por autorizar" else when (f.evaluacion?.resultado) {
+private fun etiqueta(f: FaenaRemota) = if (f.estadoRevision == "FINALIZADA_CON_ALERTAS") "Finalizada con alertas" else if (f.estadoRevision == "FINALIZADA") "Finalizada" else if (f.estadoRevision == "EN_EJECUCION") "En ejecución" else if (f.estadoRevision == "POST_PENDIENTE") "Post-chequeo pendiente" else if (f.estadoRevision == "AUTORIZADA") "Autorizada" else if (f.estadoRevision == "RECHAZADA") "Rechazada" else if (f.estadoRevision == "PENDIENTE_REVISION" && f.evaluacion?.aprobado == true) "Por autorizar" else when (f.evaluacion?.resultado) {
     "CUMPLE" -> if (f.cerrado && f.evaluacion?.aprobado == true) Resultado.CUMPLE.etiqueta else "Preliminar";
     "OBSERVADO" -> "Con observaciones";
     "REQUIERE_REVISION" -> "Bloqueada";
     else -> "En proceso"
 }
-private fun color(f: FaenaRemota) = if (f.estadoRevision == "RECHAZADA") Rojo else when (f.evaluacion?.resultado) {
+private fun color(f: FaenaRemota) = if (f.estadoRevision == "FINALIZADA_CON_ALERTAS") Ambar else if (f.estadoRevision == "RECHAZADA") Rojo else when (f.evaluacion?.resultado) {
     "CUMPLE" -> if (f.cerrado && f.evaluacion?.aprobado == true) Verde else Ambar;
     "OBSERVADO" -> Ambar;
     "REQUIERE_REVISION" -> Rojo;
@@ -108,6 +108,7 @@ fun RevisionScreen(usuario: Usuario, onVolver: (() -> Unit)?, onTab: (TabPrincip
             subtitulo = if (inicioJefe && detalle == null) "Seguridad operacional en buceo" else null,
             acciones = {
             if (inicioJefe && detalle == null) {
+                Notificaciones(state.bandeja.alertas, state.desdeCache, vm::actualizar, vm::abrir)
                 IconButton(onClick = { abrirBandeja("Todas") }) {
                     Icon(Icons.Default.History, "Historial de faenas")
                 }
@@ -277,6 +278,13 @@ private fun InicioJefe(
         }
         item { OleajeInicio(listOfNotNull(centros[usuario.centroId])) }
         item {
+            var verificacion by rememberSaveable { mutableStateOf(false) }
+            AquaCard {
+                TextButton(onClick = { verificacion = !verificacion }) { Text(if (verificacion) "Ocultar comprobación portuaria" else "Registrar comprobación portuaria") }
+                if (verificacion) PuertoCard(nombreCentro, usuario.centroId, editable = true)
+            }
+        }
+        item {
             SeccionTitulo("Requieren tu atención", "Observaciones y alertas del centro")
         }
         item {
@@ -385,6 +393,9 @@ private fun DetalleRevision(
     val estadoRevision = when (d.revision.estado) {
         "AUTORIZADA" -> "Autorización interna registrada"
         "FINALIZADA" -> "Finalizada"
+        "FINALIZADA_CON_ALERTAS" -> "Finalizada con alertas"
+        "EN_EJECUCION" -> "En ejecución"
+        "POST_PENDIENTE" -> "Post-chequeo pendiente"
         "CONFORME" -> "Registro anterior a V2"
         "PENDIENTE_REVISION" -> "Pendiente de revisión"
         "CORRECCION_SOLICITADA" -> "Corrección solicitada"
@@ -477,19 +488,44 @@ private fun DetalleRevision(
                                 }
                             }
                         }
-                        OutlinedTextField(comentario, { if (it.length <= 1000) comentario = it }, Modifier.fillMaxWidth(),
-                            enabled = !ocupado, label = { Text("Comentario (obligatorio)") }, minLines = 2)
-                        if (solicitar || corregir) BotonPrimario(if (solicitar) "Enviar al supervisor" else "Enviar y reevaluar",
-                            onClick = {
-                            if (solicitar) vm.solicitar(comentario) else vm.corregir(elegidos, comentario)
-                            }, habilitado = !ocupado && comentario.trim().length >= 5 && (solicitar || elegidos.isNotEmpty()))
+                        if (corregir) {
+                            OutlinedTextField(
+                                comentario,
+                                { if (it.length <= 1000) comentario = it },
+                                Modifier.fillMaxWidth(),
+                                enabled = !ocupado,
+                                label = { Text("Comentario (obligatorio)") },
+                                minLines = 2
+                            )
+                            BotonPrimario(if (solicitar) "Enviar al supervisor" else "Enviar y reevaluar",
+                                onClick = {
+                                    if (solicitar) vm.solicitar(comentario) else vm.corregir(elegidos, comentario)
+                                },
+                                habilitado = !ocupado && comentario.trim().length >= 5 && (solicitar || elegidos.isNotEmpty())
+                            )
+                        }
+                        if (solicitar) BotonPrimario("Solicitar correcciones", onClick = { vm.solicitar("Corrección solicitada de las observaciones registradas") }, habilitado = !ocupado)
                         if (decidir) {
-                            PuertoCard(centro, datos.centroId, editable = !ocupado)
-                            BotonPrimario("Autorizar internamente", onClick = { vm.decidir("AUTORIZADA",
-                                    comentario) }, habilitado = !ocupado && comentario.trim().length >= 5 && resultado?.aprobado == true && f.datos.plan != null)
-                            BotonSecundario("Rechazar faena", onClick = { vm.decidir("RECHAZADA", comentario) },
-                                habilitado = !ocupado && comentario.trim().length >= 5)
-                            Text("Requiere puerto verificado y evaluación favorable del servidor.", style = MaterialTheme.typography.bodySmall)
+                            Text(
+                                "Decisión simple del jefe de centro. Solo autoriza o rechaza la faena.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            BotonPrimario(
+                                "Autorizar internamente",
+                                onClick = { vm.decidir("AUTORIZADA", "Autorización interna registrada") },
+                                habilitado = !ocupado && resultado?.aprobado == true && f.datos.plan != null
+                            )
+                            BotonSecundario(
+                                "Rechazar faena",
+                                onClick = { vm.decidir("RECHAZADA", "Rechazo interno del jefe de centro") },
+                                habilitado = !ocupado
+                            )
+                            Text(
+                                "La autorización depende de la evaluación favorable y del plan de inmersión registrado.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
                     }
                 }
@@ -501,7 +537,7 @@ private fun DetalleRevision(
                     DatoFila("Tiempo previsto", "${datos.plan.tiempoPrevisto} min");
                     DatoFila("Tabla", datos.plan.tabla);
                     Text(datos.plan.referencia);
-                    Text(if (datos.plan.confirmaciones in listOf(listOf("EQUIPO_CONFIRMADO_V3"), listOf("EQUIPO_CONFIRMADO_V4"))) "AST: comprensión confirmada por el equipo" else "Confirmaciones AST: ${datos.plan.confirmaciones.joinToString()}")
+                    Text(if (datos.plan.confirmaciones in listOf(listOf("EQUIPO_CONFIRMADO_V3"), listOf("EQUIPO_CONFIRMADO_V4"), listOf("EQUIPO_CONFIRMADO_V5"))) "AST: comprensión confirmada por el equipo" else "Confirmaciones AST: ${datos.plan.confirmaciones.joinToString()}")
                 }
             }
             item {
@@ -597,7 +633,7 @@ private fun DetalleRevision(
                         i ->
                         val estado = EstadoItem.entries.firstOrNull { it.name == i.estado }
                         AquaCard(contentPadding = PaddingValues(12.dp)) {
-                            Text(i.nombre, style = MaterialTheme.typography.titleSmall)
+                            Text(i.nombre.removeSuffix(" (evidencia)"), style = MaterialTheme.typography.titleSmall)
                             if (i.observacion.isNotBlank()) Text(i.observacion, style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Insignia(estado?.etiqueta ?: i.estado, estado?.color() ?: Gris)
@@ -611,7 +647,7 @@ private fun DetalleRevision(
                 SeccionDetalle("Evidencia fotográfica", "${d.fotos.size} evidencias · Comparación con línea base",
                     seccion == "fotos") { alternar("fotos") }
             }
-            if (seccion == "fotos") item { ComparacionEvidencia(f.id, d.fotos) }
+            if (seccion == "fotos") item { ComparacionEvidencia(f.id, d.fotos, catalogo.mapValues { it.value.nombre }) }
             item {
                 SeccionDetalle("Bitácora post-inmersión", if (f.bitacoras.isEmpty()) "Sin registro" else "${f.bitacoras.size} registros de inmersión",
                     seccion == "post") { alternar("post") }
@@ -625,7 +661,8 @@ private fun DetalleRevision(
                 items(f.bitacoras) {
                     p ->
                     AquaCard(espacio = 8.dp) {
-                        Text(nombreBuzo(p.buzoId), style = MaterialTheme.typography.titleMedium)
+                        Text(nombreBuzo(p.buzoId) + (p.numero?.takeIf { it > 0 }?.let { " · Inmersión $it" } ?: ""), style = MaterialTheme.typography.titleMedium)
+                        p.intervaloSuperficieMin?.let { DatoFila("Intervalo en superficie", "$it min") }
                         DatoFila("Condición post-chequeo", p.postCondicion.ifBlank { "No registrada" })
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Dato("Profundidad", p.postProfundidad?.let { "$it m" } ?: "—", Modifier.weight(1f))

@@ -13,7 +13,7 @@ public final class Model {
             };
         }
     }
-    public enum Funcion { OPERATIVO, EMERGENCIA }
+    public enum Funcion { OPERATIVO, EMERGENCIA, ASISTENTE }
     public enum Estado { PENDIENTE, CUMPLE, OBSERVADO, NO_CUMPLE, NO_APLICA }
     public enum Resultado { CUMPLE, OBSERVADO, REQUIERE_REVISION }
     public enum Equipo { MALETA, FILTROS, ALETAS, CENSUS }
@@ -51,11 +51,14 @@ public final class Model {
         }
     }
     public record Bitacora(Long buzoId, Integer postProfundidad, Integer postTiempo, Integer postVelDescenso,
-        Integer postVelAscenso, String postCondicion, String observaciones, String origen, Integer postSaturacion) {
+        Integer postVelAscenso, String postCondicion, String observaciones, String origen, Integer postSaturacion, Integer numero, Integer intervaloSuperficieMin) {
+        public Bitacora(Long buzoId, Integer postProfundidad, Integer postTiempo, Integer postVelDescenso, Integer postVelAscenso, String postCondicion, String observaciones, String origen, Integer postSaturacion) {
+            this(buzoId, postProfundidad, postTiempo, postVelDescenso, postVelAscenso, postCondicion, observaciones, origen, postSaturacion, null, null);
+        }
         public Bitacora(Long buzoId, Integer postProfundidad, Integer postTiempo, Integer postVelDescenso,
             Integer postVelAscenso, String postCondicion, String observaciones, String origen) {
             this(buzoId, postProfundidad, postTiempo, postVelDescenso, postVelAscenso, postCondicion,
-                observaciones, origen, null);
+                observaciones, origen, null, null, null);
         }
     }
     public record Evaluacion(Resultado resultado, boolean aprobado, List<String> motivos) {}
@@ -70,6 +73,8 @@ public final class Model {
         Instant fecha, String responsable, String estado, String tipo, UUID referenciaId, String observaciones) {}
     public record Alerta(UUID id, UUID faenaId, String motivo, Instant fecha, String responsable, String estado,
         Instant revisada, String revisadaPor) {}
-    public record RegistroPost(UUID faenaId, Instant fecha, String responsable, List<Bitacora> bitacoras) {}
+    public record RegistroPost(UUID faenaId, Instant fecha, String responsable, List<Bitacora> bitacoras, String observacionSuperficie) {
+        public RegistroPost(UUID faenaId, Instant fecha, String responsable, List<Bitacora> bitacoras) { this(faenaId, fecha, responsable, bitacoras, null); }
+    }
     public record Intento(UUID id, UUID faenaId, Instant fecha, String responsable, Evaluacion evaluacion) {}
 }

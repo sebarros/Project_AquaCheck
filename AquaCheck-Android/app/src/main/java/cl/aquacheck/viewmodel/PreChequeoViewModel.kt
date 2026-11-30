@@ -103,17 +103,20 @@ class PreChequeoViewModel(app: Application) : AndroidViewModel(app) {
     fun crear(
         centro: String, empresa: String, supervisorBuceo: String, profundidad: String,
         operativo: Buzo?, emergencia: Buzo?, responsable: String,
-        asistente: String = "", adicionales: List<Buzo> = emptyList(), tiempoPrevisto: String = "", tabla: String = "", referencia: String = "", revisada: Boolean = false, limiteReferencia: String = "", onCreado: (Long) -> Unit
+        asistenteBuzo: Buzo? = null, adicionales: List<Buzo> = emptyList(), tiempoPrevisto: String = "", tabla: String = "", referencia: String = "", revisada: Boolean = false, limiteReferencia: String = "", onCreado: (Long) -> Unit
     ) {
         val sesion = getApplication<AquaCheckApp>().sesionRepository.actual()?.first ?: return
         val nombreSupervisor = sesion.nombre
         val errores = Reglas.validarFaena(centro, empresa, nombreSupervisor, profundidad, operativo, emergencia).toMutableMap()
         val personas = listOfNotNull(operativo, emergencia) + adicionales
+        val asistente = asistenteBuzo?.nombre.orEmpty()
+        if (asistenteBuzo == null || asistenteBuzo.empresa != empresa || personas.any { it.id == asistenteBuzo.id }) errores["asistente"] = "Selecciona un asistente distinto de la empresa"
         if(asistente.trim().length < 5 || (personas.map { it.nombre } + listOf(nombreSupervisor, asistente)).map { it.trim().lowercase() }.distinct().size != personas.size+2) errores["asistente"] = "Supervisor, asistente y buzos deben ser distintos"
         if(adicionales.isEmpty() || personas.map { it.id }.distinct().size != personas.size || adicionales.any {
             it.empresa != empresa || Reglas.motivosHabilitacion(it, profundidad.toIntOrNull()).isNotEmpty()
             }) errores["adicionales"] = "Selecciona al menos un segundo operativo habilitado y distinto"
-        if((tiempoPrevisto.toIntOrNull() ?: 0) !in 1..600 || tabla !in listOf("ESPANOLA", "AMERICANA") || referencia.trim().length < 8 || !revisada || (limiteReferencia.toIntOrNull() ?: 0) !in 1..600 || (tiempoPrevisto.toIntOrNull() ?: 0) > (limiteReferencia.toIntOrNull() ?: 0)) errores["plan"] = "Completa y confirma el plan de inmersión"
+        val limiteOficial = cl.aquacheck.util.PlanInmersion.limite(profundidad.toIntOrNull(), tabla)
+        if (limiteOficial == null || limiteReferencia.toIntOrNull() != limiteOficial || (tiempoPrevisto.toIntOrNull() ?: 0) !in 1..minOf(limiteOficial ?: 0, 600) || !revisada || referencia != cl.aquacheck.util.PlanInmersion.REFERENCIA) errores["plan"] = "Completa la revisión profesional y un tiempo dentro de la referencia oficial"
         _uiState.update { it.copy(errores = errores) }
         if (errores.isNotEmpty() || creando || operativo == null || emergencia == null) return
         creando = true
@@ -128,7 +131,7 @@ class PreChequeoViewModel(app: Application) : AndroidViewModel(app) {
                     syncOwner = sesion.usuario,
                     asistente = asistente.trim(), tiempoPrevisto = tiempoPrevisto.toInt(), tablaReferencia = tabla, referenciaPlan = referencia.trim(), planRevisado = revisada, limiteReferencia = limiteReferencia.toInt()
                 ),
-                listOf(operativo to FuncionBuzo.OPERATIVO, emergencia to FuncionBuzo.EMERGENCIA) + adicionales.map { it to FuncionBuzo.OPERATIVO }
+                listOfNotNull(asistenteBuzo?.let { it to FuncionBuzo.ASISTENTE }, operativo?.let { it to FuncionBuzo.OPERATIVO }, emergencia?.let { it to FuncionBuzo.EMERGENCIA }) + adicionales.map { it to FuncionBuzo.OPERATIVO }
             )
             creando = false
             onCreado(id)
@@ -315,6 +318,49 @@ class PreChequeoViewModel(app: Application) : AndroidViewModel(app) {
     
 
 
+
+    fun cambiarFaseOperacion(iniciar: Boolean) {
+        val actual = _uiState.value.registro ?: return
+        val sesion = getApplication<AquaCheckApp>().sesionRepository.actual() ?: return
+        if (actual.syncOwner != sesion.first.usuario || !actual.cerrado || actual.postCompletado || actual.remotoId.isBlank() || _uiState.value.exportando) return
+        _uiState.update { it.copy(exportando = true) }
+        viewModelScope.launch {
+            try {
+                val f = if (iniciar) sesion.second.iniciarOperacion(actual.remotoId) else sesion.second.terminarOperacion(actual.remotoId)
+                repo.actualizar(actual.copy(faseOperacion = f.estadoRevision.orEmpty()))
+                mostrarMensaje(if (iniciar) "Inicio de operación registrado" else "Fin de operación registrado")
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+            catch (e: Exception) { mostrarMensaje("No se pudo registrar la etapa. Comprueba conexión, autorización y verificación portuaria.") }
+            finally { _uiState.update { it.copy(exportando = false) } }
+        }
+    }
+
+    fun guardarPostMultiple(registros: Map<Long, List<cl.aquacheck.data.remote.BitacoraRemota>>, observacion: String, onOk: (ArchivoExportado?) -> Unit) {
+        val estado = _uiState.value
+        val actual = estado.registro ?: return
+        if (estado.exportando || !actual.cerrado || actual.postCompletado || actual.syncEstado != "SINCRONIZADO" || actual.syncOwner != getApplication<AquaCheckApp>().sesionRepository.actual()?.first?.usuario) return mostrarMensaje("La faena no está disponible para cierre")
+        if (estado.participantes.isEmpty() || estado.participantes.any { registros[it.id].isNullOrEmpty() }) return mostrarMensaje("Completa la participación de cada integrante")
+        val (fecha, hora) = Reglas.marcaTiempo()
+        val actualizados = estado.participantes.map { p ->
+            val entradas = registros.getValue(p.id)
+            val ultima = entradas.last()
+            p.copy(postRegistrado = true, postCondicion = ultima.postCondicion, postSaturacion = ultima.postSaturacion,
+                postProfundidad = ultima.postProfundidad, postTiempo = ultima.postTiempo, postVelDescenso = ultima.postVelDescenso,
+                postVelAscenso = ultima.postVelAscenso, postRegistrosJson = cl.aquacheck.util.BitacoraLocal.guardar(entradas))
+        }
+        val final = actual.copy(postCompletado = true, postObservacion = observacion.trim(), postFecha = fecha, postHora = hora, syncEstado = "POST_PENDIENTE", syncMensaje = "Cierre pendiente de sincronizar")
+        _uiState.update { it.copy(exportando = true) }
+        viewModelScope.launch {
+            try {
+                repo.guardarPost(final, actualizados)
+                cl.aquacheck.data.remote.SyncTrabajo.programar(getApplication())
+                val archivo = withContext(Dispatchers.IO) { runCatching { Exportador.exportar(getApplication(), final, estado.items, actualizados, estado.pasos, FormatoExport.PDF, "_post") }.getOrNull() }
+                _uiState.update { it.copy(exportando = false, ultimoPdf = archivo ?: it.ultimoPdf) }
+                onOk(archivo)
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+            catch (e: Exception) { _uiState.update { it.copy(exportando = false, mensaje = "No se pudo guardar el cierre") } }
+        }
+    }
 
     fun guardarPost(campos: Map<String, String>, observacion: String, onOk: (ArchivoExportado?) -> Unit) {
         val estado = _uiState.value

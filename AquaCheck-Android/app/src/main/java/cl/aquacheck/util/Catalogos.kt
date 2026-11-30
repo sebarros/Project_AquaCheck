@@ -110,6 +110,34 @@ object ChecklistBase {
         PlantillaItem(ENTORNO, "Señalización, comunicaciones y condiciones del mar verificadas", false)
     )
 
+    val individual = listOf(
+        PlantillaItem(EQUIPO, "Regulador", true, true),
+        PlantillaItem(EQUIPO, "Botella de emergencia", true, true),
+        PlantillaItem(EQUIPO, "Umbilical", true, true),
+        PlantillaItem(EQUIPO, "Manifold block", true, true),
+        PlantillaItem(EQUIPO, "Máscara facial con comunicaciones", false, true),
+        PlantillaItem(EQUIPO, "Arnés de escape rápido", false, true),
+        PlantillaItem(EQUIPO, "Cinturón de lastre con hebilla de escape", false, true),
+        PlantillaItem(EQUIPO, "Traje térmico", false, true),
+        PlantillaItem(EQUIPO, "Cuchillo", false, true),
+        PlantillaItem(EQUIPO, "Profundímetro", false, true),
+        PlantillaItem(EQUIPO, "Reloj de buceo", false, true),
+        PlantillaItem(EQUIPO, "Aletas", true, true),
+        PlantillaItem(EQUIPO, "Dispositivo Census", true, true),
+        PlantillaItem(AIRE, "Maleta de suministro de aire", true, false),
+        PlantillaItem(AIRE, "Filtros del compresor", true, false),
+        PlantillaItem(AIRE, "Compresor operativo", true, false),
+        PlantillaItem(AIRE, "Filtros Kaeser en buen estado", true, false),
+        PlantillaItem(AIRE, "Toma de aire alejada del motor del compresor", true, false),
+        PlantillaItem(AIRE, "Filtros de toma de aire del compresor", false, false),
+        PlantillaItem(AIRE, "Consola de superficie", false, false),
+        PlantillaItem(EMERGENCIA, "Buzo de emergencia disponible", true, false),
+        PlantillaItem(EMERGENCIA, "Oxígeno de contingencia disponible", true, false),
+        PlantillaItem(ENTORNO, "Señalización visible para embarcaciones", false, false),
+        PlantillaItem(ENTORNO, "Comunicaciones probadas", false, false),
+        PlantillaItem(ENTORNO, "Condiciones del mar y clima aptas", false, false)
+    )
+
     val tareasResumidas = mapOf(
         "Reparación de red pecera" to "Zona de reparación, recursos y riesgos de la red revisados",
         "Cambio de red lobera" to "Área de cambio, recursos y riesgos de la red revisados",
@@ -118,10 +146,10 @@ object ChecklistBase {
         "Otra faena crítica de buceo" to "Alcance, recursos y riesgos específicos de la tarea revisados"
     )
 
-    fun para(tipo: String, equipoV3: Boolean = false, equipoV4: Boolean = false) = (if (equipoV4) porRol else if (equipoV3) resumido else compacto) +
-    PlantillaItem("Tarea específica", if (equipoV3 || equipoV4) tareasResumidas[tipo] ?: tareasResumidas.getValue("Otra faena crítica de buceo") else tareas[tipo] ?: "Verificación específica de la tarea declarada")
+    fun para(tipo: String, equipoV3: Boolean = false, equipoV4: Boolean = false, equipoV5: Boolean = false) = (if (equipoV5) individual else if (equipoV4) porRol else if (equipoV3) resumido else compacto) +
+    PlantillaItem("Tarea específica", if (equipoV3 || equipoV4 || equipoV5) tareasResumidas[tipo] ?: tareasResumidas.getValue("Otra faena crítica de buceo") else tareas[tipo] ?: "Verificación específica de la tarea declarada")
 
-    val todas get() = items + compacto + resumido + porRol + (tareas.values + tareasResumidas.values).map { PlantillaItem("Tarea específica", it) }
+    val todas get() = items + compacto + resumido + porRol + individual + (tareas.values + tareasResumidas.values).map { PlantillaItem("Tarea específica", it) }
 }
 
  

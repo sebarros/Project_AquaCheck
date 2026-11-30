@@ -14,7 +14,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 @Composable
-fun ComparacionEvidencia(id: String, cache: List<EvidenciaRemota> = emptyList()) {
+fun ComparacionEvidencia(id: String, cache: List<EvidenciaRemota> = emptyList(), nombres: Map<Long,String> = emptyMap()) {
     val app = LocalContext.current.applicationContext as AquaCheckApp
     val api = app.sesionRepository.actual()?.second
     var fotos by remember(id) { mutableStateOf<List<EvidenciaRemota>>(cache) }
@@ -39,13 +39,13 @@ fun ComparacionEvidencia(id: String, cache: List<EvidenciaRemota> = emptyList())
             actual = withContext(Dispatchers.IO) { api?.archivo(id, f.id)?.use { it.bytes() } }
             if (f.referenciaId != null) referencia = withContext(Dispatchers.IO) { api?.referencia(id,
                     f.id)?.use { it.bytes() } }
-            mensaje = if (f.referenciaId == null) "Primera evidencia; se usará como referencia futura" else "Comparación con inspección anterior"
+            mensaje = if (f.referenciaId == null) "Sin fotografía de referencia asociada" else "Comparación con inspección anterior"
         } catch (e: CancellationException) { throw e } catch (e: Exception) { mensaje = "No se pudieron recuperar las fotografías" }
     }
     AquaCard {
         Text("Comparación con línea base", style = MaterialTheme.typography.titleMedium)
         fotos.forEach {
-            f -> TextButton(onClick = { seleccion = f }) { Text(f.nombreItem ?: f.equipo ?: "Fotografía") }
+            f -> TextButton(onClick = { seleccion = f }) { Text((f.nombreItem ?: f.equipo ?: "Fotografía").removeSuffix(" (evidencia)") + (f.participanteId?.let { " · ${nombres[it] ?: "Participante #$it"}" } ?: "")) }
         }
         Text(mensaje, style = MaterialTheme.typography.bodySmall)
         seleccion?.let {
@@ -53,13 +53,13 @@ fun ComparacionEvidencia(id: String, cache: List<EvidenciaRemota> = emptyList())
             Text("Registro: ${f.fecha}", style = MaterialTheme.typography.labelSmall)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Column(Modifier.weight(1f)) {
-                    Text("Actual");
+                    Text("Evidencia registrada");
                     actual?.let {
                         AsyncImage(model = it, contentDescription = "Evidencia actual", modifier = Modifier.fillMaxWidth().height(120.dp))
                     }
                 }
                 Column(Modifier.weight(1f)) {
-                    Text("Anterior");
+                    Text("Referencia histórica");
                     referencia?.let {
                         AsyncImage(model = it, contentDescription = "Evidencia de referencia", modifier = Modifier.fillMaxWidth().height(120.dp))
                     }

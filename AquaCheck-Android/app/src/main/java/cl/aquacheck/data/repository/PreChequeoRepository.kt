@@ -39,7 +39,7 @@ class PreChequeoRepository(private val db: AquaCheckDatabase) {
             )
             base.copy(id = dao.insertarParticipante(base))
         }
-        participantes.forEach {
+        participantes.filter { it.funcion != FuncionBuzo.ASISTENTE }.forEach {
             p ->
             ChecklistBase.items.filter { it.porBuzo }.forEach {
                 dao.insertarItem(ItemChequeo(preChequeoId = id, participanteId = p.id, categoria = it.categoria, nombre = it.nombre, critico = it.critico))
@@ -56,6 +56,7 @@ class PreChequeoRepository(private val db: AquaCheckDatabase) {
         val anterior = if(preChequeo.asistente.isNotBlank()) dao.observar(preChequeo.id).first() else null
         val equipoV3 = preChequeo.confirmacionesAst == "EQUIPO_CONFIRMADO_V3"
         val equipoV4 = preChequeo.confirmacionesAst == "EQUIPO_CONFIRMADO_V4"
+        val equipoV5 = preChequeo.confirmacionesAst == "EQUIPO_CONFIRMADO_V5"
         val versionAnterior = anterior?.confirmacionesAst
         if (preChequeo.asistente.isNotBlank() &&
             (anterior?.tipoFaena != preChequeo.tipoFaena || preChequeo.confirmacionesAst != versionAnterior) &&
@@ -63,8 +64,8 @@ class PreChequeoRepository(private val db: AquaCheckDatabase) {
             val existentes = dao.observarItems(preChequeo.id).first()
             val personas = dao.observarParticipantes(preChequeo.id).first()
             dao.borrarItems(preChequeo.id)
-            for(t in ChecklistBase.para(preChequeo.tipoFaena, equipoV3, equipoV4)) {
-                for(pid in if(t.porBuzo) personas.map { it.id } else listOf<Long?>(null)) {
+            for(t in ChecklistBase.para(preChequeo.tipoFaena, equipoV3, equipoV4, equipoV5)) {
+                for(pid in if(t.porBuzo) personas.filter { it.funcion != FuncionBuzo.ASISTENTE }.map { it.id } else listOf<Long?>(null)) {
                     val previo = existentes.firstOrNull { it.nombre == t.nombre && it.participanteId == pid }
                     dao.insertarItem(previo?.copy(id=0) ?: ItemChequeo(preChequeoId=preChequeo.id,participanteId=pid,categoria=t.categoria,nombre=t.nombre,critico=t.critico))
                 }

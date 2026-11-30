@@ -17,7 +17,7 @@ import cl.aquacheck.model.PreChequeo
 
 @Database(
     entities = [PreChequeo::class, ItemChequeo::class, Participante::class, PasoAst::class, Buzo::class, HistorialCache::class],
-    version = 9,
+    version = 10,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
@@ -79,13 +79,20 @@ abstract class AquaCheckDatabase : RoomDatabase() {
 
 
 
+        private val MIGRACION_9_10 = object : Migration(9, 10) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE participantes ADD COLUMN postRegistrosJson TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE pre_chequeos ADD COLUMN faseOperacion TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
         fun obtener(context: Context): AquaCheckDatabase =
         instancia ?: synchronized(this) {
             instancia ?: Room.databaseBuilder(
                 context.applicationContext,
                 AquaCheckDatabase::class.java,
                 "aquacheck.db"
-            ).addMigrations(MIGRACION_3_4, MIGRACION_4_5, MIGRACION_5_6, MIGRACION_6_7, MIGRACION_7_8, MIGRACION_8_9).fallbackToDestructiveMigration(true).build().also { instancia = it }
+            ).addMigrations(MIGRACION_3_4, MIGRACION_4_5, MIGRACION_5_6, MIGRACION_6_7, MIGRACION_7_8, MIGRACION_8_9, MIGRACION_9_10).fallbackToDestructiveMigration(true).build().also { instancia = it }
         }
     }
 }

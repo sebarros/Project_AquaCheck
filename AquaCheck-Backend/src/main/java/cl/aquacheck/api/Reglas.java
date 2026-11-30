@@ -45,12 +45,12 @@ public final class Reglas {
             if (!rango(b.edad(), 18, 70) || !si(b.examenVigente()) || !rango(b.notaEscuela(), 60, 100) || texto(b.restriccion())) rojos.add(n + "antecedentes no habilitados");
             if (b.edad() != null && b.edad()>45 && !si(b.testEsfuerzo())) rojos.add(n + "test de esfuerzo no vigente");
             if (b.imc() == null || !Double.isFinite(b.imc()) || b.imc()<imcMin || b.imc()>imcMax) rojos.add(n + "IMC fuera de parámetros configurados o faltante");
-            if (!Objects.equals(b.empresa(), f.empresaBuceo()) || b.categoria() == null || f.profundidad() == null || f.profundidad()>b.categoria().profundidad()) rojos.add(n + "empresa o categoría incompatible");
+            if (!Objects.equals(b.empresa(), f.empresaBuceo()) || b.categoria() == null || f.profundidad() == null || (p.funcion() != Funcion.ASISTENTE && f.profundidad()>b.categoria().profundidad())) rojos.add(n + "empresa o categoría incompatible");
             salud(p, n, rojos, amarillos);
         }
         for (var t:Checklist.para(f)) {
             if (t.porBuzo()) {
-                for (var p:ps) if (p != null) item(t, p.buzoId(), f, fotos, rojos, amarillos);
+                for (var p:ps) if (p != null && p.funcion() != Funcion.ASISTENTE) item(t, p.buzoId(), f, fotos, rojos, amarillos);
             }
             else item(t, null, f, fotos, rojos, amarillos);
         }

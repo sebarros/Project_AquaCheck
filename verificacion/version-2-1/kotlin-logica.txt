@@ -1,0 +1,12 @@
+OK: Redondeo americano
+OK: Redondeo espa?ol
+OK: Fila 12 m
+OK: Fila 16,5 m
+OK: Sin extrapolaci?n
+OK: Fuera de alcance
+OK: Desviaci?n registrada
+OK: Inmersi?n adicional requiere revisi?n
+OK: Plantilla individual de 52 controles
+OK: Aletas individuales
+OK: Hist?rico V4 intacto
+Total Kotlin V5: 11

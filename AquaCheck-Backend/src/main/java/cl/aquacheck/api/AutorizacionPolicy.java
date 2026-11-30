@@ -27,19 +27,26 @@ final class AutorizacionPolicy {
         var participantes = Reglas.lista(f.participantes());
         var nombres = new HashSet<String>();
         nombres.add(nombre(f.supervisorBuceo()));
-        nombres.add(nombre(p.asistente()));
-        if (nombres.size() != 2 || nombres.contains("") || participantes.stream().filter(Objects::nonNull).filter(x -> x.funcion() == Funcion.OPERATIVO).count()<2 || participantes.stream().filter(Objects::nonNull).filter(x -> x.funcion() == Funcion.EMERGENCIA).count() != 1 || participantes.stream().filter(Objects::nonNull).map(Participante::buzoId).distinct().count() != participantes.size())errores.add("Dotación mínima: supervisor, asistente, dos operativos y un buzo de emergencia distintos");
+        boolean v5 = List.of("EQUIPO_CONFIRMADO_V5").equals(p.confirmaciones());
+        if (!v5) nombres.add(nombre(p.asistente()));
+        if (nombres.size() != (v5 ? 1 : 2) || nombres.contains("") || participantes.stream().filter(Objects::nonNull).filter(x -> x.funcion() == Funcion.OPERATIVO).count()<2 || participantes.stream().filter(Objects::nonNull).filter(x -> x.funcion() == Funcion.EMERGENCIA).count() != 1 || participantes.stream().filter(Objects::nonNull).map(Participante::buzoId).distinct().count() != participantes.size())errores.add("Dotación mínima: supervisor, asistente, dos operativos y un buzo de emergencia distintos");
         for (var persona:participantes) {
-            if (persona == null || persona.buzoId() == null || !buzos.containsKey(persona.buzoId()) || !nombres.add(nombre(buzos.get(persona.buzoId()).nombre())))errores.add("Integrantes repetidos o no registrados");
+            if (persona == null || persona.funcion() == null || persona.buzoId() == null || !buzos.containsKey(persona.buzoId()) || !nombres.add(nombre(buzos.get(persona.buzoId()).nombre())))errores.add("Integrantes repetidos o no registrados");
         }
+        if (v5 && (participantes.stream().filter(Objects::nonNull).filter(x -> x.funcion() == Funcion.ASISTENTE && buzos.containsKey(x.buzoId()) && nombre(buzos.get(x.buzoId()).nombre()).equals(nombre(p.asistente()))).count() != 1 || participantes.stream().filter(Objects::nonNull).filter(x -> x.funcion() == Funcion.ASISTENTE).count() != 1)) errores.add("Asistente de superficie no coincide con la dotación");
+        if (!v5 && participantes.stream().filter(Objects::nonNull).anyMatch(x -> x.funcion() == Funcion.ASISTENTE)) errores.add("Actualiza plantilla de dotación");
         var confirmaciones = Reglas.lista(p.confirmaciones());
         if (confirmaciones.equals(List.of("EQUIPO_CONFIRMADO_V4")) && buzos.values().stream().noneMatch(x -> nombre(x.nombre()).equals(nombre(p.asistente())) && Objects.equals(x.empresa(), f.empresaBuceo()))) errores.add("Asistente de superficie no registrado en la empresa");
         var confirmados = new HashSet<String>();
         confirmaciones.forEach(x -> confirmados.add(nombre(x)));
-        if (!confirmaciones.equals(List.of("EQUIPO_CONFIRMADO_V3")) && !confirmaciones.equals(List.of("EQUIPO_CONFIRMADO_V4")) && (!nombres.equals(confirmados) || confirmaciones.size() != nombres.size()))errores.add("Falta confirmación del equipo en el AST");
+        if (!v5 && !confirmaciones.equals(List.of("EQUIPO_CONFIRMADO_V3")) && !confirmaciones.equals(List.of("EQUIPO_CONFIRMADO_V4")) && (!nombres.equals(confirmados) || confirmaciones.size() != nombres.size()))errores.add("Falta confirmación del equipo en el AST");
         if (!Reglas.rango(p.tiempoPrevisto(), 1, 600) || !Set.of("ESPANOLA", "AMERICANA").contains(Objects.toString(p.tabla(),
                 "")) || !Reglas.texto(p.referencia()) || p.referencia().strip().length()<8 || !Reglas.si(p.revisada()) || !Reglas.rango(p.limiteReferencia(),
-                1, 600) || p.tiempoPrevisto() == null || p.limiteReferencia() == null || p.tiempoPrevisto()>p.limiteReferencia())errores.add("Planificación incompleta: tiempo, tabla y revisión documentada");
+                1, v5 ? 1102 : 600) || p.tiempoPrevisto() == null || p.limiteReferencia() == null || p.tiempoPrevisto()>p.limiteReferencia())errores.add("Planificación incompleta: tiempo, tabla y revisión documentada");
+        if (v5) {
+            Integer limite = PlanInmersion.limite(f.profundidad(), p.tabla());
+            if (limite == null || !Objects.equals(limite, p.limiteReferencia()) || !PlanInmersion.REFERENCIA.equals(p.referencia()) || p.tiempoPrevisto() == null || p.tiempoPrevisto() > limite) errores.add("Plan fuera de referencia oficial o revisión no declarada");
+        }
         return errores;
     }
     static boolean superaPlan(Bitacora b, Plan p) {

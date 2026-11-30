@@ -41,10 +41,10 @@ data class FaenaRemota(val id: String, val version: Long, val datos: DatosRemoto
     val creada: String? = null, val estadoRevision: String? = null)
 data class BitacoraRemota(val buzoId: Long, val postProfundidad: Int?, val postTiempo: Int?, val postVelDescenso: Int?,
     val postVelAscenso: Int?, val postCondicion: String, val observaciones: String, val origen: String = "SIMULACION",
-    val postSaturacion: Int? = null)
-data class PostRemoto(val version: Long, val bitacoras: List<BitacoraRemota>)
+    val postSaturacion: Int? = null, val numero: Int? = null, val intervaloSuperficieMin: Int? = null)
+data class PostRemoto(val version: Long, val bitacoras: List<BitacoraRemota>, val observacionSuperficie: String? = null)
 data class EvidenciaRemota(val id: String, val faenaId: String, val equipo: String?, val nombreItem: String?,
-    val fecha: String, val referenciaId: String?)
+    val fecha: String, val referenciaId: String?, val participanteId: Long? = null, val responsable: String? = null)
 data class AlertaRemota(val id: String, val motivo: String, val fecha: String, val estado: String, val faenaId: String? = null)
 
 data class EventoRevisionRemoto(val accion: String, val comentario: String, val fecha: String, val responsable: String)
@@ -77,6 +77,8 @@ interface AquaApi {
     @Multipart @POST("api/v1/faenas/{id}/evidencias") suspend fun foto(@Path("id") id: String, @Query("evidenciaId") evidenciaId: String,
         @Query("equipo") equipo: String?, @Query("nombreItem") nombreItem: String, @Query("participanteId") participanteId: Long?,
         @Part archivo: MultipartBody.Part): EvidenciaRemota
+    @POST("api/v1/faenas/{id}/inicio-operacion") suspend fun iniciarOperacion(@Path("id") id: String): FaenaRemota
+    @POST("api/v1/faenas/{id}/fin-operacion") suspend fun terminarOperacion(@Path("id") id: String): FaenaRemota
     @POST("api/v1/faenas/{id}/bitacora") suspend fun post(@Path("id") id: String, @Body datos: PostRemoto): FaenaRemota
     @GET("api/v1/alertas") suspend fun alertas(): List<AlertaRemota>
     @PUT("api/v1/alertas/{id}/revision") suspend fun revisar(@Path("id") id: String): AlertaRemota
