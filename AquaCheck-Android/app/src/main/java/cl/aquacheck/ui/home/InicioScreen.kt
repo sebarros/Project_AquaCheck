@@ -89,6 +89,7 @@ fun InicioScreen(
     onCompartidas: () -> Unit = {},
     onRemota: (String) -> Unit = {},
     onPuertos: () -> Unit = {},
+    onNotificaciones: () -> Unit = {},
     vm: HistorialViewModel = viewModel()
 ) {
     val state by vm.uiState.collectAsStateWithLifecycle()
@@ -101,7 +102,7 @@ fun InicioScreen(
     LaunchedEffect(usuario.usuario) {
         if (esSupervisor) while (true) {
             vm.actualizar()
-            delay(45000)
+            delay(12000)
         }
     }
 
@@ -120,7 +121,7 @@ fun InicioScreen(
     Scaffold(
         topBar = {
         AquaTopBar("AquaCheck", subtitulo = "Seguridad operacional en buceo", acciones = {
-            cl.aquacheck.ui.components.Notificaciones(state.bandeja.alertas, state.desdeCache, vm::actualizar, onRemota)
+            cl.aquacheck.ui.components.BotonNotificaciones(state.bandeja.alertas, onNotificaciones)
             IconButton(onClick = onHistorial) {
                 Icon(Icons.Default.History, contentDescription = "Historial de faenas")
             }

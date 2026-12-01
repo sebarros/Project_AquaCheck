@@ -3,6 +3,7 @@ package cl.aquacheck.navigation
  
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
@@ -99,7 +100,7 @@ fun AppNavigation() {
             sesion.usuario?.let {
                 usuario ->
                 if (usuario.rol == Rol.JEFE_CENTRO) cl.aquacheck.ui.revision.RevisionScreen(usuario, onTab = nav::irATab,
-                    onBuzos = { nav.navigate(Rutas.BUZOS) }, onVolver = null, onPuertos = { uriHandler.openUri("https://sitport.directemar.cl/#/general") })
+                    onBuzos = { nav.navigate(Rutas.BUZOS) }, onVolver = null, onPuertos = { uriHandler.openUri("https://sitport.directemar.cl/#/general") }, onNotificaciones = { nav.navigate(Rutas.NOTIFICACIONES_REVISION) })
                 else InicioScreen(
                     usuario = usuario,
                     onNuevo = { nav.navigate(Rutas.NUEVO) },
@@ -114,7 +115,8 @@ fun AppNavigation() {
                     },
                     onPostChequeo = { nav.navigate(Rutas.post(it)) },
                     onCompartidas = { nav.navigate("faenas_compartidas") },
-                    onPuertos = { uriHandler.openUri("https://sitport.directemar.cl/#/general") }
+                    onPuertos = { uriHandler.openUri("https://sitport.directemar.cl/#/general") },
+                    onNotificaciones = { nav.navigate(Rutas.NOTIFICACIONES_HOME) }
                 )
             }
         }
@@ -127,12 +129,12 @@ fun AppNavigation() {
 
         composable("faenas_compartidas") {
             sesion.usuario?.let {
-                cl.aquacheck.ui.revision.RevisionScreen(it, onVolver = { nav.popBackStack() })
+                cl.aquacheck.ui.revision.RevisionScreen(it, onVolver = { nav.popBackStack() }, onNotificaciones = { nav.navigate(Rutas.NOTIFICACIONES_REVISION) })
             }
         }
         composable(Rutas.HISTORIAL) {
             if (sesion.usuario?.rol == Rol.JEFE_CENTRO) sesion.usuario?.let {
-                cl.aquacheck.ui.revision.RevisionScreen(it, onVolver = { nav.popBackStack() })
+                cl.aquacheck.ui.revision.RevisionScreen(it, onVolver = { nav.popBackStack() }, onNotificaciones = { nav.navigate(Rutas.NOTIFICACIONES_REVISION) })
             }
             else HistorialScreen(
                 onVolver = { nav.popBackStack() },
@@ -148,7 +150,50 @@ fun AppNavigation() {
             val id = entry.arguments?.getString("remotoId")
             sesion.usuario?.let {
                 u -> if (id != null) cl.aquacheck.ui.revision.RevisionScreen(u, onVolver = { nav.popBackStack() },
-                    idInicial = id)
+                    idInicial = id, onNotificaciones = { nav.navigate(Rutas.NOTIFICACIONES_REVISION) })
+            }
+        }
+
+
+        composable(Rutas.NOTIFICACIONES_HOME) {
+            val vm: cl.aquacheck.viewmodel.HistorialViewModel = viewModel()
+            val state by vm.uiState.collectAsStateWithLifecycle()
+            LaunchedEffect(Unit) { vm.actualizar() }
+            cl.aquacheck.ui.components.NotificacionesScreen(
+                titulo = "Notificaciones",
+                alertas = state.bandeja.alertas,
+                desdeCache = state.desdeCache,
+                onActualizar = vm::actualizar,
+                onAbrir = { nav.navigate("detalle_remoto/${android.net.Uri.encode(it)}") },
+                onVolver = { nav.popBackStack() }
+            )
+        }
+
+        composable(Rutas.NOTIFICACIONES_REVISION) {
+            sesion.usuario?.let { usuario ->
+                val app2 = androidx.compose.ui.platform.LocalContext.current.applicationContext as cl.aquacheck.AquaCheckApp
+                val api2 = app2.sesionRepository.actual()?.second
+                if (api2 != null) {
+                    val vm: cl.aquacheck.viewmodel.RevisionViewModel = viewModel(key = "revision-notificaciones-${usuario.usuario}", factory = androidx.lifecycle.viewmodel.viewModelFactory {
+                        initializer {
+                            cl.aquacheck.viewmodel.RevisionViewModel(cl.aquacheck.data.remote.RevisionRepository(api2), reconciliar = {
+                                if (usuario.rol == Rol.SUPERVISOR) app2.syncRepository.reconciliar(usuario.usuario, api2, it)
+                            }, cargarCopia = {
+                                app2.historialCompartido.actualizar(usuario, api2).also { if (!it.desdeCache) app2.buzoRepositorio.actualizarCatalogo(it.datos.buzos) }
+                            }, cargarDetalle = { app2.historialCompartido.detalle(usuario, api2, it) }, leerCopia = { app2.historialCompartido.cache(usuario) })
+                        }
+                    })
+                    val state by vm.state.collectAsStateWithLifecycle()
+                    LaunchedEffect(Unit) { vm.actualizar() }
+                    cl.aquacheck.ui.components.NotificacionesScreen(
+                        titulo = "Notificaciones",
+                        alertas = state.bandeja.alertas,
+                        desdeCache = state.desdeCache,
+                        onActualizar = vm::actualizar,
+                        onAbrir = { nav.navigate("detalle_remoto/${android.net.Uri.encode(it)}") },
+                        onVolver = { nav.popBackStack() }
+                    )
+                }
             }
         }
 

@@ -23,6 +23,8 @@ object Rutas {
     const val CONFIRMACION = "confirmacion/{id}"
     const val DETALLE = "detalle/{id}"
     const val POST = "post/{id}"
+    const val NOTIFICACIONES_HOME = "notificaciones_home"
+    const val NOTIFICACIONES_REVISION = "notificaciones_revision"
 
     fun ast(id: Long) = "ast/$id"
     fun checklist(id: Long) = "checklist/$id"

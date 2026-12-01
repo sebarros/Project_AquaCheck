@@ -56,7 +56,7 @@ private fun fecha(s: String?) = s?.replace('T', ' ')?.take(16).orEmpty()
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RevisionScreen(usuario: Usuario, onVolver: (() -> Unit)?, onTab: (TabPrincipal) -> Unit = {}, onBuzos: () -> Unit = {},
-    idInicial: String? = null, onPuertos: () -> Unit = {}) {
+    idInicial: String? = null, onPuertos: () -> Unit = {}, onNotificaciones: () -> Unit = {}) {
     val app = LocalContext.current.applicationContext as AquaCheckApp
     val api = app.sesionRepository.actual()?.second ?: return
     val vm: RevisionViewModel = viewModel(key = "revision-${usuario.usuario}", factory = viewModelFactory {
@@ -79,7 +79,7 @@ fun RevisionScreen(usuario: Usuario, onVolver: (() -> Unit)?, onTab: (TabPrincip
     LaunchedEffect(vm, idInicial) {
         if (idInicial != null) vm.abrir(idInicial) else vm.actualizar();
         while (true) {
-            delay(45000);
+            delay(12000);
             if (vm.state.value.detalle == null && idInicial == null) vm.actualizar()
         }
     }
@@ -108,7 +108,7 @@ fun RevisionScreen(usuario: Usuario, onVolver: (() -> Unit)?, onTab: (TabPrincip
             subtitulo = if (inicioJefe && detalle == null) "Seguridad operacional en buceo" else null,
             acciones = {
             if (inicioJefe && detalle == null) {
-                Notificaciones(state.bandeja.alertas, state.desdeCache, vm::actualizar, vm::abrir)
+                BotonNotificaciones(state.bandeja.alertas, onNotificaciones)
                 IconButton(onClick = { abrirBandeja("Todas") }) {
                     Icon(Icons.Default.History, "Historial de faenas")
                 }
@@ -277,13 +277,6 @@ private fun InicioJefe(
                 onClick = onPuertos)
         }
         item { OleajeInicio(listOfNotNull(centros[usuario.centroId])) }
-        item {
-            var verificacion by rememberSaveable { mutableStateOf(false) }
-            AquaCard {
-                TextButton(onClick = { verificacion = !verificacion }) { Text(if (verificacion) "Ocultar comprobación portuaria" else "Registrar comprobación portuaria") }
-                if (verificacion) PuertoCard(nombreCentro, usuario.centroId, editable = true)
-            }
-        }
         item {
             SeccionTitulo("Requieren tu atención", "Observaciones y alertas del centro")
         }
