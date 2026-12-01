@@ -8,6 +8,11 @@ public class CasosV5 {
     static Bitacora agua(long id, int numero, Integer intervalo, int prof, int min) { return new Bitacora(id,prof,min,24,9,"Sin novedad","","MANUAL",null,numero,intervalo); }
     static Bitacora superficie(long id) { return new Bitacora(id,null,null,null,null,"No realizó inmersión","Observación opcional","MANUAL",null,0,null); }
     public static void main(String[] args) {
+        ejecutar(false);
+        ejecutar(true);
+    }
+    static void ejecutar(boolean compacto) {
+        n = 0;
         test(PlanInmersion.limite(20,"AMERICANA")==48,"Tabla americana: redondeo de 20 a 21 m");
         test(PlanInmersion.limite(20,"ESPANOLA")==50,"Tabla española: redondeo de 20 a 21 m");
         test(PlanInmersion.limite(12,"AMERICANA")==163,"Fila de 12 m americana");
@@ -19,7 +24,7 @@ public class CasosV5 {
         var catalogo = new HashMap<>(CasosV2.B);
         catalogo.put(4L,new Buzo(4L,"Asistente ficticio",Categoria.BASICO,"Empresa",30,true,true,90,"",24.0));
         var ps = new ArrayList<>(CasosV2.PS); ps.add(CasosReglas.persona(4,Funcion.ASISTENTE,false,98));
-        var plan = new Plan("Asistente ficticio",25,"AMERICANA",PlanInmersion.REFERENCIA,true,List.of("EQUIPO_CONFIRMADO_V5"),48);
+        var plan = new Plan("Asistente ficticio",25,"AMERICANA",PlanInmersion.REFERENCIA,true,List.of(compacto ? "EQUIPO_CONFIRMADO_V6" : "EQUIPO_CONFIRMADO_V5"),48);
         var d = CasosV2.datos(plan,ps,List.of(),"Reparación de red pecera");
         test(AutorizacionPolicy.validarPlan(d,catalogo).isEmpty(),"Asistente registrado sin duplicar identidad");
         test(!AutorizacionPolicy.validarPlan(CasosV2.datos(plan,CasosV2.PS,List.of(),d.tipoFaena()),catalogo).isEmpty(),"Asistente ausente bloquea");
@@ -34,8 +39,13 @@ public class CasosV5 {
         for(var nombre:List.of("Equipo de buceo","Buzos equipados","Check pre-buceo firmado")) fotos.add(new Evidencia(UUID.randomUUID(),id,null,nombre,null,ahora,"supervisor","REGISTRADA","image/jpeg",null,""));
         d=CasosV2.datos(plan,ps,items,d.tipoFaena());
         var e=CasosReglas.R.evaluar(d,catalogo,fotos);
-        test(e.aprobado(),"Checklist V5 completo, sin exigir equipo personal al asistente");
-        test(items.size()==52,"Controles individuales: 52 para tres buzos más tres evidencias generales");
+        test(e.aprobado(),"Checklist V5 completo, sin exigir equipo personal al asistente: " + e.motivos());
+        test(items.size()==(compacto ? 36 : 52),"Cantidad de verificaciones según versión para tres buzos");
+        for (var equipo : Equipo.values()) test(!CasosReglas.R.evaluar(d,catalogo,fotos.stream().filter(x->x.equipo()!=equipo).toList()).aprobado(),"Falta evidencia obligatoria: " + equipo);
+        for (var nombre : List.of("Aletas", "Dispositivo Census", "Manifold block")) {
+            var item = items.stream().filter(x->nombre.equals(x.nombre()) && Objects.equals(x.participanteId(),1L)).findFirst().orElseThrow();
+            test(!CasosReglas.R.evaluar(d,catalogo,fotos.stream().filter(x->!Objects.equals(x.id(),item.evidenciaId())).toList()).aprobado(),"Foto personal obligatoria: " + nombre);
+        }
         test(!CasosReglas.R.evaluar(CasosV2.datos(plan,ps,items.stream().filter(x->!x.nombre().equals("Umbilical")).toList(),d.tipoFaena()),catalogo,fotos).aprobado(),"Omisión de equipo crítico bloquea");
         var excedida=agua(1,1,null,20,60);
         test(PlanInmersion.desviaciones(excedida,d).stream().anyMatch(x->x.contains("límite tabulado")),"Detecta tiempo real superior a la tabla");
@@ -51,6 +61,6 @@ public class CasosV5 {
         test(RevisionPolicy.estado(f,"INICIO_OPERACION").equals("EN_EJECUCION"),"Ejecución diferenciada");
         test(RevisionPolicy.estado(f,"FIN_OPERACION").equals("POST_PENDIENTE"),"Post pendiente diferenciado");
         test(RevisionPolicy.estado(new Faena(id,2L,d,"supervisor",ahora,true,e,ahora,bs),"FIN_OPERACION").equals("FINALIZADA"),"Finalización diferenciada");
-        System.out.println("Total V5: "+n);
+        System.out.println("Total " + (compacto ? "V6" : "V5") + ": "+n);
     }
 }

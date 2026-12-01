@@ -114,7 +114,7 @@ fun AstScreen(id: Long, onVolver: () -> Unit, onContinuar: () -> Unit, vm: PreCh
         if (pasos.any { it.riesgo == "Otro riesgo" }) return
         val confirmacion = when {
             !entiende || !equipoConfirmado -> emptyList()
-            else -> listOf(if (registro?.referenciaPlan == cl.aquacheck.util.PlanInmersion.REFERENCIA) "EQUIPO_CONFIRMADO_V5" else "EQUIPO_CONFIRMADO_V4")
+            else -> listOf(if (registro?.referenciaPlan == cl.aquacheck.util.PlanInmersion.REFERENCIA) "EQUIPO_CONFIRMADO_V6" else "EQUIPO_CONFIRMADO_V4")
         }
         vm.guardarAst(
             tipo,

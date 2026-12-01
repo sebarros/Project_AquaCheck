@@ -27,7 +27,7 @@ final class AutorizacionPolicy {
         var participantes = Reglas.lista(f.participantes());
         var nombres = new HashSet<String>();
         nombres.add(nombre(f.supervisorBuceo()));
-        boolean v5 = List.of("EQUIPO_CONFIRMADO_V5").equals(p.confirmaciones());
+        boolean v5 = List.of(List.of("EQUIPO_CONFIRMADO_V5"), List.of("EQUIPO_CONFIRMADO_V6")).contains(Reglas.lista(p.confirmaciones()));
         if (!v5) nombres.add(nombre(p.asistente()));
         if (nombres.size() != (v5 ? 1 : 2) || nombres.contains("") || participantes.stream().filter(Objects::nonNull).filter(x -> x.funcion() == Funcion.OPERATIVO).count()<2 || participantes.stream().filter(Objects::nonNull).filter(x -> x.funcion() == Funcion.EMERGENCIA).count() != 1 || participantes.stream().filter(Objects::nonNull).map(Participante::buzoId).distinct().count() != participantes.size())errores.add("Dotación mínima: supervisor, asistente, dos operativos y un buzo de emergencia distintos");
         for (var persona:participantes) {

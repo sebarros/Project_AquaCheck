@@ -509,7 +509,7 @@ private fun DetalleRevision(
                     DatoFila("Tiempo previsto", "${datos.plan.tiempoPrevisto} min");
                     DatoFila("Tabla", datos.plan.tabla);
                     Text(datos.plan.referencia);
-                    Text(if (datos.plan.confirmaciones in listOf(listOf("EQUIPO_CONFIRMADO_V3"), listOf("EQUIPO_CONFIRMADO_V4"), listOf("EQUIPO_CONFIRMADO_V5"))) "AST: comprensión confirmada por el equipo" else "Confirmaciones AST: ${datos.plan.confirmaciones.joinToString()}")
+                    Text(if (datos.plan.confirmaciones in listOf(listOf("EQUIPO_CONFIRMADO_V3"), listOf("EQUIPO_CONFIRMADO_V4"), listOf("EQUIPO_CONFIRMADO_V5"), listOf("EQUIPO_CONFIRMADO_V6"))) "AST: comprensión confirmada por el equipo" else "Confirmaciones AST: ${datos.plan.confirmaciones.joinToString()}")
                 }
             }
             item {

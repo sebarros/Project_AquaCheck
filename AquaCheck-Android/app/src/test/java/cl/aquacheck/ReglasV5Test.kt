@@ -15,6 +15,11 @@ class ReglasV5Test {
         val t = ChecklistBase.para("Reparación de red pecera", equipoV5 = true)
         assertEquals(52L, t.sumOf { if (it.porBuzo) 3L else 1L })
         assertTrue(t.any { it.nombre == "Aletas" && it.porBuzo && it.critico })
+        val compacto = ChecklistBase.para("Reparación de red pecera", equipoV6 = true)
+        assertEquals(36L, compacto.sumOf { if (it.porBuzo) 3L else 1L })
+        listOf("Aletas", "Dispositivo Census", "Manifold block").forEach { nombre ->
+            assertTrue(compacto.any { it.nombre == nombre && it.porBuzo && it.critico })
+        }
         assertEquals(16L, ChecklistBase.para("Reparación de red pecera", equipoV4 = true).sumOf { if (it.porBuzo) 3L else 1L })
     }
 }

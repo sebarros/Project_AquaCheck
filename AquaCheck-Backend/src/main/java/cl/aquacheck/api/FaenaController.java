@@ -211,7 +211,7 @@ public class FaenaController {
             motivos.addAll(PlanInmersion.desviaciones(b, f.datos()));
             for (var motivo : motivos) alerta(id, "Desviación post-chequeo: " + motivo + " (" + buzo.nombre() + ", inmersión " + Objects.toString(b.numero(), "1") + ")", p.getName());
         }
-        if (f.datos().plan() != null && List.of("EQUIPO_CONFIRMADO_V5").equals(f.datos().plan().confirmaciones()) && !"POST_PENDIENTE".equals(RevisionPolicy.estado(f, ultimo(id)))) alerta(id, "Cierre registrado sin todas las etapas operativas declaradas; revisar trazabilidad", p.getName());
+        if (f.datos().plan() != null && List.of(List.of("EQUIPO_CONFIRMADO_V5"), List.of("EQUIPO_CONFIRMADO_V6")).contains(lista(f.datos().plan().confirmaciones())) && !"POST_PENDIENTE".equals(RevisionPolicy.estado(f, ultimo(id)))) alerta(id, "Cierre registrado sin todas las etapas operativas declaradas; revisar trazabilidad", p.getName());
         db.guardar("post", id, id, new RegistroPost(id, Instant.now(), p.getName(), List.copyOf(bs), observacionSuperficie), null);
         var finalizada = guardar(new Faena(id, f.version() + 1, f.datos(), f.supervisor(), f.creada(),
                 true, f.evaluacion(), f.cierre(), List.copyOf(bs)));
@@ -357,7 +357,7 @@ public class FaenaController {
                 f.centroId())), "Centro inválido");
     }
     private void validarSupervisor(DatosFaena datos, Principal principal) {
-        if (datos.plan() == null || !List.of(List.of("EQUIPO_CONFIRMADO_V4"), List.of("EQUIPO_CONFIRMADO_V5")).contains(datos.plan().confirmaciones())) return;
+        if (datos.plan() == null || !List.of(List.of("EQUIPO_CONFIRMADO_V4"), List.of("EQUIPO_CONFIRMADO_V5"), List.of("EQUIPO_CONFIRMADO_V6")).contains(datos.plan().confirmaciones())) return;
         var auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
         String nombre = auth != null && auth.getPrincipal() instanceof CuentaService.Perfil perfil
             ? perfil.nombre() : "supervisor".equals(principal.getName()) ? "Rodrigo Soto" : principal.getName();

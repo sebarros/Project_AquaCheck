@@ -1,0 +1,3 @@
+Se compilaron los modelos, reglas, catálogos, agrupación y cuatro pruebas de Kotlin con anotaciones sustitutas de Room y JUnit. Se ejecutaron los cuatro métodos de prueba; no se ejecutó el runtime de Android ni JUnit completo.
+Se analizó la sintaxis de los archivos modificados con el parser de Kotlin. No se dispone de SDK Android o dependencias Gradle para compilar la aplicación ni comprobarla en un dispositivo.
+El backend y la plantilla V6 permanecen sin cambios. Las 36 comprobaciones individuales y tres fotografías generales siguen siendo obligatorias en las mismas condiciones que antes; las 21 tarjetas corresponden a agrupación visual. No se introducen reglas de aplicabilidad ni se eliminan controles sin validación del responsable operacional.

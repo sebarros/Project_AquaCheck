@@ -40,6 +40,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -247,7 +248,7 @@ fun ChecklistItemCard(
 }
 
 @Composable
-private fun OpcionEstado(estado: EstadoItem, seleccionado: Boolean, habilitado: Boolean, onClick: () -> Unit) {
+private fun OpcionEstado(estado: EstadoItem, seleccionado: Boolean, habilitado: Boolean, compacto: Boolean = false, onClick: () -> Unit) {
     val color = estado.colorOpcion()
     val fondo by animateColorAsState(if (seleccionado) color.copy(alpha = 0.10f) else Color.White, label = "fondo")
     val borde by animateColorAsState(if (seleccionado) color else MaterialTheme.colorScheme.outlineVariant, label = "bordeOpcion")
@@ -260,16 +261,16 @@ private fun OpcionEstado(estado: EstadoItem, seleccionado: Boolean, habilitado: 
             .background(fondo)
             .border(BorderStroke(if (seleccionado) 1.5.dp else 1.dp, borde), forma)
             .selectable(selected = seleccionado, enabled = habilitado, onClick = onClick, role = Role.RadioButton)
-            .height(88.dp)
-            .padding(horizontal = 8.dp, vertical = 10.dp),
+            .height(if (compacto) 64.dp else 88.dp)
+            .padding(horizontal = if (compacto) 3.dp else 8.dp, vertical = if (compacto) 5.dp else 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+        verticalArrangement = Arrangement.spacedBy(if (compacto) 2.dp else 6.dp)
     ) {
         Icon(
             estado.iconoOpcion(),
             contentDescription = null,
             tint = if (seleccionado) color else MaterialTheme.colorScheme.outline,
-            modifier = Modifier.size(22.dp)
+            modifier = Modifier.size(if (compacto) 18.dp else 22.dp)
         )
         Text(
             estado.etiqueta,
@@ -279,6 +280,69 @@ private fun OpcionEstado(estado: EstadoItem, seleccionado: Boolean, habilitado: 
             textAlign = TextAlign.Center,
             maxLines = 2
         )
+    }
+}
+
+/** Una fila por participante; cada selección y fotografía se guarda por ID. */
+@Composable
+fun ChecklistCamposCompactos(
+    item: ItemChequeo,
+    tituloParticipante: String?,
+    errores: List<Reglas.ErrorItem>,
+    focoObservacion: FocusRequester,
+    onEstado: (EstadoItem) -> Unit,
+    onObservacion: (String) -> Unit,
+    onAdjuntar: () -> Unit,
+    habilitado: Boolean = true
+) {
+    fun mensaje(campo: Reglas.CampoItem) = errores.firstOrNull { it.campo == campo }?.mensaje
+    var texto by rememberSaveable(item.id) { mutableStateOf(item.observacion) }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (tituloParticipante != null) {
+            Text(tituloParticipante, style = MaterialTheme.typography.titleSmall)
+        }
+        Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            listOf(EstadoItem.CUMPLE, EstadoItem.OBSERVADO, EstadoItem.NO_CUMPLE).forEach { estado ->
+                Box(Modifier.weight(1f)) {
+                    OpcionEstado(estado, item.estado == estado, habilitado, compacto = true, onClick = { onEstado(estado) })
+                }
+            }
+        }
+        mensaje(Reglas.CampoItem.ESTADO)?.let { MensajeError(it) }
+        if (item.estado == EstadoItem.OBSERVADO || item.estado == EstadoItem.NO_CUMPLE) {
+            OutlinedTextField(
+                value = texto,
+                onValueChange = { texto = it.take(MAX_OBSERVACION); onObservacion(texto) },
+                modifier = Modifier.fillMaxWidth().focusRequester(focoObservacion),
+                readOnly = !habilitado,
+                minLines = 2,
+                label = { Text("Observación") },
+                isError = mensaje(Reglas.CampoItem.OBSERVACION) != null,
+                supportingText = mensaje(Reglas.CampoItem.OBSERVACION)?.let { error -> { Text(error) } },
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                shape = RoundedCornerShape(14.dp)
+            )
+        }
+        val adjunta = item.fotoUri.isNotBlank()
+        val obligatoria = Reglas.fotoObligatoria(item)
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant).padding(horizontal = 8.dp, vertical = 3.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (adjunta) {
+                AsyncImage(model = item.fotoUri, contentDescription = "Evidencia de ${item.nombre}",
+                    contentScale = ContentScale.Crop, modifier = Modifier.size(48.dp).clip(RoundedCornerShape(8.dp)))
+            } else Icon(Icons.Outlined.AddAPhoto, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
+            Column(Modifier.weight(1f)) {
+                Text(if (adjunta) "Foto adjunta" else if (obligatoria) "Foto obligatoria" else "Foto opcional",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (mensaje(Reglas.CampoItem.FOTO) != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
+            }
+            if (habilitado) TextButton(onClick = onAdjuntar) { Text(if (adjunta) "Cambiar" else "Tomar foto") }
+        }
+        mensaje(Reglas.CampoItem.FOTO)?.let { MensajeError(it) }
     }
 }
 

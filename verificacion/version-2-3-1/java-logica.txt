@@ -1,0 +1,175 @@
+OK: Verde, edad 45 no exige test
+OK: Mayor de 45 sin test bloqueado
+OK: Mayor con test vigente
+OK: Amarillo no autoriza
+OK: Par?metro acad?mico alterado bloqueado
+OK: Foto obligatoria faltante
+OK: Bloqueo: Compresor operativo
+OK: Bloqueo: Buzo de emergencia disponible y equipado
+OK: Checklist omitido no autoriza
+OK: IMC faltante bloquea
+OK: L?mites 24/9 sin alerta
+OK: Exceso 24/9 genera dos alertas
+OK: Rangos IMC inv?lidos: [0.0, 30.0]
+OK: Rangos IMC inv?lidos: [30.0, 20.0]
+OK: Rangos IMC inv?lidos: [NaN, 30.0]
+OK: Rangos IMC inv?lidos: [18.0, Infinity]
+OK: Faena y AST vac?os
+OK: Buzos ajenos al cat?logo
+OK: Encuesta incompleta
+OK: Salud cr?tica
+OK: ?tem no completo: PENDIENTE
+OK: ?tem no completo: NO_APLICA
+OK: ?tem no completo: OBSERVADO
+OK: Checklist duplicado
+OK: Foto general faltante
+OK: Profundidad superior al l?mite
+OK: Bit?cora sin velocidad ni profundidad
+OK: Categor?as y l?mites acad?micos
+OK: Jefe del centro asignado puede consultar
+OK: Jefe de otro centro no puede consultar
+OK: Admin puede consultar todos los centros
+OK: Supervisor propietario
+OK: Supervisor ajeno denegado
+OK: Rol desconocido denegado
+OK: Amarillo pendiente
+OK: Solicitud persistente
+OK: Reevaluaci?n amarilla vuelve a revisi?n
+OK: Correcci?n amarilla solicitada
+OK: Correcci?n sin solicitud denegada
+OK: Rojo no corregible por este flujo
+OK: Estado rojo
+OK: Borrador
+OK: Conforme
+OK: Cerrada inmutable
+OK: Correcci?n no cr?tica documentada
+OK: No sustituye evidencia
+OK: No permite comentario vac?o
+OK: No permite corregir cr?tico por marcado
+OK: Observaci?n genera amarillo
+OK: Reevaluaci?n completa sin incumplimientos genera verde
+OK: Reevaluaci?n no omite foto obligatoria
+OK: Equipo m?nimo y plan declarado
+OK: Dotaci?n insuficiente
+OK: Sin integrantes duplicados
+OK: Confirmaciones individuales
+OK: Tiempo previsto superior al l?mite declarado
+OK: Plantilla m?s corta
+OK: Checklist por tipo de tarea
+OK: Evaluaci?n completa V2 verde
+OK: Foto cr?tica obligatoria
+OK: Verde no equivale a autorizada
+OK: Decisi?n interna con puerto vigente
+OK: Puerto desconocido bloquea
+OK: Puerto restringido bloquea
+OK: Verificaci?n vencida bloquea
+OK: Centro distinto bloquea
+OK: Rechazo no se omite
+OK: Correcci?n pendiente bloquea
+OK: Desviaci?n de tiempo real respecto del plan
+OK: Sin inmersi?n no inventa m?tricas
+Total V2: 19
+OK: Confirmaci?n colectiva y dotaci?n v?lida
+OK: Sin confirmaci?n no se valida
+OK: La confirmaci?n colectiva no permite dotaci?n insuficiente
+OK: 16 verificaciones para tres buzos
+OK: Controles espec?ficos seg?n tarea
+OK: Plantilla hist?rica V2 conservada
+OK: Checklist completo y evaluaci?n favorable
+OK: Grupo cr?tico faltante bloquea
+OK: Falla cr?tica del grupo bloquea
+OK: Foto de grupo cr?tico obligatoria
+OK: Evidencia obligatoria: MALETA
+OK: Evidencia obligatoria: FILTROS
+OK: Evidencia obligatoria: ALETAS
+OK: Evidencia obligatoria: CENSUS
+OK: Comprensi?n del equipo obligatoria
+OK: Permisos obligatorios
+OK: Sin verificaci?n portuaria no hay autorizaci?n
+Total V3: 17
+OK: Confirmaci?n colectiva y dotaci?n v?lida
+OK: Sin confirmaci?n no se valida
+OK: La confirmaci?n colectiva no permite dotaci?n insuficiente
+OK: Asistente debe existir en el cat?logo
+OK: Equipo personal por operativo y emergencia
+OK: Manifold en equipo personal
+OK: Consola como equipo com?n
+OK: 16 verificaciones para tres buzos
+OK: Controles espec?ficos seg?n tarea
+OK: Plantilla hist?rica V2 conservada
+OK: Checklist completo y evaluaci?n favorable
+OK: Grupo cr?tico faltante bloquea
+OK: Falla cr?tica del grupo bloquea
+OK: Foto de grupo cr?tico obligatoria
+OK: Evidencia obligatoria: MALETA
+OK: Evidencia obligatoria: FILTROS
+OK: Evidencia obligatoria: ALETAS
+OK: Evidencia obligatoria: CENSUS
+OK: Comprensi?n del equipo obligatoria
+OK: Permisos obligatorios
+OK: Sin verificaci?n portuaria no hay autorizaci?n
+Total V4: 21
+OK: Tabla americana: redondeo de 20 a 21 m
+OK: Tabla espa?ola: redondeo de 20 a 21 m
+OK: Fila de 12 m americana
+OK: Fila de 16,5 m americana
+OK: Fila de 36 m espa?ola
+OK: Fila superior de 42 m para profundidad 40
+OK: Sin extrapolar filas no num?ricas
+OK: Fuera del alcance de la referencia
+OK: Asistente registrado sin duplicar identidad
+OK: Asistente ausente bloquea
+OK: Servidor detecta l?mite manipulado
+OK: Checklist V5 completo, sin exigir equipo personal al asistente: []
+OK: Cantidad de verificaciones seg?n versi?n para tres buzos
+OK: Falta evidencia obligatoria: MALETA
+OK: Falta evidencia obligatoria: FILTROS
+OK: Falta evidencia obligatoria: ALETAS
+OK: Falta evidencia obligatoria: CENSUS
+OK: Foto personal obligatoria: Aletas
+OK: Foto personal obligatoria: Dispositivo Census
+OK: Foto personal obligatoria: Manifold block
+OK: Omisi?n de equipo cr?tico bloquea
+OK: Detecta tiempo real superior a la tabla
+OK: Segunda inmersi?n requiere revisi?n profesional
+OK: Guarda desviaci?n real y varias inmersiones; superficie sin salud posterior
+OK: Intervalo sucesivo obligatorio
+OK: No exige ni admite inmersi?n para asistente de superficie
+OK: Participaci?n de todos registrada
+OK: Autorizaci?n diferenciada
+OK: Ejecuci?n diferenciada
+OK: Post pendiente diferenciado
+OK: Finalizaci?n diferenciada
+Total V5: 31
+OK: Tabla americana: redondeo de 20 a 21 m
+OK: Tabla espa?ola: redondeo de 20 a 21 m
+OK: Fila de 12 m americana
+OK: Fila de 16,5 m americana
+OK: Fila de 36 m espa?ola
+OK: Fila superior de 42 m para profundidad 40
+OK: Sin extrapolar filas no num?ricas
+OK: Fuera del alcance de la referencia
+OK: Asistente registrado sin duplicar identidad
+OK: Asistente ausente bloquea
+OK: Servidor detecta l?mite manipulado
+OK: Checklist V5 completo, sin exigir equipo personal al asistente: []
+OK: Cantidad de verificaciones seg?n versi?n para tres buzos
+OK: Falta evidencia obligatoria: MALETA
+OK: Falta evidencia obligatoria: FILTROS
+OK: Falta evidencia obligatoria: ALETAS
+OK: Falta evidencia obligatoria: CENSUS
+OK: Foto personal obligatoria: Aletas
+OK: Foto personal obligatoria: Dispositivo Census
+OK: Foto personal obligatoria: Manifold block
+OK: Omisi?n de equipo cr?tico bloquea
+OK: Detecta tiempo real superior a la tabla
+OK: Segunda inmersi?n requiere revisi?n profesional
+OK: Guarda desviaci?n real y varias inmersiones; superficie sin salud posterior
+OK: Intervalo sucesivo obligatorio
+OK: No exige ni admite inmersi?n para asistente de superficie
+OK: Participaci?n de todos registrada
+OK: Autorizaci?n diferenciada
+OK: Ejecuci?n diferenciada
+OK: Post pendiente diferenciado
+OK: Finalizaci?n diferenciada
+Total V6: 31

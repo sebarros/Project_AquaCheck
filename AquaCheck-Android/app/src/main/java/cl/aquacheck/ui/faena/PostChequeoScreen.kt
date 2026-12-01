@@ -77,7 +77,7 @@ fun PostChequeoScreen(id: Long, onVolver: () -> Unit, onGuardado: () -> Unit, vm
                 DatoFila("Plan registrado", "${registro?.profundidad ?: 0} m · ${registro?.tiempoPrevisto ?: 0} min")
                 Text("Registra lo que ocurrió. Las desviaciones generan alertas, no impiden guardar la bitácora.", style = MaterialTheme.typography.bodySmall)
             }
-            if (registro?.cerrado == true && !registro.postCompletado && registro.confirmacionesAst == "EQUIPO_CONFIRMADO_V5" && registro.faseOperacion != "POST_PENDIENTE") {
+            if (registro?.cerrado == true && !registro.postCompletado && registro.confirmacionesAst in listOf("EQUIPO_CONFIRMADO_V5", "EQUIPO_CONFIRMADO_V6") && registro.faseOperacion != "POST_PENDIENTE") {
                 AquaCard {
                     TextButton(onClick = { etapas = !etapas }) { Text(if (etapas) "Ocultar etapas operativas" else "Etapas operativas · consultar") }
                     if (etapas) {

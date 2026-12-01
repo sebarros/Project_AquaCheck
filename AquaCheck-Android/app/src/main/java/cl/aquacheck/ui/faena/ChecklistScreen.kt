@@ -4,6 +4,7 @@ package cl.aquacheck.ui.faena
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.runtime.key
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -40,14 +41,16 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import cl.aquacheck.model.ItemChequeo
-import cl.aquacheck.model.Participante
 import cl.aquacheck.model.PreChequeo
 import cl.aquacheck.model.SlotEvidencia
 import cl.aquacheck.ui.components.AquaCard
 import cl.aquacheck.ui.components.AquaTopBar
 import cl.aquacheck.ui.components.BotonPrimario
-import cl.aquacheck.ui.components.ChecklistItemCard
+import cl.aquacheck.ui.components.ChecklistCamposCompactos
+import cl.aquacheck.ui.components.Insignia
+import cl.aquacheck.ui.theme.Rojo
+import cl.aquacheck.util.GrupoChecklist
+import cl.aquacheck.util.agruparChecklist
 import cl.aquacheck.ui.components.EvidenciaCard
 import cl.aquacheck.ui.components.PasosFaena
 import cl.aquacheck.ui.components.rememberCamara
@@ -66,8 +69,8 @@ private sealed interface Fila {
         override val clave get() = "sec_$clave_"
     }
 
-    data class Punto(val item: ItemChequeo, val numero: Int) : Fila {
-        override val clave get() = "item_${item.id}"
+    data class Punto(val grupo: GrupoChecklist, val numero: Int) : Fila {
+        override val clave get() = "item_${grupo.clave}"
     }
 
     data class Evidencia(val slot: SlotEvidencia) : Fila {
@@ -79,26 +82,13 @@ private sealed interface Fila {
 
 
 
-private fun armarFilas(items: List<ItemChequeo>, participantes: List<Participante>): List<Fila> = buildList {
-    val porId = participantes.associateBy { it.id }
-    var actual: Pair<Long?, String>? = null
-    items.groupBy { it.participanteId to it.categoria }.values.flatten().forEachIndexed {
-        indice, item ->
-        val clave = item.participanteId to item.categoria
-        if (clave != actual) {
-            actual = clave
-            val delGrupo = items.filter {
-                it.participanteId == item.participanteId && it.categoria == item.categoria
-            }
-            val titulo = item.participanteId?.let {
-                id ->
-                porId[id]?.let { "${it.funcion.etiqueta} · ${it.nombre}" }
-            } ?: item.categoria
-            add(Fila.Seccion("${item.participanteId}_${item.categoria}", titulo, delGrupo.count { Reglas.erroresItem(it).isEmpty() }, delGrupo.size))
-        }
-        add(Fila.Punto(item, indice + 1))
+private fun armarFilas(grupos: List<GrupoChecklist>): List<Fila> = buildList {
+    var numero = 0
+    grupos.groupBy { it.categoria }.forEach { (categoria, puntos) ->
+        add(Fila.Seccion(categoria, categoria, puntos.count { grupo -> grupo.items.all { Reglas.erroresItem(it).isEmpty() } }, puntos.size))
+        puntos.forEach { add(Fila.Punto(it, ++numero)) }
     }
-    add(Fila.Seccion("evidencia", "Evidencia fotográfica general", 0, SlotEvidencia.entries.size))
+    add(Fila.Seccion("evidencia", "Fotografías generales", 0, SlotEvidencia.entries.size))
     SlotEvidencia.entries.forEach { add(Fila.Evidencia(it)) }
 }
 
@@ -144,8 +134,10 @@ fun ChecklistScreen(id: Long, onVolver: () -> Unit, onContinuar: () -> Unit, vm:
 
      
      
-    val todasFilas = remember(state.items, state.participantes, state.cargando) {
-        if (state.cargando) emptyList() else armarFilas(state.items, state.participantes)
+    val grupos = remember(state.items) { agruparChecklist(state.items) }
+    val participantesPorId = remember(state.participantes) { state.participantes.associateBy { it.id } }
+    val todasFilas = remember(grupos, state.cargando) {
+        if (state.cargando) emptyList() else armarFilas(grupos)
     }
     var abiertas by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
     val filas = buildList<Fila> {
@@ -158,7 +150,7 @@ fun ChecklistScreen(id: Long, onVolver: () -> Unit, onContinuar: () -> Unit, vm:
         }
     }
      
-    val bloqueado = registro?.let { it.cerrado || it.checklistConfirmado } == true
+    val bloqueado = registro?.let { it.cerrado || it.checklistConfirmado || it.remotoId.isNotBlank() } == true
     fun fotoDe(r: PreChequeo, slot: SlotEvidencia) = when (slot) {
         SlotEvidencia.EQUIPO -> r.fotoEquipo
         SlotEvidencia.BUZOS -> r.fotoBuzos
@@ -167,17 +159,41 @@ fun ChecklistScreen(id: Long, onVolver: () -> Unit, onContinuar: () -> Unit, vm:
     val evidenciasListas = registro?.let {
         r -> SlotEvidencia.entries.count { fotoDe(r, it).isNotBlank() }
     } ?: 0
-    val completos = state.items.count { Reglas.erroresItem(it).isEmpty() } + evidenciasListas
-    val total = state.items.size + SlotEvidencia.entries.size
-    val avance by animateFloatAsState(if (total == 0) 0f else completos / total.toFloat(), label = "avance")
+    val completos = grupos.count { grupo -> grupo.items.all { Reglas.erroresItem(it).isEmpty() } } + evidenciasListas
+    val total = if (state.cargando || registro == null) 0 else grupos.size + SlotEvidencia.entries.size
+    val verificacionesListas = state.items.count { Reglas.erroresItem(it).isEmpty() }
+    val avance by animateFloatAsState(if (total == 0) 0f else (completos / total.toFloat()).coerceIn(0f, 1f), label = "avance")
 
      
+    fun irAPendiente(primero: Reglas.ErrorItem?, faltante: SlotEvidencia?, enfocar: Boolean = false) {
+        if (primero == null && faltante == null) return
+        scope.launch {
+            val categoria = if (primero != null) state.items.firstOrNull { it.id == primero.itemId }?.categoria else "evidencia"
+            if (categoria == null) return@launch
+            if (categoria !in abiertas) abiertas = ArrayList(abiertas + categoria)
+            delay(150)
+            var seccion = ""
+            val visibles = todasFilas.filter { f ->
+                if (f is Fila.Seccion) { seccion = f.clave_; true } else seccion in abiertas
+            }
+            val posicion = if (primero != null) visibles.indexOfFirst { it is Fila.Punto && it.grupo.items.any { item -> item.id == primero.itemId } }
+                else visibles.indexOfFirst { it is Fila.Evidencia && it.slot == faltante }
+            if (posicion >= 0) listState.animateScrollToItem(posicion)
+            if (enfocar && primero?.campo == Reglas.CampoItem.OBSERVACION) {
+                delay(150)
+                runCatching { focos[primero.itemId]?.requestFocus() }
+            }
+        }
+    }
+
     fun continuar() {
         val actual = registro ?: return
+        if (state.cargando) return
         if (bloqueado) {
             onContinuar()
             return
         }
+        if (state.items.isEmpty()) return
         intentoContinuar = true
         val errores = vm.erroresChecklist(borradores)
         val faltantes = SlotEvidencia.entries.filter { fotoDe(actual, it).isBlank() }
@@ -188,27 +204,12 @@ fun ChecklistScreen(id: Long, onVolver: () -> Unit, onContinuar: () -> Unit, vm:
         }
         scope.launch {
             val texto = if (primero != null) {
-                "Faltan datos en ${errores.map { it.itemId }.distinct().size} ítem(s). Te llevamos a «${primero.nombre}»."
+                val persona = state.items.firstOrNull { it.id == primero.itemId }?.participanteId?.let { participantesPorId[it]?.nombre }
+                "Faltan datos en «${primero.nombre}»${persona?.let { " · $it" }.orEmpty()}: ${primero.mensaje}"
             } else "Falta la evidencia fotográfica general."
             snackbar.showSnackbar(texto)
         }
-        scope.launch {
-            val grupo = if(primero != null) state.items.firstOrNull { it.id==primero.itemId }?.let { "${it.participanteId}_${it.categoria}" } else "evidencia"
-            if(grupo != null && grupo !in abiertas) abiertas=ArrayList(abiertas+grupo)
-            delay(150)
-            var g="";
-            val visibles=todasFilas.filter {
-                f -> if(f is Fila.Seccion) { g=f.clave_;
-                    true } else g in abiertas
-            }
-            val posicion = if (primero != null) visibles.indexOfFirst { it is Fila.Punto && it.item.id == primero.itemId }
-            else visibles.indexOfFirst { it is Fila.Evidencia && it.slot == faltantes.first() }
-            if (posicion >= 0) listState.animateScrollToItem(posicion)
-            if (primero?.campo == Reglas.CampoItem.OBSERVACION) {
-                delay(150)
-                runCatching { focos[primero.itemId]?.requestFocus() }
-            }
-        }
+        irAPendiente(primero, faltantes.firstOrNull(), enfocar = true)
     }
 
     Scaffold(
@@ -244,7 +245,7 @@ fun ChecklistScreen(id: Long, onVolver: () -> Unit, onContinuar: () -> Unit, vm:
                 } else AquaCard(contentPadding = PaddingValues(10.dp), espacio = 8.dp) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("Avance de la revisión", style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
-                        Text("$completos de $total", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                        Text("$completos de $total puntos", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                     }
                     LinearProgressIndicator(
                         progress = { avance },
@@ -253,10 +254,17 @@ fun ChecklistScreen(id: Long, onVolver: () -> Unit, onContinuar: () -> Unit, vm:
                         trackColor = MaterialTheme.colorScheme.outlineVariant
                     )
                     Text(
-                        "Buzos operativos y de emergencia: equipo personal. Superficie: equipos comunes y seguridad de la faena.",
+                        "$verificacionesListas/${state.items.size} comprobaciones individuales · $evidenciasListas/${SlotEvidencia.entries.size} fotos generales.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    if (registro != null && !state.cargando && completos < total) {
+                        TextButton(onClick = {
+                            val siguiente = vm.erroresChecklist(borradores).firstOrNull()
+                            val foto = SlotEvidencia.entries.firstOrNull { fotoDe(registro, it).isBlank() }
+                            irAPendiente(siguiente, foto)
+                        }, modifier = Modifier.align(Alignment.End)) { Text("Ir al siguiente pendiente") }
+                    }
                 }
             }
             LazyColumn(
@@ -278,34 +286,46 @@ fun ChecklistScreen(id: Long, onVolver: () -> Unit, onContinuar: () -> Unit, vm:
                                     color = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.weight(1f)
                                 )
-                                if (fila.clave_ != "evidencia") {
-                                    Text("${fila.completos}/${fila.total}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
+                                Text("${if (fila.clave_ == "evidencia") evidenciasListas else fila.completos}/${fila.total}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Text(if(fila.clave_ in abiertas) "  −" else "  +", color=MaterialTheme.colorScheme.primary)
                             }
                         }
                         is Fila.Punto -> {
-                            val item = fila.item
-                            val errores = if (intentoContinuar) {
-                                Reglas.erroresItem(item.copy(observacion = borradores[item.id] ?: item.observacion))
-                            } else emptyList()
-                            ChecklistItemCard(
-                                numero = fila.numero,
-                                item = item,
-                                errores = errores,
-                                focoObservacion = focos.getOrPut(item.id) { FocusRequester() },
-                                onEstado = { vm.cambiarEstado(item.id, it) },
-                                onObservacion = {
-                                borradores[item.id] = it
-                                vm.cambiarObservacion(item.id, it)
-                                },
-                                onAdjuntar = {
-                                destino = "item:${item.id}"
-                                abrirCamara()
-                                },
-                                modifier = Modifier.fillMaxWidth(),
-                                habilitado = !bloqueado
-                            )
+                            val grupo = fila.grupo
+                            val listos = grupo.items.count { Reglas.erroresItem(it).isEmpty() }
+                            val conError = intentoContinuar && listos < grupo.items.size
+                            AquaCard(
+                                borde = if (conError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outlineVariant,
+                                espacio = 10.dp
+                            ) {
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text("${fila.numero}. ${grupo.nombre.removeSuffix(" (evidencia)")}", style = MaterialTheme.typography.titleMedium)
+                                        Text(if (grupo.personal) "Equipo personal · $listos/${grupo.items.size} completos" else if (listos == grupo.items.size) "Completo" else "Pendiente",
+                                            style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                    if (grupo.critico) Insignia("Crítico", Rojo)
+                                }
+                                grupo.items.forEachIndexed { indice, item ->
+                                    key(item.id) {
+                                        if (indice > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                                        val errores = if (intentoContinuar) Reglas.erroresItem(item.copy(observacion = borradores[item.id] ?: item.observacion)) else emptyList()
+                                        val titulo = item.participanteId?.let { pid ->
+                                            participantesPorId[pid]?.let { "${it.nombre} · ${it.funcion.etiqueta}" } ?: "Participante #$pid"
+                                        }
+                                        ChecklistCamposCompactos(
+                                            item = item,
+                                            tituloParticipante = titulo,
+                                            errores = errores,
+                                            focoObservacion = focos.getOrPut(item.id) { FocusRequester() },
+                                            onEstado = { vm.cambiarEstado(item.id, it) },
+                                            onObservacion = { borradores[item.id] = it; vm.cambiarObservacion(item.id, it) },
+                                            onAdjuntar = { destino = "item:${item.id}"; abrirCamara() },
+                                            habilitado = !bloqueado
+                                        )
+                                    }
+                                }
+                            }
                         }
                         is Fila.Evidencia -> {
                             val foto = registro?.let { fotoDe(it, fila.slot) }.orEmpty()
@@ -329,6 +349,7 @@ fun ChecklistScreen(id: Long, onVolver: () -> Unit, onContinuar: () -> Unit, vm:
                 "Continuar con la salud de los buzos",
                 onClick = { continuar() },
                 icono = Icons.AutoMirrored.Filled.ArrowForward,
+                habilitado = registro != null && !state.cargando && (bloqueado || state.items.isNotEmpty()),
                 modifier = Modifier.padding(16.dp)
             )
         }
