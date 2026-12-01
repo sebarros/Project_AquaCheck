@@ -26,7 +26,7 @@
 </p>
 <p align="center">
   <img src="https://img.shields.io/badge/Android-API_26%2B-3DDC84" alt="Android API 26+" />
-  <img src="https://img.shields.io/badge/Versi%C3%B3n-2.4-168BCB" alt="Versión 2.4" />
+  <img src="https://img.shields.io/badge/Versi%C3%B3n-2.4.1-168BCB" alt="Versión 2.4.1" />
   <img src="https://img.shields.io/badge/Estado-MVP_acad%C3%A9mico-0D9488" alt="MVP académico" />
 </p>
 
@@ -44,7 +44,7 @@
 
 **AquaCheck** es una solución móvil y web desarrollada en el contexto de AquaChile para digitalizar los controles de seguridad antes y después de las operaciones de buceo en centros de cultivo.
 
-La versión **2.4** centraliza la planificación, el AST, el checklist, la salud de los participantes, las autorizaciones, las evidencias y el cierre de las faenas. Permite registrar información sin conexión y sincronizarla con el servidor al recuperar internet.
+La versión **2.4.1** centraliza la planificación, el AST, el checklist, la salud de los participantes, las autorizaciones, las evidencias y el cierre de las faenas. Permite registrar información sin conexión y sincronizarla con el servidor al recuperar internet.
 
 > **Alcance:** MVP académico con datos ficticios. No sustituye la evaluación profesional, la planificación de buceo ni la autorización de la autoridad marítima. Las plantillas y reglas deben validarse operacionalmente antes de un uso real.
 
@@ -66,7 +66,7 @@ La versión **2.4** centraliza la planificación, el AST, el checklist, la salud
 
 ### Checklist simplificado
 
-Para la dotación habitual de dos buzos operativos y uno de emergencia, la plantilla V6 presenta **21 puntos visibles**: 18 tarjetas de controles y tres fotografías generales. Conserva 36 comprobaciones individuales; los equipos personales aparecen una sola vez con los estados y evidencias independientes de cada buzo. El asistente no recibe controles de equipamiento personal. Las plantillas históricas se conservan.
+Para la dotación habitual de dos buzos operativos y uno de emergencia, la plantilla V6 presenta **21 puntos visibles**: 18 tarjetas de controles y tres fotografías generales. Conserva 36 comprobaciones individuales; los equipos personales aparecen una sola vez con los estados y evidencias independientes de cada buzo. El asistente no recibe controles de equipamiento personal. Las plantillas históricas se conservan. La versión 2.4.1 mejora la alineación de las tarjetas, las confirmaciones del AST y el acceso al inicio desde el registro guardado, sin cambiar las validaciones críticas.
 
 ## Roles y permisos
 
@@ -226,7 +226,7 @@ bash verificar-android.sh :app:assembleDebug
 
 `render.yaml` define los servicios Docker de catálogo y operaciones, junto con PostgreSQL. Configurar credenciales, centro asignado, conexión a la base de datos y URLs entre servicios como variables de entorno. No publicar secretos.
 
-Los cambios del backend requieren desplegar ambos servicios; la actualización 2.4 del checklist solo requiere una nueva APK si ya se desplegó el backend 2.3.1.
+Los cambios del backend requieren desplegar ambos servicios; las actualizaciones 2.4 y 2.4.1 del checklist solo requieren una nueva APK si ya se desplegó el backend 2.3.1.
 
 ## API REST y Swagger
 

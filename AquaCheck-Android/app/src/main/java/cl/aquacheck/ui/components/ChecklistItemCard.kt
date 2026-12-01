@@ -14,6 +14,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -261,10 +263,10 @@ private fun OpcionEstado(estado: EstadoItem, seleccionado: Boolean, habilitado: 
             .background(fondo)
             .border(BorderStroke(if (seleccionado) 1.5.dp else 1.dp, borde), forma)
             .selectable(selected = seleccionado, enabled = habilitado, onClick = onClick, role = Role.RadioButton)
-            .height(if (compacto) 64.dp else 88.dp)
+            .then(if (compacto) Modifier.heightIn(min = 76.dp).fillMaxHeight() else Modifier.height(88.dp))
             .padding(horizontal = if (compacto) 3.dp else 8.dp, vertical = if (compacto) 5.dp else 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(if (compacto) 2.dp else 6.dp)
+        verticalArrangement = if (compacto) Arrangement.spacedBy(4.dp, Alignment.CenterVertically) else Arrangement.spacedBy(6.dp)
     ) {
         Icon(
             estado.iconoOpcion(),
@@ -274,11 +276,12 @@ private fun OpcionEstado(estado: EstadoItem, seleccionado: Boolean, habilitado: 
         )
         Text(
             estado.etiqueta,
-            style = MaterialTheme.typography.labelMedium,
+            style = if (compacto) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelMedium,
             fontWeight = if (seleccionado) FontWeight.SemiBold else FontWeight.Medium,
             color = if (seleccionado) color else MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
-            maxLines = 2
+            modifier = Modifier.fillMaxWidth(),
+            maxLines = if (compacto) 3 else 2
         )
     }
 }
@@ -297,13 +300,14 @@ fun ChecklistCamposCompactos(
 ) {
     fun mensaje(campo: Reglas.CampoItem) = errores.firstOrNull { it.campo == campo }?.mensaje
     var texto by rememberSaveable(item.id) { mutableStateOf(item.observacion) }
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         if (tituloParticipante != null) {
-            Text(tituloParticipante, style = MaterialTheme.typography.titleSmall)
+            Text(tituloParticipante, style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
         }
-        Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf(EstadoItem.CUMPLE, EstadoItem.OBSERVADO, EstadoItem.NO_CUMPLE).forEach { estado ->
-                Box(Modifier.weight(1f)) {
+                Box(Modifier.weight(1f).fillMaxHeight()) {
                     OpcionEstado(estado, item.estado == estado, habilitado, compacto = true, onClick = { onEstado(estado) })
                 }
             }
@@ -325,9 +329,14 @@ fun ChecklistCamposCompactos(
         }
         val adjunta = item.fotoUri.isNotBlank()
         val obligatoria = Reglas.fotoObligatoria(item)
-        Row(
+        if (!adjunta && !obligatoria) {
+            if (habilitado) TextButton(onClick = onAdjuntar, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                Icon(Icons.Outlined.AddAPhoto, null, modifier = Modifier.size(18.dp))
+                Text("  Añadir foto opcional", style = MaterialTheme.typography.labelMedium)
+            }
+        } else Row(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant).padding(horizontal = 8.dp, vertical = 3.dp),
+                .background(MaterialTheme.colorScheme.surfaceVariant).padding(horizontal = 10.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {

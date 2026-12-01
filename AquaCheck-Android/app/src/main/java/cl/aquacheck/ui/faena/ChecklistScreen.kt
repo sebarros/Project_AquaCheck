@@ -3,7 +3,14 @@ package cl.aquacheck.ui.faena
  
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.key
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -17,6 +24,9 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -42,6 +52,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import cl.aquacheck.model.PreChequeo
+import cl.aquacheck.model.EstadoItem
+import androidx.compose.ui.text.style.TextAlign
+import cl.aquacheck.ui.components.PieAcciones
 import cl.aquacheck.model.SlotEvidencia
 import cl.aquacheck.ui.components.AquaCard
 import cl.aquacheck.ui.components.AquaTopBar
@@ -227,8 +240,8 @@ fun ChecklistScreen(id: Long, onVolver: () -> Unit, onContinuar: () -> Unit, vm:
         snackbarHost = { SnackbarHost(snackbar) }
     ) {
         padding ->
-        Column(Modifier.padding(padding).imePadding()) {
-            Column(Modifier.padding(horizontal = 16.dp).padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.fillMaxSize().padding(padding).imePadding().background(MaterialTheme.colorScheme.background), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(horizontal = 16.dp).padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 PasosFaena(3)
                 if (bloqueado) AquaCard(contentPadding = PaddingValues(10.dp), espacio = 4.dp) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -242,7 +255,7 @@ fun ChecklistScreen(id: Long, onVolver: () -> Unit, onContinuar: () -> Unit, vm:
                             )
                         }
                     }
-                } else AquaCard(contentPadding = PaddingValues(10.dp), espacio = 8.dp) {
+                } else AquaCard(contentPadding = PaddingValues(14.dp), espacio = 8.dp) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("Avance de la revisión", style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
                         Text("$completos de $total puntos", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
@@ -254,8 +267,10 @@ fun ChecklistScreen(id: Long, onVolver: () -> Unit, onContinuar: () -> Unit, vm:
                         trackColor = MaterialTheme.colorScheme.outlineVariant
                     )
                     Text(
-                        "$verificacionesListas/${state.items.size} comprobaciones individuales · $evidenciasListas/${SlotEvidencia.entries.size} fotos generales.",
+                        "$verificacionesListas/${state.items.size} comprobaciones · $evidenciasListas/${SlotEvidencia.entries.size} fotos generales",
+                        modifier = Modifier.fillMaxWidth(),
                         style = MaterialTheme.typography.bodySmall,
+                        textAlign = TextAlign.Center,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     if (registro != null && !state.cargando && completos < total) {
@@ -263,13 +278,13 @@ fun ChecklistScreen(id: Long, onVolver: () -> Unit, onContinuar: () -> Unit, vm:
                             val siguiente = vm.erroresChecklist(borradores).firstOrNull()
                             val foto = SlotEvidencia.entries.firstOrNull { fotoDe(registro, it).isBlank() }
                             irAPendiente(siguiente, foto)
-                        }, modifier = Modifier.align(Alignment.End)) { Text("Ir al siguiente pendiente") }
+                        }, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text("Ir al siguiente pendiente") }
                     }
                 }
             }
             LazyColumn(
                 state = listState,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).widthIn(max = 640.dp).fillMaxWidth(),
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
@@ -278,17 +293,17 @@ fun ChecklistScreen(id: Long, onVolver: () -> Unit, onContinuar: () -> Unit, vm:
                     when (fila) {
                         is Fila.Seccion -> AquaCard(onClick={
                             abiertas=ArrayList(if(fila.clave_ in abiertas) abiertas.filter { it!=fila.clave_ } else abiertas+fila.clave_)
-                            }) {
-                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                Text(
-                                    fila.titulo.uppercase(),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                Text("${if (fila.clave_ == "evidencia") evidenciasListas else fila.completos}/${fila.total}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Text(if(fila.clave_ in abiertas) "  −" else "  +", color=MaterialTheme.colorScheme.primary)
+                            }, fondo = MaterialTheme.colorScheme.surface, contentPadding = PaddingValues(14.dp)) {
+                            val hechos = if (fila.clave_ == "evidencia") evidenciasListas else fila.completos
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text(fila.titulo, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+                                    Text("$hechos de ${fila.total} completados", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                Icon(if (fila.clave_ in abiertas) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                                    contentDescription = if (fila.clave_ in abiertas) "Cerrar sección" else "Abrir sección", tint = MaterialTheme.colorScheme.primary)
                             }
+                            LinearProgressIndicator(progress = { if (fila.total == 0) 0f else hechos.toFloat() / fila.total }, modifier = Modifier.fillMaxWidth())
                         }
                         is Fila.Punto -> {
                             val grupo = fila.grupo
@@ -298,14 +313,25 @@ fun ChecklistScreen(id: Long, onVolver: () -> Unit, onContinuar: () -> Unit, vm:
                                 borde = if (conError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outlineVariant,
                                 espacio = 10.dp
                             ) {
-                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Column(Modifier.weight(1f)) {
-                                        Text("${fila.numero}. ${grupo.nombre.removeSuffix(" (evidencia)")}", style = MaterialTheme.typography.titleMedium)
-                                        Text(if (grupo.personal) "Equipo personal · $listos/${grupo.items.size} completos" else if (listos == grupo.items.size) "Completo" else "Pendiente",
-                                            style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                    Box(Modifier.size(28.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape), contentAlignment = Alignment.Center) {
+                                        Text(fila.numero.toString(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                                     }
-                                    if (grupo.critico) Insignia("Crítico", Rojo)
+                                    Text(grupo.nombre.removeSuffix(" (evidencia)"), style = MaterialTheme.typography.titleMedium,
+                                        modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+                                    Text(if (grupo.personal) "$listos/${grupo.items.size} participantes revisados" else if (listos == grupo.items.size) "Completo" else "Pendiente",
+                                        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    if (grupo.critico) {
+                                        val fallo = grupo.items.any { it.critico && it.estado == EstadoItem.NO_CUMPLE }
+                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                            Icon(Icons.Default.Warning, contentDescription = null, modifier = Modifier.size(14.dp),
+                                                tint = if (fallo) Rojo else MaterialTheme.colorScheme.onSurfaceVariant)
+                                            Text(if (fallo) "Incumplimiento crítico" else "Control crítico", style = MaterialTheme.typography.labelSmall,
+                                                color = if (fallo) Rojo else MaterialTheme.colorScheme.onSurfaceVariant)
+                                        }
+                                    }
                                 }
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                                 grupo.items.forEachIndexed { indice, item ->
                                     key(item.id) {
                                         if (indice > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -344,14 +370,15 @@ fun ChecklistScreen(id: Long, onVolver: () -> Unit, onContinuar: () -> Unit, vm:
                     }
                 }
             }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            BotonPrimario(
-                "Continuar con la salud de los buzos",
-                onClick = { continuar() },
-                icono = Icons.AutoMirrored.Filled.ArrowForward,
-                habilitado = registro != null && !state.cargando && (bloqueado || state.items.isNotEmpty()),
-                modifier = Modifier.padding(16.dp)
-            )
+            PieAcciones {
+                BotonPrimario(
+                    "Continuar con la salud de los buzos",
+                    onClick = { continuar() },
+                    icono = Icons.AutoMirrored.Filled.ArrowForward,
+                    habilitado = registro != null && !state.cargando && (bloqueado || state.items.isNotEmpty()),
+                    modifier = Modifier.widthIn(max = 608.dp).align(Alignment.CenterHorizontally)
+                )
+            }
         }
     }
 }

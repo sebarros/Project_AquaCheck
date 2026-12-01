@@ -24,8 +24,8 @@ android {
         applicationId = "cl.aquacheck"
         minSdk = 26
         targetSdk = 36
-        versionCode = 7
-        versionName = "2.4"
+        versionCode = 8
+        versionName = "2.4.1"
         val apiUrl = providers.gradleProperty("AQUACHECK_API_URL").orElse("https://localhost:8080/").get()
         require(apiUrl.startsWith("https://") || apiUrl.startsWith("http://"))
         require(apiUrl.endsWith("/"))

@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextAlign
 import coil.compose.AsyncImage
 
 @Composable
@@ -48,9 +49,10 @@ fun EvidenciaCard(
         borde = if (error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outlineVariant,
         espacio = 10.dp
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text("$titulo *", style = MaterialTheme.typography.titleSmall)
-            Text(descripcion, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(titulo, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+            Text("Fotografía obligatoria", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+            Text(descripcion, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
         }
         if (fotoUri.isBlank()) {
             Column(

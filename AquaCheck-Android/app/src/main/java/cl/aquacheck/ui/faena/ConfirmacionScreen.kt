@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -17,6 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.outlined.AccessTime
 import androidx.compose.material.icons.outlined.Badge
 import androidx.compose.material.icons.outlined.Description
@@ -55,6 +57,7 @@ import cl.aquacheck.ui.components.DialogoDescarga
 import cl.aquacheck.ui.components.EfectosMensajes
 import cl.aquacheck.ui.components.IconoCirculo
 import cl.aquacheck.ui.components.Insignia
+import cl.aquacheck.ui.components.PieAcciones
 import cl.aquacheck.ui.components.color
 import cl.aquacheck.ui.theme.Ambar
 import cl.aquacheck.ui.theme.AzulMarino
@@ -115,7 +118,12 @@ fun ConfirmacionScreen(
 
     Scaffold(
         topBar = { AquaTopBar("Registro guardado") },
-        snackbarHost = { SnackbarHost(snackbar) }
+        snackbarHost = { SnackbarHost(snackbar) },
+        bottomBar = {
+            PieAcciones(modifier = Modifier.navigationBarsPadding()) {
+                BotonPrimario("Volver al inicio", onClick = onInicio, icono = Icons.Default.Home)
+            }
+        }
     ) { padding ->
         Column(
             Modifier
@@ -190,10 +198,7 @@ fun ConfirmacionScreen(
                 )
             }
 
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                BotonTexto("Ver detalle", onClick = onDetalle, modifier = Modifier.weight(1f))
-                BotonTexto("Volver al inicio", onClick = onInicio, modifier = Modifier.weight(1f))
-            }
+            BotonSecundario("Ver detalle de la faena", onClick = onDetalle, icono = Icons.Outlined.Description)
         }
     }
 
