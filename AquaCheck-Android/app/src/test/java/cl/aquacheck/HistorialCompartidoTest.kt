@@ -103,4 +103,53 @@ class HistorialCompartidoTest {
         } catch (e:HttpException) { assertEquals(403, e.code()) }
         assertNull(repo.cache(u))
     }
+    @Test fun novedadesReutilizanCatalogoYPrimeraConsultaLoDescarga() = runTest {
+        val api = mockk<AquaApi>()
+        coEvery { api.faenas() } returnsMany listOf(listOf(f), listOf(f.copy(version = 2)))
+        coEvery { api.alertas() } returns emptyList()
+        coEvery { api.centros() } returns listOf(CentroRemoto(2, "Centro"))
+        coEvery { api.buzos() } returns emptyList()
+        val repo = HistorialCompartidoRepository(daoMemoria())
+        val primera = repo.novedades(u, api)
+        val segunda = repo.novedades(u, api)
+        assertEquals(2L, segunda.datos.faenas.single().version)
+        assertEquals(primera.datos.centros, segunda.datos.centros)
+        coVerify(exactly = 1) { api.centros(); api.buzos() }
+    }
+    @Test fun detalleCacheSeEliminaSiYaNoEstaEnBandeja() = runTest {
+        val api = mockk<AquaApi>()
+        val repo = HistorialCompartidoRepository(daoMemoria())
+        coEvery { api.faenas() } returns listOf(f)
+        coEvery { api.alertas() } returns emptyList()
+        coEvery { api.centros() } returns emptyList()
+        coEvery { api.buzos() } returns emptyList()
+        coEvery { api.faena("a") } returns Response.success(f)
+        coEvery { api.revision("a") } returns RevisionRemota("AUTORIZADA", emptyList())
+        coEvery { api.evidencias("a") } returns emptyList()
+        repo.actualizar(u, api)
+        assertFalse(repo.detalle(u, api, "a").desdeCache)
+        coEvery { api.faena("a") } throws IOException("offline")
+        assertTrue(repo.detalle(u, api, "a").desdeCache)
+        coEvery { api.faenas() } returns emptyList()
+        repo.actualizar(u, api)
+        try { repo.detalle(u, api, "a"); fail("No debe mostrar detalle retirado") }
+        catch (e: IOException) { assertEquals("offline", e.message) }
+    }
+    @Test fun erroresTemporalesUsanCopiaPeroNoUn404() = runTest {
+        val api = mockk<AquaApi>()
+        val repo = HistorialCompartidoRepository(daoMemoria())
+        coEvery { api.faenas() } returns listOf(f)
+        coEvery { api.alertas() } returns emptyList()
+        coEvery { api.centros() } returns emptyList()
+        coEvery { api.buzos() } returns emptyList()
+        repo.actualizar(u, api)
+        for (codigo in listOf(429, 503)) {
+            coEvery { api.faenas() } throws HttpException(Response.error<List<FaenaRemota>>(codigo, "".toResponseBody()))
+            assertTrue(repo.novedades(u, api).desdeCache)
+        }
+        coEvery { api.faenas() } throws HttpException(Response.error<List<FaenaRemota>>(404, "".toResponseBody()))
+        try { repo.novedades(u, api); fail("404 no debe usar copia") }
+        catch (e: HttpException) { assertEquals(404, e.code()) }
+        assertNull(repo.cache(u))
+    }
 }

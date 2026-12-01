@@ -19,9 +19,10 @@ public class DatosService {
         return repo.findById(clave(tipo, id)).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                 tipo + " no encontrado"));
     }
-    <T> T leer(Registro r, Class<T> c) {
+    <T> T leer(Registro r, Class<T> c) { return leerContenido(r.contenido, c); }
+    private <T> T leerContenido(String contenido, Class<T> c) {
         try {
-            return mapper.readValue(r.contenido, c);
+            return mapper.readValue(contenido, c);
         } catch (Exception e) {
             throw new IllegalStateException(e);
         }
@@ -34,10 +35,10 @@ public class DatosService {
                 tipo + " no encontrado")), c);
     }
     <T> List<T> todos(String tipo, Class<T> c) {
-        return repo.findByTipo(tipo).stream().map(r -> leer(r, c)).toList();
+        return repo.contenidosPorTipo(tipo).stream().map(r -> leerContenido(r, c)).toList();
     }
     <T> List<T> asociados(String tipo, UUID id, Class<T> c) {
-        return repo.findByTipoAndFaenaId(tipo, id.toString()).stream().map(r -> leer(r, c)).toList();
+        return repo.contenidosAsociados(tipo, id.toString()).stream().map(r -> leerContenido(r, c)).toList();
     }
     <T> T guardar(String tipo, Object id, UUID faena, T dato, byte[] foto) {
         try {

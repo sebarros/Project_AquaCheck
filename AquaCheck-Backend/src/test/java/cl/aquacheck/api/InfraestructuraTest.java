@@ -37,6 +37,21 @@ class InfraestructuraTest {
         assertThrows(IllegalStateException.class, () -> service.leer(fila, Centro.class));
         assertThrows(IllegalStateException.class, () -> service.guardar("centro", 1, null, b, null));
     }
+    @Test void consultasDeMetadatosSinCargarImagenes() throws Exception {
+        var repo = mock(RegistroRepository.class);
+        var mapper = new ObjectMapper();
+        var service = new DatosService(repo, mapper);
+        var centro = new Centro(1L, "Centro");
+        String json = mapper.writeValueAsString(centro);
+        var id = UUID.randomUUID();
+        when(repo.contenidosPorTipo("centro")).thenReturn(List.of(json));
+        when(repo.contenidosAsociados("centro", id.toString())).thenReturn(List.of(json));
+        assertEquals(List.of(centro), service.todos("centro", Centro.class));
+        assertEquals(List.of(centro), service.asociados("centro", id, Centro.class));
+        verify(repo).contenidosPorTipo("centro");
+        verify(repo).contenidosAsociados("centro", id.toString());
+        verifyNoMoreInteractions(repo);
+    }
     @Test void sinSesionNoHayAcceso() {
         SecurityContextHolder.clearContext();
         var acceso = new AccesoFaena(2);

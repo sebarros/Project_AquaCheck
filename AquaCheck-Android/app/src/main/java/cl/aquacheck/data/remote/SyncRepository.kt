@@ -11,6 +11,17 @@ import cl.aquacheck.model.*
 import cl.aquacheck.util.Almacenamiento
 import cl.aquacheck.util.Reglas
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.flow.first
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
@@ -54,16 +65,38 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
 
 class SyncRepository(private val db: AquaCheckDatabase, private val context: Context) {
     private val dao = db.dao()
+    private val exclusionEnvio = Mutex()
+    private val alcanceEnvio = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    private fun intentarAhora(owner: String) {
+        val app = context.applicationContext as? AquaCheckApp ?: return
+        val sesion = app.sesionRepository.actual() ?: return
+        if (sesion.first.usuario != owner || !SyncTrabajo.red(context)) return
+        alcanceEnvio.launch {
+            try {
+                if (app.sesionRepository.actual()?.second === sesion.second) sincronizar(owner, sesion.second)
+            } catch (e: CancellationException) { throw e }
+            catch (e: Exception) {
+                // El envío persistente de WorkManager sigue programado si falla este intento.
+            }
+        }
+    }
     suspend fun encolar(r: PreChequeo, owner: String): Boolean {
         if (r.syncOwner.isNotEmpty() && r.syncOwner != owner) return false
         val ok = dao.encolar(r.id, r.remotoId.ifBlank { UUID.randomUUID().toString() }, owner) == 1
-        if (ok) SyncTrabajo.programar(context)
+        if (ok) {
+            SyncTrabajo.programar(context)
+            intentarAhora(owner)
+        }
         return ok
     }
     suspend fun reintentar(id: Long, owner: String) {
-        if (dao.reintentar(id, owner) == 1) SyncTrabajo.programar(context)
+        if (dao.reintentar(id, owner) == 1) {
+            SyncTrabajo.programar(context)
+            intentarAhora(owner)
+        }
     }
-    suspend fun sincronizar(owner: String, api: AquaApi): Boolean {
+    suspend fun sincronizar(owner: String, api: AquaApi): Boolean = exclusionEnvio.withLock {
         var reintentar = false
         for (r in dao.pendientes(owner)) {
             try { enviar(r, owner, api) }
@@ -81,7 +114,7 @@ class SyncRepository(private val db: AquaCheckDatabase, private val context: Con
                 dao.estadoSync(r.id, "ERROR", e.message ?: "Error de sincronización")
             }
         }
-        return !reintentar
+        !reintentar
     }
     suspend fun reconciliar(owner: String, api: AquaApi, remotas: List<FaenaRemota>) {
         val locales = dao.observarTodos().first().filter {
@@ -130,7 +163,11 @@ class SyncRepository(private val db: AquaCheckDatabase, private val context: Con
         val (personas, items, pasos) = db.withTransaction {
             Triple(dao.observarParticipantes(r.id).first(), dao.observarItems(r.id).first(), dao.observarPasos(r.id).first())
         }
-        val catalogo = api.buzos()
+        val (catalogo, centros) = coroutineScope {
+            val buzos = async { api.buzos() }
+            val centros = async { api.centros() }
+            buzos.await() to centros.await()
+        }
         val ids = personas.associate {
             p -> p.id to (catalogo.singleOrNull { it.nombre == p.nombre && it.empresa == r.empresaBuceo }?.id ?: error("Buzo ${p.nombre} no está en catálogo del servidor"))
         }
@@ -143,7 +180,7 @@ class SyncRepository(private val db: AquaCheckDatabase, private val context: Con
             i -> ItemRemoto(i.participanteId?.let { ids.getValue(it) }, i.nombre, i.estado.name, i.observacion,
                 null)
         }
-        val centro = api.centros().singleOrNull { it.nombre == r.centro } ?: error("Centro no registrado en servidor")
+        val centro = centros.singleOrNull { it.nombre == r.centro } ?: error("Centro no registrado en servidor")
         val plan = if (r.asistente.isBlank()) null else PlanRemoto(r.asistente, r.tiempoPrevisto, r.tablaReferencia,
             r.referenciaPlan, r.planRevisado, r.confirmacionesAst.split("\n").filter { it.isNotBlank() },
             r.limiteReferencia)
@@ -176,6 +213,7 @@ class SyncRepository(private val db: AquaCheckDatabase, private val context: Con
                 bloquear(r, remota.evaluacion!!, remota.estadoRevision);
                 return
             }
+            dao.estadoSync(r.id, r.syncEstado, "Enviando evidencias al servidor…")
             val fotosExistentes = api.evidencias(id).map { it.id }.toSet()
             suspend fun subir(uri: String, nombre: String, itemId: Long?, buzoId: Long?, equipo: String?): String? {
                 if (uri.isBlank()) return null
@@ -196,13 +234,20 @@ class SyncRepository(private val db: AquaCheckDatabase, private val context: Con
                 "Dispositivo Census (evidencia)" to "CENSUS",
                 "Dispositivo Census" to "CENSUS"
             )
-            val conFotos = items.mapIndexed {
-                idx, i -> itemsBase[idx].copy(evidenciaId = subir(i.fotoUri, i.nombre, i.id, itemsBase[idx].participanteId,
-                        equipos[i.nombre]))
+            // Solapar transferencias sin saturar el servidor. El backend serializa la escritura de una misma faena.
+            val limite = Semaphore(3)
+            val conFotos = coroutineScope {
+                val individuales = items.mapIndexed { idx, i -> async {
+                    itemsBase[idx].copy(evidenciaId = limite.withPermit {
+                        subir(i.fotoUri, i.nombre, i.id, itemsBase[idx].participanteId, equipos[i.nombre])
+                    })
+                } }
+                val generales = listOf(r.fotoEquipo to "Equipo de buceo", r.fotoBuzos to "Buzos equipados", r.fotoCheck to "Check pre-buceo firmado").map { (uri, nombre) -> async {
+                    limite.withPermit { subir(uri, nombre, null, null, null) }
+                } }
+                individuales.awaitAll().also { generales.awaitAll() }
             }
-            subir(r.fotoEquipo, "Equipo de buceo", null, null, null)
-            subir(r.fotoBuzos, "Buzos equipados", null, null, null)
-            subir(r.fotoCheck, "Check pre-buceo firmado", null, null, null)
+            dao.estadoSync(r.id, r.syncEstado, "Verificando pre-chequeo en el servidor…")
             val final = base.copy(items = conFotos)
             if (remota.datos != final) remota = api.editar(id, ActualizarRemoto(remota.version, final))
             val cierre = api.cerrar(id, CerrarRemoto(remota.version))

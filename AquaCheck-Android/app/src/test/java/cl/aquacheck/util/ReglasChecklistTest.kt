@@ -112,13 +112,14 @@ class ReglasChecklistTest {
     }
 
     @Test
-    fun plantilla_soloLosPuntosDeAireYRescateSonCriticos() {
+    fun plantilla_puntosCriticosIncluyenAireRescateYEvidenciasObligatorias() {
         val criticos = ChecklistBase.items.filter { it.critico }.map { it.nombre }.toSet()
         assertEquals(
             setOf(
                 "Regulador", "Botella de emergencia", "Umbilical (aire + comunicaciones)",
                 "Compresor operativo", "Filtros Kaeser en buen estado", "Toma de aire alejada del motor del compresor",
-                "Buzo de emergencia disponible y equipado", "Oxígeno de contingencia disponible"
+                "Buzo de emergencia disponible y equipado", "Oxígeno de contingencia disponible",
+                "Aletas", "Dispositivo Census", "Maleta de suministro de aire", "Filtros del compresor"
             ),
             criticos
         )

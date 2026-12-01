@@ -9,6 +9,9 @@ import kotlinx.coroutines.test.*
 import org.junit.*
 import org.junit.Assert.*
 import retrofit2.Response
+import retrofit2.HttpException
+import okhttp3.ResponseBody.Companion.toResponseBody
+import kotlinx.coroutines.CompletableDeferred
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class RevisionRepositoryTest {
@@ -68,6 +71,53 @@ class RevisionRepositoryTest {
         assertNotNull(vm.state.value.error);
         assertFalse(vm.state.value.cargando);
         assertTrue(vm.state.value.bandeja.faenas.isEmpty())
+    }
+    @Test fun novedadesNoDescarganCatalogos() = runTest {
+        val anterior = BandejaRemota(centros = listOf(CentroRemoto(2, "Centro")),
+            buzos = listOf(BuzoRemoto(1, "Buzo de prueba", "Empresa", "BASICO", 30, true, true, 90, null, 24.0)))
+        coEvery { api.faenas() } returns listOf(f)
+        coEvery { api.alertas() } returns emptyList()
+        val actual = RevisionRepository(api).novedades(anterior)
+        assertEquals(listOf(f), actual.faenas)
+        assertEquals(anterior.centros, actual.centros)
+        assertEquals(anterior.buzos, actual.buzos)
+        coVerify(exactly = 0) { api.centros(); api.buzos() }
+    }
+    @Test fun decisionIncluyeDeclaracionYVersion() = runTest {
+        val confirmada = f.copy(cerrado = true, version = 4, estadoRevision = "AUTORIZADA")
+        coEvery { api.decidir("id", DecisionRemota(3, "AUTORIZADA", "Revisión interna", "SITPORT: consulta simulada")) } returns confirmada
+        assertEquals(confirmada, RevisionRepository(api).decidir(f, "AUTORIZADA", " Revisión interna ", " SITPORT: consulta simulada "))
+    }
+    @Test fun conflictoMuestraMotivoSinMarcarDetalleComoOffline() = runTest {
+        coEvery { api.faena("id") } returns Response.success(f)
+        coEvery { api.revision("id") } returns rev
+        coEvery { api.evidencias("id") } returns emptyList()
+        val motivo = "Falta comprobar el estado del puerto en SITPORT"
+        coEvery { api.decidir("id", any()) } throws HttpException(Response.error<FaenaRemota>(409,
+            ("{\"message\":\"" + motivo + "\"}").toResponseBody()))
+        val vm = RevisionViewModel(RevisionRepository(api))
+        vm.abrir("id"); advanceUntilIdle()
+        vm.decidir("AUTORIZADA", "Revisión interna"); advanceUntilIdle()
+        assertEquals(motivo, vm.state.value.error)
+        assertFalse(vm.state.value.detalleCache)
+        assertEquals(f, vm.state.value.detalle?.faena)
+    }
+    @Test fun actualizacionAutomaticaNoBloqueaApertura() = runTest {
+        val anterior = BandejaRemota(listOf(f))
+        val espera = CompletableDeferred<CopiaHistorial<BandejaRemota>>()
+        coEvery { api.faena("id") } returns Response.success(f)
+        coEvery { api.revision("id") } returns rev
+        coEvery { api.evidencias("id") } returns emptyList()
+        val vm = RevisionViewModel(RevisionRepository(api),
+            cargarCopia = { CopiaHistorial(anterior, 100L, false) }, cargarNovedades = { espera.await() })
+        vm.actualizar(); advanceUntilIdle()
+        vm.actualizarAutomatico()
+        assertFalse(vm.state.value.cargando)
+        vm.abrir("id"); advanceUntilIdle()
+        assertEquals(f, vm.state.value.detalle?.faena)
+        espera.complete(CopiaHistorial(BandejaRemota(), 200L, false))
+        advanceUntilIdle()
+        assertEquals(listOf(f), vm.state.value.bandeja.faenas)
     }
     @Test fun alertaRevisada() = runTest {
         val a = AlertaRemota("a", "motivo", "fecha", "REVISADA", "id")

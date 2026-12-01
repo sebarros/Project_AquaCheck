@@ -28,7 +28,7 @@ data class PlanRemoto(val asistente: String, val tiempoPrevisto: Int, val tabla:
 data class PuertoRemoto(val centroId: Long, val estado: String, val motivo: String, val responsable: String?,
     val fecha: String?)
 data class CambioPuerto(val estado: String, val motivo: String)
-data class DecisionRemota(val version: Long, val accion: String, val comentario: String)
+data class DecisionRemota(val version: Long, val accion: String, val comentario: String, val consultaPortuaria: String? = null)
 data class DatosRemotos(val centroId: Long, val empresaBuceo: String, val supervisorBuceo: String, val profundidad: Int,
     val tipoFaena: String, val astEntiende: Boolean, val astPermisos: Boolean, val pasos: List<PasoRemoto>,
     val participantes: List<PersonaRemota>, val items: List<ItemRemoto>, val plan: PlanRemoto? = null)

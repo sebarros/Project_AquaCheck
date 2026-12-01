@@ -171,7 +171,8 @@ public class FaenaController {
         if ("EN_EJECUCION".equals(fase)) return conEstado(f);
         exigir("AUTORIZADA".equals(fase), "La faena debe estar autorizada");
         var puerto = db.existe("puerto", f.datos().centroId()) ? db.bloquear("puerto", f.datos().centroId(), AutorizacionPolicy.Puerto.class) : null;
-        if (!AutorizacionPolicy.puertoVigente(puerto, Instant.now())) throw new ResponseStatusException(HttpStatus.CONFLICT, "Comprobación portuaria pendiente o vencida");
+        var impedimento = AutorizacionPolicy.impedimentoPuerto(puerto, f.datos().centroId(), Instant.now());
+        if (impedimento != null) throw new ResponseStatusException(HttpStatus.CONFLICT, impedimento);
         evento(id, "INICIO_OPERACION", "Inicio de operación declarado por el supervisor", p);
         alerta(id, "Faena en ejecución", p.getName());
         return guardar(new Faena(id, f.version()+1, f.datos(), f.supervisor(), f.creada(), true, f.evaluacion(), f.cierre(), f.bitacoras()));
@@ -233,7 +234,16 @@ public class FaenaController {
     public record Revision(String estado, List<EventoRevision> eventos) {}
     public record SolicitudRevision(Long version, String comentario) {}
     public record Correccion(Long version, List<Item> items, String comentario) {}
-    public record Decision(Long version, String accion, String comentario) {}
+    public record Decision(Long version, String accion, String comentario, String consultaPortuaria) {
+        public Decision(Long version, String accion, String comentario) { this(version, accion, comentario, null); }
+    }
+    // Solo exponer motivos de errores de cliente del flujo de faenas, nunca excepciones internas.
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<Map<String, String>> errorOperacion(ResponseStatusException e) {
+        String mensaje = e.getStatusCode().is4xxClientError() && e.getReason() != null
+            ? e.getReason() : "No se pudo completar la operación";
+        return ResponseEntity.status(e.getStatusCode()).body(Map.of("message", mensaje));
+    }
     @PostMapping("/{id}/decision") @Transactional public Faena decidir(@PathVariable UUID id, @RequestBody Decision req,
         Principal p) {
         var f = db.bloquear("faena", id, Faena.class);
@@ -246,12 +256,24 @@ public class FaenaController {
         if ("AUTORIZADA".equals(req.accion())) {
             var puerto = db.existe("puerto", f.datos().centroId())?db.bloquear("puerto", f.datos().centroId(),
                 AutorizacionPolicy.Puerto.class):null;
-            if (f.datos().plan() == null || !AutorizacionPolicy.autorizar(f, ultimo(id), puerto, Instant.now()))throw new ResponseStatusException(HttpStatus.CONFLICT,
-                "Requiere evaluación verde, plan V2 y puerto verificado vigente");
+            var ahora = Instant.now();
+            if (req.consultaPortuaria() != null) {
+                exigir(AutorizacionPolicy.referenciaValida(req.consultaPortuaria()), "Indica la referencia real de la consulta oficial SITPORT");
+                puerto = AutorizacionPolicy.declaracion(f.datos().centroId(), req.consultaPortuaria(), p.getName(), ahora);
+            }
+            var impedimento = AutorizacionPolicy.impedimentoPuerto(puerto, f.datos().centroId(), ahora);
+            if (impedimento != null) throw new ResponseStatusException(HttpStatus.CONFLICT, impedimento);
+            if (f.datos().plan() == null || !AutorizacionPolicy.autorizar(f, ultimo(id), puerto, ahora)) throw new ResponseStatusException(HttpStatus.CONFLICT,
+                "La faena requiere un pre-chequeo favorable y un plan válido");
             Integer limiteOficial = PlanInmersion.limite(f.datos().profundidad(), f.datos().plan().tabla());
             exigir(limiteOficial != null && f.datos().plan().tiempoPrevisto() != null && f.datos().plan().tiempoPrevisto() <= limiteOficial && Objects.equals(limiteOficial, f.datos().plan().limiteReferencia()) && PlanInmersion.REFERENCIA.equals(f.datos().plan().referencia()), "El plan debe revisarse con la referencia oficial actualizada. Registra una nueva faena.");
             var e = calcular(f);
             if (!e.aprobado())throw new ResponseStatusException(HttpStatus.CONFLICT, "La reevaluación del servidor no es favorable");
+            // La declaración queda en la misma transacción que la decisión; no se guarda si falla la reevaluación.
+            if (req.consultaPortuaria() != null) {
+                db.guardar("puerto_evento", UUID.randomUUID(), id, puerto, null);
+                db.guardar("puerto", f.datos().centroId(), null, puerto, null);
+            }
             evento(id, "AUTORIZADA", req.comentario().strip(), p);
             alerta(id, "Autorización interna registrada", p.getName());
             return guardar(new Faena(id, f.version() + 1, f.datos(), f.supervisor(), f.creada(), true,

@@ -9,6 +9,10 @@ import io.mockk.*
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.async
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -97,6 +101,26 @@ class RepositoriosTest {
         assertFalse(repo.encolar(faena.copy(syncOwner = "otro"), "supervisor"))
         repo.reintentar(1, "supervisor")
         coVerify(exactly = 0) { faenas.encolar(any(), any(), any()) }
+    }
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test fun sincronizacionesConcurrentesNoLeenLaColaAlMismoTiempo() = runTest {
+        every { db.dao() } returns faenas
+        val liberar = CompletableDeferred<Unit>()
+        var consultas = 0
+        coEvery { faenas.pendientes("supervisor") } coAnswers {
+            consultas++
+            if (consultas == 1) liberar.await()
+            emptyList()
+        }
+        val repo = SyncRepository(db, mockk<Context>())
+        val primero = async { repo.sincronizar("supervisor", api) }
+        val segundo = async { repo.sincronizar("supervisor", api) }
+        runCurrent()
+        assertEquals(1, consultas)
+        liberar.complete(Unit)
+        assertTrue(primero.await())
+        assertTrue(segundo.await())
+        assertEquals(2, consultas)
     }
     @Test fun consultaMaritimaCentrosYDesconocido() = runTest {
         val marine = mockk<MarineApi>()

@@ -15,6 +15,19 @@ final class AutorizacionPolicy {
             "CORRECCION_SOLICITADA").contains(ultimo) && p != null && Objects.equals(p.centroId(), f.datos().centroId()) && puertoVigente(p,
             ahora);
     }
+    static String impedimentoPuerto(Puerto p, Long centroId, Instant ahora) {
+        if (p == null || !Objects.equals(p.centroId(), centroId) || "DESCONOCIDO".equals(p.estado())) return "Falta comprobar el estado del puerto en SITPORT";
+        if ("RESTRINGIDO".equals(p.estado())) return "El puerto tiene una restricción registrada. Consulta la Autoridad Marítima";
+        if (!puertoVigente(p, ahora)) return "La comprobación portuaria no está vigente. Consulta SITPORT nuevamente";
+        return null;
+    }
+    static boolean referenciaValida(String referencia) {
+        return referencia != null && referencia.strip().length() >= 8 && referencia.length() <= 1000;
+    }
+    static Puerto declaracion(Long centroId, String referencia, String responsable, Instant ahora) {
+        if (!referenciaValida(referencia)) throw new IllegalArgumentException("Indica la referencia de la consulta oficial");
+        return new Puerto(centroId, "SIN_RESTRICCION", referencia.strip(), responsable, ahora);
+    }
     static String nombre(String s) {
         return s == null?"":s.strip().toLowerCase(Locale.ROOT);
     }

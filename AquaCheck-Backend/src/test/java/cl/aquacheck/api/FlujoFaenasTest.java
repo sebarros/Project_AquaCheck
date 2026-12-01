@@ -128,11 +128,18 @@ class FlujoFaenasTest {
         mvc.perform(sup(get(c.url()))).andExpect(jsonPath("$.cerrado").value(false));
         mvc.perform(jefe(json(post("/api/v1/puertos/2"), new PuertoController.Cambio("DESCONOCIDO", "Consulta pendiente")))).andExpect(status().isOk());
         mvc.perform(jefe(json(post(c.url() + "/decision"), new FaenaController.Decision(1L, "AUTORIZADA",
-                "Revisión académica")))).andExpect(status().isConflict());
-        mvc.perform(jefe(json(post("/api/v1/puertos/2"), new PuertoController.Cambio("SIN_RESTRICCION",
-                "Verificación simulada SITPORT")))).andExpect(status().isOk());
+                "Revisión académica")))).andExpect(status().isConflict())
+            .andExpect(jsonPath("$.message").value("Falta comprobar el estado del puerto en SITPORT"));
         mvc.perform(jefe(json(post(c.url() + "/decision"), new FaenaController.Decision(1L, "AUTORIZADA",
-                "Revisión académica")))).andExpect(status().isOk()).andExpect(jsonPath("$.cerrado").value(true));
+                "Revisión académica", "  ")))).andExpect(status().isBadRequest());
+        mvc.perform(sup(json(post(c.url() + "/decision"), new FaenaController.Decision(1L, "AUTORIZADA",
+                "Revisión académica", "Verificación simulada SITPORT")))).andExpect(status().isForbidden());
+        mvc.perform(jefe(json(post(c.url() + "/decision"), new FaenaController.Decision(1L, "AUTORIZADA",
+                "Revisión académica", "Verificación simulada SITPORT")))).andExpect(status().isOk()).andExpect(jsonPath("$.cerrado").value(true));
+        mvc.perform(jefe(get("/api/v1/puertos/2"))).andExpect(status().isOk())
+            .andExpect(jsonPath("$.estado").value("SIN_RESTRICCION"))
+            .andExpect(jsonPath("$.responsable").value("jefe"))
+            .andExpect(jsonPath("$.motivo").value("Verificación simulada SITPORT"));
         mvc.perform(sup(delete(c.url()))).andExpect(status().isConflict());
         var postDatos = List.of(new Bitacora(1L, 22, 30, 25, 10, "Sin novedad", "", "SIMULACION"), new Bitacora(2L,
                 null, null, null, null, "No realizó inmersión", "", "SIMULACION"), new Bitacora(3L, 20,

@@ -26,7 +26,7 @@
 </p>
 <p align="center">
   <img src="https://img.shields.io/badge/Android-API_26%2B-3DDC84" alt="Android API 26+" />
-  <img src="https://img.shields.io/badge/Versi%C3%B3n-2.4.1-168BCB" alt="Versión 2.4.1" />
+  <img src="https://img.shields.io/badge/Versi%C3%B3n-2.5-168BCB" alt="Versión 2.5" />
   <img src="https://img.shields.io/badge/Estado-MVP_acad%C3%A9mico-0D9488" alt="MVP académico" />
 </p>
 
@@ -44,7 +44,7 @@
 
 **AquaCheck** es una solución móvil y web desarrollada en el contexto de AquaChile para digitalizar los controles de seguridad antes y después de las operaciones de buceo en centros de cultivo.
 
-La versión **2.4.1** centraliza la planificación, el AST, el checklist, la salud de los participantes, las autorizaciones, las evidencias y el cierre de las faenas. Permite registrar información sin conexión y sincronizarla con el servidor al recuperar internet.
+La versión **2.5** centraliza la planificación, el AST, el checklist, la salud de los participantes, las autorizaciones, las evidencias y el cierre de las faenas. Permite registrar información sin conexión y sincronizarla con el servidor al recuperar internet.
 
 > **Alcance:** MVP académico con datos ficticios. No sustituye la evaluación profesional, la planificación de buceo ni la autorización de la autoridad marítima. Las plantillas y reglas deben validarse operacionalmente antes de un uso real.
 
@@ -170,8 +170,10 @@ Project_AquaCheck/
 
 Room conserva los formularios y WorkManager procesa los registros pendientes cuando se recupera la conexión y existe una sesión activa. El historial compartido mantiene una copia local según los permisos del usuario.
 
-- Inicio y la bandeja de revisión consultan el servidor aproximadamente cada 12 segundos mientras están activos, además de permitir actualización manual.
+- El supervisor intenta sincronizar inmediatamente si tiene conexión; WorkManager conserva el respaldo persistente. Las evidencias se transfieren con concurrencia limitada a tres y la evaluación espera a que todas estén guardadas.
+- La bandeja de la jefa consulta faenas y alertas aproximadamente cada 8 segundos mientras está activa; el catálogo se refresca periódicamente y también se puede actualizar manualmente.
 - Un registro local pendiente de sincronización no representa una autorización.
+- En «Decidir», la jefa puede declarar la comprobación oficial en SITPORT con su referencia real, sin un registro previo del administrador. Se conserva la vigencia, el bloqueo por restricciones y la auditoría. La app muestra los motivos de rechazo del servidor.
 - El inicio de sesión, las decisiones del jefe y la consulta de evidencias no descargadas requieren conexión.
 - Las notificaciones son internas de la aplicación, no push en segundo plano. El tiempo de recepción depende de la conexión, la sincronización y el servidor.
 
@@ -226,7 +228,7 @@ bash verificar-android.sh :app:assembleDebug
 
 `render.yaml` define los servicios Docker de catálogo y operaciones, junto con PostgreSQL. Configurar credenciales, centro asignado, conexión a la base de datos y URLs entre servicios como variables de entorno. No publicar secretos.
 
-Los cambios del backend requieren desplegar ambos servicios; las actualizaciones 2.4 y 2.4.1 del checklist solo requieren una nueva APK si ya se desplegó el backend 2.3.1.
+La versión 2.5 requiere desplegar ambos servicios del backend y generar una nueva APK. Conserva las URLs y la estructura de datos anteriores.
 
 ## API REST y Swagger
 

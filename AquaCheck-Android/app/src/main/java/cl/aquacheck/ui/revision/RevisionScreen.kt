@@ -1,6 +1,8 @@
 package cl.aquacheck.ui.revision
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -68,7 +70,8 @@ fun RevisionScreen(usuario: Usuario, onVolver: (() -> Unit)?, onTab: (TabPrincip
                 app.historialCompartido.actualizar(usuario, api).also {
                     if (!it.desdeCache) app.buzoRepositorio.actualizarCatalogo(it.datos.buzos)
                 }
-                }, cargarDetalle = { app.historialCompartido.detalle(usuario, api, it) }, leerCopia = { app.historialCompartido.cache(usuario) })
+                }, cargarDetalle = { app.historialCompartido.detalle(usuario, api, it) }, leerCopia = { app.historialCompartido.cache(usuario) },
+                cargarNovedades = { app.historialCompartido.novedades(usuario, api) })
         }
         })
     val state by vm.state.collectAsStateWithLifecycle()
@@ -79,10 +82,11 @@ fun RevisionScreen(usuario: Usuario, onVolver: (() -> Unit)?, onTab: (TabPrincip
     LaunchedEffect(vm, idInicial) {
         if (idInicial != null) vm.abrir(idInicial) else vm.actualizar();
         while (true) {
-            delay(12000);
-            if (vm.state.value.detalle == null && idInicial == null) vm.actualizar()
+            delay(if (jefe) 8000 else 12000);
+            if (vm.state.value.detalle == null && idInicial == null) vm.actualizarAutomatico()
         }
     }
+    DisposableEffect(vm) { onDispose { vm.detenerActualizacionAutomatica() } }
     val detalle = state.detalle
     val esRaizJefe = jefe && onVolver == null
     val inicioJefe = esRaizJefe && !mostrarBandeja
@@ -403,6 +407,9 @@ private fun DetalleRevision(
     var elegidos by remember(f.id, f.version) { mutableStateOf(setOf<Int>()) }
     var seccion by rememberSaveable(f.id) { mutableStateOf("") }
     var mostrarDecision by rememberSaveable(f.id) { mutableStateOf(false) }
+    var puertoConfirmado by rememberSaveable(f.id, f.version) { mutableStateOf(false) }
+    var referenciaPuerto by rememberSaveable(f.id, f.version) { mutableStateOf("") }
+    val uriPuerto = androidx.compose.ui.platform.LocalUriHandler.current
     val lista = rememberLazyListState()
     val scope = rememberCoroutineScope()
     fun alternar(clave: String) { seccion = if (seccion == clave) "" else clave }
@@ -659,7 +666,7 @@ private fun DetalleRevision(
             }
         }
         PieAcciones(Modifier.navigationBarsPadding()) {
-            if (decidir) BotonPrimario("Decidir", onClick = { mostrarDecision = true }, habilitado = !ocupado)
+            if (decidir) BotonPrimario("Decidir", onClick = { puertoConfirmado = false; referenciaPuerto = ""; mostrarDecision = true }, habilitado = !ocupado)
             if (corregir) BotonPrimario("Documentar correcciones", onClick = {
                 seccion = "revision"
                 scope.launch { lista.scrollToItem(2) }
@@ -671,9 +678,17 @@ private fun DetalleRevision(
         onDismissRequest = { mostrarDecision = false },
         title = { Text("Decisión de la faena") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Selecciona la decisión correspondiente. La autorización exige una evaluación favorable y los controles vigentes.")
-                BotonPrimario("Autorizar", onClick = { mostrarDecision = false; vm.decidir("AUTORIZADA", "Autorización interna registrada") }, habilitado = !ocupado && resultado?.aprobado == true && datos.plan != null)
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("Selecciona la decisión. Para autorizar, confirma el estado real del puerto desde la fuente oficial.")
+                if (resultado?.aprobado == true && datos.plan != null) {
+                    BotonSecundario("Consultar SITPORT", onClick = { uriPuerto.openUri("https://sitport.directemar.cl/#/general") })
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(checked = puertoConfirmado, onCheckedChange = { puertoConfirmado = it })
+                        Text("Consulté SITPORT y confirmé que no existe restricción aplicable a esta faena.", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                    }
+                    if (puertoConfirmado) CampoTexto(referenciaPuerto, { referenciaPuerto = it.take(1000) }, "Referencia de la consulta oficial", lineas = 2, ayuda = "Indica el puerto, aviso o resolución consultada")
+                }
+                BotonPrimario("Autorizar", onClick = { mostrarDecision = false; vm.decidir("AUTORIZADA", "Autorización interna registrada", referenciaPuerto) }, habilitado = !ocupado && resultado?.aprobado == true && datos.plan != null && puertoConfirmado && referenciaPuerto.trim().length >= 8)
                 if (solicitar) BotonSecundario("Solicitar correcciones", onClick = { mostrarDecision = false; vm.solicitar("Corrección solicitada de las observaciones registradas") }, habilitado = !ocupado)
                 BotonSecundario("Rechazar", onClick = { mostrarDecision = false; vm.decidir("RECHAZADA", "Rechazo interno del jefe de centro") }, habilitado = !ocupado)
             }

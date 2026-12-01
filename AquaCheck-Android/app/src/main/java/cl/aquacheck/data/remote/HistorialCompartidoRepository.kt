@@ -5,6 +5,8 @@ import cl.aquacheck.data.local.HistorialCacheDao
 import cl.aquacheck.model.Usuario
 import com.google.gson.Gson
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import retrofit2.HttpException
@@ -25,7 +27,23 @@ class HistorialCompartidoRepository(private val dao: HistorialCacheDao, private 
     }
     suspend fun actualizar(u: Usuario, api: AquaApi): CopiaHistorial<BandejaRemota> = mutex.withLock {
         obtener(ambitoHistorial(u), "bandeja", BandejaRemota::class.java) {
-            RevisionRepository(api).cargar().copy(buzos = api.buzos())
+            coroutineScope {
+                val catalogo = async { api.buzos() }
+                val bandeja = RevisionRepository(api).cargar()
+                bandeja.copy(buzos = catalogo.await())
+            }
+        }
+    }
+    // En las consultas automáticas no se vuelve a descargar el catálogo completo.
+    suspend fun novedades(u: Usuario, api: AquaApi): CopiaHistorial<BandejaRemota> = mutex.withLock {
+        val ambito = ambitoHistorial(u)
+        val previa = leer(ambito, "bandeja", BandejaRemota::class.java)
+        obtener(ambito, "bandeja", BandejaRemota::class.java) {
+            if (previa != null) RevisionRepository(api).novedades(previa.datos)
+            else coroutineScope {
+                val buzos = async { api.buzos() }
+                RevisionRepository(api).cargar().copy(buzos = buzos.await())
+            }
         }
     }
     suspend fun detalle(u: Usuario, api: AquaApi, id: String): CopiaHistorial<DetalleRemoto> = mutex.withLock {

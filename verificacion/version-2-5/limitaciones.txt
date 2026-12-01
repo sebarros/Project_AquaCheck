@@ -1,0 +1,5 @@
+AquaCheck 2.5 — validación en el entorno de trabajo
+184 comprobaciones Java aisladas ejecutadas correctamente, incluidas 14 nuevas de comprobación portuaria.
+Se añadieron pruebas JUnit/Spring y Kotlin para autorización, motivos de error, consultas ligeras, sincronización concurrente y metadatos. No ejecutadas como suite completa: Maven no instalado, Gradle no puede descargar la distribución por falta de DNS y SDK Android no disponible.
+No se dispone de porcentaje JaCoCo real para esta versión. Se conservan los umbrales originales de cobertura. No se desactivaron pruebas.
+Se requiere desplegar ambos microservicios y comprobar la compilación y el flujo en dos dispositivos, incluyendo falta de conexión y restricciones portuarias reales. No se midieron tiempos con Render.
