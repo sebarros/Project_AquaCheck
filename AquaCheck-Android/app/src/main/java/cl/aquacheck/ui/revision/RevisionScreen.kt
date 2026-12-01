@@ -401,7 +401,8 @@ private fun DetalleRevision(
     val corregibles = datos.items.withIndex().filter { it.value.corregible() }
     var comentario by rememberSaveable(f.id, f.version) { mutableStateOf("") }
     var elegidos by remember(f.id, f.version) { mutableStateOf(setOf<Int>()) }
-    var seccion by rememberSaveable(f.id) { mutableStateOf(if (decidir) "revision" else "") }
+    var seccion by rememberSaveable(f.id) { mutableStateOf("") }
+    var mostrarDecision by rememberSaveable(f.id) { mutableStateOf(false) }
     val lista = rememberLazyListState()
     val scope = rememberCoroutineScope()
     fun alternar(clave: String) { seccion = if (seccion == clave) "" else clave }
@@ -416,7 +417,7 @@ private fun DetalleRevision(
         ) {
             item {
                 AquaCard(fondo = MaterialTheme.colorScheme.primaryContainer, espacio = 6.dp) {
-                    Text("FAENA · ${f.id.take(8).uppercase()}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                    FolioFaena("AC-${f.id.take(8).uppercase()}")
                     Text(centro, style = MaterialTheme.typography.headlineSmall)
                     Text(datos.tipoFaena, style = MaterialTheme.typography.titleSmall)
                     HorizontalDivider()
@@ -455,7 +456,7 @@ private fun DetalleRevision(
                         Text(e.comentario, style = MaterialTheme.typography.bodyMedium)
                         Text("${e.responsable} · ${fecha(e.fecha)}", style = MaterialTheme.typography.labelSmall)
                     }
-                    if (solicitar || corregir || decidir) {
+                    if (corregir) {
                         HorizontalDivider()
                         Text(if (solicitar || decidir) "Decisión del jefe de centro" else "Documentar correcciones",
                             style = MaterialTheme.typography.titleMedium)
@@ -497,29 +498,7 @@ private fun DetalleRevision(
                                 habilitado = !ocupado && comentario.trim().length >= 5 && (solicitar || elegidos.isNotEmpty())
                             )
                         }
-                        if (solicitar) BotonPrimario("Solicitar correcciones", onClick = { vm.solicitar("Corrección solicitada de las observaciones registradas") }, habilitado = !ocupado)
-                        if (decidir) {
-                            Text(
-                                "Decisión simple del jefe de centro. Solo autoriza o rechaza la faena.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            BotonPrimario(
-                                "Autorizar internamente",
-                                onClick = { vm.decidir("AUTORIZADA", "Autorización interna registrada") },
-                                habilitado = !ocupado && resultado?.aprobado == true && f.datos.plan != null
-                            )
-                            BotonSecundario(
-                                "Rechazar faena",
-                                onClick = { vm.decidir("RECHAZADA", "Rechazo interno del jefe de centro") },
-                                habilitado = !ocupado
-                            )
-                            Text(
-                                "La autorización depende de la evaluación favorable y del plan de inmersión registrado.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
+
                     }
                 }
             }
@@ -609,7 +588,7 @@ private fun DetalleRevision(
                 }
             }
             item {
-                SeccionDetalle("Checklist DPR-24", "${datos.items.size} puntos de revisión", seccion == "check") { alternar("check") }
+                SeccionDetalle("Checklist y evidencias", "${datos.items.size} verificaciones · ${d.fotos.size} fotografías", seccion == "check") { alternar("check") }
             }
             if (seccion == "check") {
                 if (datos.items.isEmpty()) item { AquaCard { Text("Sin ítems registrados") } }
@@ -630,17 +609,25 @@ private fun DetalleRevision(
                             if (i.observacion.isNotBlank()) Text(i.observacion, style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Insignia(estado?.etiqueta ?: i.estado, estado?.color() ?: Gris)
-                            if (i.evidenciaId != null) Text("Evidencia registrada · Consulta la sección de fotografías",
-                                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                            val foto = d.fotos.firstOrNull { it.id == i.evidenciaId }
+                            if (i.evidenciaId != null) EvidenciaEnPunto(f.id, i.evidenciaId, foto?.referenciaId != null)
+                            else Text("Sin fotografía asociada", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
             }
-            item {
-                SeccionDetalle("Evidencia fotográfica", "${d.fotos.size} evidencias · Comparación con línea base",
-                    seccion == "fotos") { alternar("fotos") }
+            if (seccion == "check") {
+                val vinculadas = datos.items.mapNotNull { it.evidenciaId }.toSet()
+                val generales = d.fotos.filterNot { it.id in vinculadas }
+                if (generales.isNotEmpty()) item { Text("Fotografías generales y otros registros", style = MaterialTheme.typography.titleSmall) }
+                items(generales, key = { "foto_${it.id}" }) { foto ->
+                    AquaCard {
+                        Text((foto.nombreItem ?: foto.equipo ?: "Fotografía").removeSuffix(" (evidencia)"), style = MaterialTheme.typography.titleSmall)
+                        foto.participanteId?.let { Text(nombreBuzo(it), style = MaterialTheme.typography.bodySmall) }
+                        EvidenciaEnPunto(f.id, foto.id, foto.referenciaId != null)
+                    }
+                }
             }
-            if (seccion == "fotos") item { ComparacionEvidencia(f.id, d.fotos, catalogo.mapValues { it.value.nombre }) }
             item {
                 SeccionDetalle("Bitácora post-inmersión", if (f.bitacoras.isEmpty()) "Sin registro" else "${f.bitacoras.size} registros de inmersión",
                     seccion == "post") { alternar("post") }
@@ -672,15 +659,25 @@ private fun DetalleRevision(
             }
         }
         PieAcciones(Modifier.navigationBarsPadding()) {
-            if (solicitar || corregir || decidir) BotonPrimario(
-                if (solicitar || decidir) "Revisar y decidir" else "Documentar correcciones",
-                onClick = {
-                seccion = "revision";
+            if (decidir) BotonPrimario("Decidir", onClick = { mostrarDecision = true }, habilitado = !ocupado)
+            if (corregir) BotonPrimario("Documentar correcciones", onClick = {
+                seccion = "revision"
                 scope.launch { lista.scrollToItem(2) }
-                },
-                habilitado = !ocupado
-            )
+            }, habilitado = !ocupado)
             BotonSecundario("Volver", onClick = onVolver)
         }
     }
+    if (mostrarDecision) AlertDialog(
+        onDismissRequest = { mostrarDecision = false },
+        title = { Text("Decisión de la faena") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("Selecciona la decisión correspondiente. La autorización exige una evaluación favorable y los controles vigentes.")
+                BotonPrimario("Autorizar", onClick = { mostrarDecision = false; vm.decidir("AUTORIZADA", "Autorización interna registrada") }, habilitado = !ocupado && resultado?.aprobado == true && datos.plan != null)
+                if (solicitar) BotonSecundario("Solicitar correcciones", onClick = { mostrarDecision = false; vm.solicitar("Corrección solicitada de las observaciones registradas") }, habilitado = !ocupado)
+                BotonSecundario("Rechazar", onClick = { mostrarDecision = false; vm.decidir("RECHAZADA", "Rechazo interno del jefe de centro") }, habilitado = !ocupado)
+            }
+        }, confirmButton = { TextButton(onClick = { mostrarDecision = false }) { Text("Cancelar") } }
+    )
+
 }

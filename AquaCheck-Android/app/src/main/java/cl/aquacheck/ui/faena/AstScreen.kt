@@ -7,18 +7,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -34,6 +32,7 @@ import cl.aquacheck.ui.components.MensajeError
 import cl.aquacheck.ui.components.PantallaFormulario
 import cl.aquacheck.ui.components.PasosFaena
 import cl.aquacheck.ui.components.Selector
+import cl.aquacheck.ui.components.CampoTexto
 import cl.aquacheck.util.AstBase
 import cl.aquacheck.util.Catalogos
 import cl.aquacheck.util.PlantillasAst
@@ -58,7 +57,10 @@ fun AstScreen(id: Long, onVolver: () -> Unit, onContinuar: () -> Unit, vm: PreCh
     var intento by rememberSaveable { mutableStateOf(false) }
     var tipoPendiente by rememberSaveable { mutableStateOf("") }
     var pasoAbierto by rememberSaveable { mutableStateOf(0) }
-    var pasos by remember { mutableStateOf(listOf<PasoForm>()) }
+    var pasos by rememberSaveable(id, stateSaver = listSaver<List<PasoForm>, String>(
+        save = { lista -> lista.flatMap { listOf(it.descripcion, it.control, it.riesgo) } },
+        restore = { plano -> plano.chunked(3).map { PasoForm(it[0], it[1], it[2]) } }
+    )) { mutableStateOf(emptyList<PasoForm>()) }
     val equipoConfirmado = registro?.asistente?.isNotBlank() == true
 
     LaunchedEffect(registro, state.pasos) {
@@ -107,8 +109,9 @@ fun AstScreen(id: Long, onVolver: () -> Unit, onContinuar: () -> Unit, vm: PreCh
             onContinuar()
             return
         }
-        val primerIncompleto = pasos.indexOfFirst { it.control.trim().length < 5 || it.riesgo.trim().length < 5 }
+        val primerIncompleto = pasos.indexOfFirst { it.control.trim().length < 5 || it.riesgo.trim().length < 5 || it.riesgo == "Otro riesgo" }
         if (primerIncompleto >= 0) pasoAbierto = primerIncompleto
+        if (pasos.any { it.riesgo == "Otro riesgo" }) return
         val confirmacion = when {
             !entiende || !equipoConfirmado -> emptyList()
             else -> listOf(if (registro?.referenciaPlan == cl.aquacheck.util.PlanInmersion.REFERENCIA) "EQUIPO_CONFIRMADO_V5" else "EQUIPO_CONFIRMADO_V4")
@@ -132,7 +135,7 @@ fun AstScreen(id: Long, onVolver: () -> Unit, onContinuar: () -> Unit, vm: PreCh
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("Planificación de la tarea", style = MaterialTheme.typography.headlineSmall)
                 Text(
-                    "Selecciona los riesgos y controles de cada etapa para registrar el AST de forma más rápida y ordenada.",
+                    "Selecciona el riesgo de cada etapa. Se proponen medidas de control para revisar con el equipo antes de confirmar.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -151,9 +154,8 @@ fun AstScreen(id: Long, onVolver: () -> Unit, onContinuar: () -> Unit, vm: PreCh
             }
 
             pasos.forEachIndexed { i, paso ->
-                val controles = PlantillasAst.controles(tipo, i)
                 val riesgos = PlantillasAst.riesgos(tipo, i)
-                val seleccionados = paso.control.split("; ").filter { it.isNotBlank() }
+                val personalizado = paso.riesgo == "Otro riesgo" || (paso.riesgo.isNotBlank() && paso.riesgo !in riesgos)
                 AquaCard(espacio = 10.dp) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
@@ -171,30 +173,22 @@ fun AstScreen(id: Long, onVolver: () -> Unit, onContinuar: () -> Unit, vm: PreCh
                     }
                     if (pasoAbierto == i) {
                         Selector(
-                            "Riesgo principal",
-                            riesgos,
-                            paso.riesgo,
-                            { actualizarPaso(i) { actual -> actual.copy(riesgo = it) } },
-                            errores["paso_${i}_riesgo"]
+                            "Riesgo principal", riesgos + "Otro riesgo",
+                            if (personalizado) "Otro riesgo" else paso.riesgo,
+                            { riesgo -> actualizarPaso(i) { actual ->
+                                actual.copy(riesgo = riesgo, control = if (riesgo == "Otro riesgo") "" else PlantillasAst.controlesPropuestos(tipo, i, riesgo).joinToString("; "))
+                            } }, errores["paso_${i}_riesgo"]
                         )
-                        Text("Controles aplicables", style = MaterialTheme.typography.labelLarge)
-                        controles.forEach { control ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                Checkbox(
-                                    checked = control in seleccionados,
-                                    onCheckedChange = { marcado ->
-                                        actualizarPaso(i) { actual ->
-                                            val lista = actual.control.split("; ").filter { it.isNotBlank() && it != control }.toMutableList()
-                                            if (marcado) lista += control
-                                            actual.copy(control = lista.joinToString("; "))
-                                        }
-                                    }
-                                )
-                                Text(control, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                        Text("Medidas de control propuestas", style = MaterialTheme.typography.labelLarge)
+                        if (personalizado) {
+                            CampoTexto(if (paso.riesgo == "Otro riesgo") "" else paso.riesgo, { texto -> actualizarPaso(i) { it.copy(riesgo = texto.ifBlank { "Otro riesgo" }) } }, "Describir riesgo")
+                            CampoTexto(paso.control, { texto -> actualizarPaso(i) { it.copy(control = texto.take(500)) } }, "Medidas de control", lineas = 3)
+                        } else if (paso.control.isBlank()) {
+                            Text("Selecciona un riesgo para ver los controles.", style = MaterialTheme.typography.bodySmall)
+                        } else {
+                            AquaCard(fondo = MaterialTheme.colorScheme.surfaceVariant) {
+                                paso.control.split("; ").filter { it.isNotBlank() }.forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium) }
+                                Text("Verifica su aplicación real antes de confirmar el AST.", style = MaterialTheme.typography.bodySmall)
                             }
                         }
                         errores["paso_${i}_ctrl"]?.let { MensajeError(it) }
@@ -204,13 +198,14 @@ fun AstScreen(id: Long, onVolver: () -> Unit, onContinuar: () -> Unit, vm: PreCh
 
             AquaCard(espacio = 8.dp) {
                 Text("Confirmaciones", style = MaterialTheme.typography.titleMedium)
-                FilaConfirmacion("El equipo comprende la tarea, sus riesgos y los controles definidos", entiende) { entiende = it }
+                FilaConfirmacion("Comprensión del equipo", entiende) { entiende = it }
                 errores["entiende"]?.let { MensajeError(it) }
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                FilaConfirmacion("Permisos, equipos, zona segura y respuesta de emergencia verificados", permisos) { permisos = it }
+                FilaConfirmacion("Permisos, capacitación, equipos, zona segura y emergencias", permisos) { permisos = it }
                 errores["permisos"]?.let { MensajeError(it) }
             }
 
+            if (intento && pasos.any { it.riesgo == "Otro riesgo" }) MensajeError("Describe el riesgo adicional antes de continuar.")
             if (intento && errores.isNotEmpty()) MensajeError("Revisa los pasos y confirmaciones antes de continuar.")
         }
     }
@@ -231,12 +226,5 @@ fun AstScreen(id: Long, onVolver: () -> Unit, onContinuar: () -> Unit, vm: PreCh
 
 @Composable
 private fun FilaConfirmacion(texto: String, valor: Boolean, onCambio: (Boolean) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Text(texto, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-        Switch(checked = valor, onCheckedChange = onCambio)
-    }
+    Selector(texto, listOf("Pendiente", "Confirmado"), if (valor) "Confirmado" else "Pendiente", { onCambio(it == "Confirmado") })
 }

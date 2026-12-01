@@ -27,8 +27,10 @@ public class PuertoController {
             "DESCONOCIDO", "Sin verificación registrada", null, null);
     }
     @PostMapping("/{id}") @org.springframework.transaction.annotation.Transactional public AutorizacionPolicy.Puerto cambiar(@PathVariable Long id,
-        @RequestBody Cambio c, Authentication p) {
-        if (id != AccesoFaena.centroDe(p, centro))throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        @RequestBody Cambio c, Authentication p, @RequestHeader(value = "X-AquaCheck-Panel", required = false) String origen) {
+        boolean admin = p.getAuthorities().stream().anyMatch(x -> x.getAuthority().equals("ROLE_ADMIN"));
+        if (admin && !"1".equals(origen)) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        if (!admin && id != AccesoFaena.centroDe(p, centro))throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         exigir(catalogo.centros().stream().anyMatch(x -> Objects.equals(x.id(), id)), "Centro inexistente");
         exigir(Set.of("SIN_RESTRICCION", "RESTRINGIDO", "DESCONOCIDO").contains(Objects.toString(c.estado(),
                 "")) && c.motivo() != null && c.motivo().strip().length() >= 8 && c.motivo().length() <= 1000,

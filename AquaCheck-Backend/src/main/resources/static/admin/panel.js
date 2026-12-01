@@ -240,7 +240,7 @@ async function detail(f) {
     const heroState = el('div', undefined, 'detail-state');
     heroState.append(
         tag(stateLabel, stateTone),
-        el('span', `ID: ${f.id}`, 'muted')
+        el('span', `Folio AC-${String(f.id).slice(0,8).toUpperCase()}`, 'folio-label')
     );
     hero.append(heroText, heroState);
 
@@ -277,13 +277,29 @@ async function detail(f) {
     section(body, 'Participantes y salud', table(['Buzo', 'Función', 'Salud registrada', 'Temperatura', 'Saturación'],
         (d.participantes ?? []).map(p => [diver(p.buzoId), p.funcion, p.saludRegistrada ? 'Sí' : 'No', p.temperatura, p.saturacion])));
     section(body, 'AST', facts([['Entiende AST', d.astEntiende ? 'Sí' : 'No'], ['Permisos', d.astPermisos ? 'Sí' : 'No']]));
-    section(body, 'Pasos AST', table(['Descripción', 'Control'], (d.pasos ?? []).map(p => [p.descripcion, p.medidaControl])));
-    section(body, 'Checklist DPR-24', table(['Ítem', 'Buzo', 'Estado', 'Observación'], (d.items ?? []).map(i => [i.nombre.replace(/ \(evidencia\)$/, ""), i.participanteId ? diver(i.participanteId) : 'General', i.estado, i.observacion])));
+    section(body, 'Pasos AST', table(['Descripción', 'Riesgo', 'Control'], (d.pasos ?? []).map(p => [p.descripcion, p.riesgo, p.medidaControl])));
+    const checklist = el('div', undefined, 'checklist-detail');
+    const galeriaGeneral = el('div', undefined, 'gallery');
+    const porEvidencia = new Map();
+    (d.items ?? []).forEach(i => {
+        const card = el('article', undefined, 'checklist-point');
+        const cabecera = el('div', undefined, 'checklist-heading');
+        const labels = el('div'); labels.append(el('strong', i.nombre.replace(/ \(evidencia\)$/, "")), el('small', i.participanteId != null ? diver(i.participanteId) : 'Control general'));
+        const estados = {CUMPLE:['Cumple','verde'],OBSERVADO:['Observaciones','amarillo'],NO_CUMPLE:['No cumple','rojo']};
+        cabecera.append(labels, tag(...(estados[i.estado] ?? [i.estado, 'pendiente']))); card.append(cabecera);
+        if (i.observacion) card.append(el('p', i.observacion));
+        const foto = el('div', i.evidenciaId ? 'Cargando fotografía asociada…' : 'Sin fotografía asociada', 'inline-evidence');
+        if (i.evidenciaId) porEvidencia.set(i.evidenciaId, foto);
+        card.append(foto); checklist.append(card);
+    });
+    if (!(d.items ?? []).length) checklist.append(el('p', 'Sin verificaciones registradas.', 'muted'));
+    checklist.append(el('h3', 'Fotografías generales y otros registros'), galeriaGeneral);
+    section(body, 'Checklist y evidencias', checklist).open = true;
     section(body, 'Bitácora post-inmersión', table(['Participante', 'Registro', 'Profundidad (m)', 'Tiempo (min)', 'Intervalo (min)', 'Descenso (m/min)', 'Ascenso (m/min)', 'Condición', 'Observaciones'],
         (f.bitacoras ?? []).map(b => [diver(b.buzoId), b.numero === 0 ? 'Superficie' : `Inmersión ${b.numero ?? 1}`, b.postProfundidad, b.postTiempo, b.intervaloSuperficieMin, b.postVelDescenso, b.postVelAscenso, b.postCondicion, b.observaciones])));
 
-    const gallery = el('div', 'Cargando evidencias…', 'gallery');
-    section(body, 'Evidencias fotográficas', gallery).open = true;
+    const gallery = galeriaGeneral;
+    gallery.append(el('p', 'Cargando fotografías…', 'muted'));
     const attempts = el('div', 'Cargando intentos…');
     section(body, 'Auditoría de aprobación', attempts);
     const revisiones = el('div', 'Cargando revisiones…');
@@ -335,9 +351,13 @@ async function detail(f) {
             }
             card.append(group);
             if (p.observaciones) card.append(el('p', p.observaciones));
-            gallery.append(card);
+            const destino = porEvidencia.get(p.id);
+            if (destino) { destino.replaceChildren(card); porEvidencia.delete(p.id); }
+            else gallery.append(card);
         });
+        if (photos.length && !gallery.childElementCount) gallery.append(el('p', 'Todas las fotografías están vinculadas a sus puntos.', 'muted'));
     } else gallery.append(el('p', 'No se pudieron recuperar las evidencias.', 'error'));
+    porEvidencia.forEach(n => n.textContent = 'Fotografía asociada no disponible.');
 
     revisiones.replaceChildren();
     if (results[2].status === 'fulfilled') {
@@ -563,6 +583,11 @@ $('deleteDiverDialog').addEventListener('cancel', e => {
     else diverToDelete = null;
     });
 $('confirmDeleteDiver').addEventListener('click', deleteDiver);
+const moduloInicial = new URLSearchParams(location.search).get('modulo');
+if (['faenas','buzos','alertas'].includes(moduloInicial)) {
+    tab = moduloInicial;
+    document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+}
 refresh();
 
 for (const id of ['desde', 'hasta', 'centroFiltro', 'regionFiltro']) $(id).addEventListener('change',

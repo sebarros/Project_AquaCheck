@@ -1,0 +1,1 @@
+75 opciones de riesgo con controles diferenciados; 25 casos de riesgo no catalogado sin controles automáticos. Prueba aislada Kotlin compilada y ejecutada.

@@ -39,6 +39,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cl.aquacheck.AquaCheckApp
 import cl.aquacheck.R
 import cl.aquacheck.ui.components.AquaLogo
+import cl.aquacheck.ui.components.AquaChileLogoCompleto
 import cl.aquacheck.ui.components.CampoTexto
 import cl.aquacheck.ui.theme.AzulMarino
 import cl.aquacheck.viewmodel.SesionViewModel
@@ -153,9 +154,7 @@ fun LoginScreen(sesionVm: SesionViewModel, onIngreso: () -> Unit) {
                     }
                 }
                 Spacer(Modifier.weight(1f).heightIn(min = 16.dp))
-                Text("AquaChile · Seguridad operacional", modifier = Modifier.padding(horizontal = 20.dp,
-                        vertical = 10.dp),
-                    style = MaterialTheme.typography.labelMedium, color = Color(0xFF526D82), textAlign = TextAlign.Center)
+                AquaChileLogoCompleto(146.dp, Modifier.padding(vertical = 10.dp))
                 OlasLogin(Modifier.fillMaxWidth().height(34.dp), Color(0xFFBDE7F8), Color(0xFF8ED3F1))
             }
         }

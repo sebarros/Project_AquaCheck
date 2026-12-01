@@ -30,3 +30,12 @@ fun AquaMark(ancho: Dp = 42.dp, modifier: Modifier = Modifier) {
         modifier = modifier.width(ancho).aspectRatio(1f)
     )
 }
+
+@Composable
+fun AquaCheckLogo(ancho: Dp, modifier: Modifier = Modifier) {
+    Image(painterResource(R.drawable.logo_aquacheck), "AquaCheck", modifier.width(ancho).aspectRatio(1000f / 819f), contentScale = ContentScale.Fit)
+}
+@Composable
+fun AquaChileLogoCompleto(ancho: Dp, modifier: Modifier = Modifier) {
+    Image(painterResource(R.drawable.logo_aquachile), "AquaChile", modifier.width(ancho).aspectRatio(1128f / 240f), contentScale = ContentScale.Fit)
+}

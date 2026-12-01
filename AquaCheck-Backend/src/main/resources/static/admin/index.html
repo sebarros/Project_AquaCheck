@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>AquaChile | Panel administrativo</title>
-  <link rel="stylesheet" href="/admin/panel.css">
+  <link rel="stylesheet" href="/admin/panel.css?v=23">
   <script defer src="/admin/export.js"></script>
-  <script defer src="/admin/panel.js"></script>
+  <script defer src="/admin/panel.js?v=23"></script>
 </head>
 <body>
   <aside class="sidebar">
@@ -14,9 +14,9 @@
       <img class="brand-mark solo" src="/admin/aquachile-mark.png" alt="AquaChile">
       <div class="brand-copy">
         <span class="brand-badge">AQUACHILE</span>
-        <strong>Panel administrativo</strong>
+        <strong>Panel<br> administrativo</strong>
         <small>Faenas, buzos, centros y alertas</small>
-        <p>Vista centralizada para revisar la operación y administrar el catálogo.</p>
+        
       </div>
     </div>
 
@@ -24,11 +24,10 @@
     <nav aria-label="Navegación administrativa">
       <button data-tab="faenas" class="active"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 10h6M9 14h6M9 18h4"/></svg>Faenas e historial</button>
       <button data-tab="buzos"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg>Buzos</button>
-      <button data-tab="centros"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 16c3-3 6 3 9 0s6 3 9 0M3 20c3-3 6 3 9 0s6 3 9 0M4 12l8-8 8 8M8 12h8"/></svg>Centros</button>
       <button data-tab="alertas"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20L12 3ZM12 9v4M12 16v.5"/></svg>Alertas</button>
+      <a class="nav-module" href="/admin/gestion.html?modulo=usuarios">Usuarios</a>
+      <a class="nav-module" href="/admin/gestion.html?modulo=centros">Centros</a>
     </nav>
-
-    <a class="gestion-link" href="/admin/gestion.html">Gestión de usuarios y centros →</a>
 
     <section class="sidebar-card">
       <span class="footer-label">Administración</span>

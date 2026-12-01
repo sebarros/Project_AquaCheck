@@ -23,7 +23,8 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import cl.aquacheck.ui.components.AquaLogo
+import cl.aquacheck.ui.components.AquaCheckLogo
+import cl.aquacheck.ui.components.AquaChileLogoCompleto
 import kotlinx.coroutines.delay
 
 @Composable
@@ -42,12 +43,10 @@ fun SplashScreen(onTerminado: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            AquaLogo(ancho = 104.dp)
+            AquaCheckLogo(ancho = 224.dp)
         }
-        Text(
-            "Seguridad operacional en buceo",
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        AquaChileLogoCompleto(
+            ancho = 152.dp,
             modifier = Modifier
             .align(Alignment.BottomCenter)
             .navigationBarsPadding()

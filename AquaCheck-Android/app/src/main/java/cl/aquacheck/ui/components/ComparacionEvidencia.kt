@@ -14,7 +14,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 @Composable
-fun ComparacionEvidencia(id: String, cache: List<EvidenciaRemota> = emptyList(), nombres: Map<Long,String> = emptyMap()) {
+fun ComparacionEvidencia(id: String, cache: List<EvidenciaRemota> = emptyList(), nombres: Map<Long,String> = emptyMap(), soloReferencias: Boolean = false) {
     val app = LocalContext.current.applicationContext as AquaCheckApp
     val api = app.sesionRepository.actual()?.second
     var fotos by remember(id) { mutableStateOf<List<EvidenciaRemota>>(cache) }
@@ -24,7 +24,7 @@ fun ComparacionEvidencia(id: String, cache: List<EvidenciaRemota> = emptyList(),
     var mensaje by remember(id) { mutableStateOf("Consultando evidencias…") }
     LaunchedEffect(id) {
         try {
-            fotos = api?.evidencias(id).orEmpty();
+            fotos = api?.evidencias(id).orEmpty().filter { !soloReferencias || it.referenciaId != null };
             mensaje = if (fotos.isEmpty()) "Aún no hay evidencias sincronizadas" else "Selecciona una evidencia"
         }
         catch (e: CancellationException) { throw e } catch (e: Exception) {

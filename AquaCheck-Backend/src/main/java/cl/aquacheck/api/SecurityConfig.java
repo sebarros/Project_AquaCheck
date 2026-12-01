@@ -43,8 +43,8 @@ public class SecurityConfig {
             .requestMatchers(HttpMethod.PUT, "/api/v1/alertas/**").hasRole("JEFE_CENTRO")
             .requestMatchers(HttpMethod.GET, "/api/v1/alertas/**").hasAnyRole("ADMIN", "JEFE_CENTRO",
                 "SUPERVISOR")
-            .requestMatchers(HttpMethod.POST, "/api/v1/faenas/*/revision", "/api/v1/faenas/*/decision",
-                "/api/v1/puertos/**").hasRole("JEFE_CENTRO")
+            .requestMatchers(HttpMethod.POST, "/api/v1/puertos/**").hasAnyRole("ADMIN", "JEFE_CENTRO")
+            .requestMatchers(HttpMethod.POST, "/api/v1/faenas/*/revision", "/api/v1/faenas/*/decision").hasRole("JEFE_CENTRO")
             .requestMatchers(HttpMethod.POST, "/api/v1/faenas/**").hasRole("SUPERVISOR")
             .requestMatchers(HttpMethod.PUT, "/api/v1/faenas/**").hasRole("SUPERVISOR")
             .requestMatchers(HttpMethod.POST, "/api/v1/buzos/**", "/api/v1/centros/**").hasRole("ADMIN")

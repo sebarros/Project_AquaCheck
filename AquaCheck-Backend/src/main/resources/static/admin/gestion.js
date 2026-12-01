@@ -46,7 +46,7 @@ async function refresh() {
                 usuarios.map(u => [u.usuario, u.nombre, u.rol, centros.find(c => c.id === u.centroId)?.nombre,
                 u.activo?'Activa':'Desactivada', boton('Editar', () => open('usuario', u))])));
         $('centers').replaceChildren(tabla(['ID', 'Centro', 'Región', 'Acciones'], centros.map(c => [c.id,
-                c.nombre, c.region, boton('Editar', () => open('centro', c))])));
+                c.nombre, c.region, accionesCentro(c)])));
         $('statusG').textContent = 'Información actualizada';
     } catch (e) {
         $('statusG').textContent = 'No se pudo consultar el catálogo: ' + e.message;
@@ -112,4 +112,36 @@ $('cancelG').onclick = () => $('formDialog').close();
 $('newUser').onclick = () => open('usuario', null);
 $('newCenter').onclick = () => open('centro', null);
 $('refreshG').onclick = refresh;
+const modulo = new URLSearchParams(location.search).get('modulo') === 'centros' ? 'centros' : 'usuarios';
+$('usersModule').hidden = modulo !== 'usuarios';
+$('centersModule').hidden = modulo !== 'centros';
+$('gestionTitle').textContent = modulo === 'centros' ? 'Gestión de centros' : 'Gestión de usuarios';
+document.querySelector(`[data-module="${modulo}"]`)?.classList.add('active');
 refresh();
+
+function accionesCentro(c) {
+    const fila = node('div'); fila.className = 'row-actions';
+    fila.append(boton('Editar', () => open('centro', c)), boton('Comprobación portuaria', () => abrirPuerto(c)));
+    return fila;
+}
+async function abrirPuerto(c) {
+    $('puertoCentro').textContent = c.nombre;
+    $('puertoEstado').value = ''; $('puertoMotivo').value = ''; $('puertoError').textContent = ''; $('puertoActual').textContent = 'Consultando estado…';
+    $('puertoForm').dataset.centro = String(c.id);
+    $('puertoDialog').showModal();
+    try {
+        const resp = await fetch('/api/v1/puertos/' + encodeURIComponent(c.id), {cache:'no-store',credentials:'same-origin'});
+        if (!resp.ok) throw Error('HTTP ' + resp.status);
+        const dato = await resp.json();
+        if ($('puertoForm').dataset.centro === String(c.id)) $('puertoActual').textContent = (dato.estado || 'DESCONOCIDO') + ' · ' + (dato.fecha ? new Date(dato.fecha).toLocaleString('es-CL') : 'Sin fecha');
+    } catch (e) { $('puertoActual').textContent = 'No se pudo consultar la última comprobación.'; }
+}
+$('cancelPuerto').onclick = () => $('puertoDialog').close();
+$('puertoForm').onsubmit = async e => {
+    e.preventDefault(); const b = e.submitter; b.disabled = true;
+    try {
+        const resp = await fetch('/api/v1/puertos/' + encodeURIComponent($('puertoForm').dataset.centro), {method:'POST',credentials:'same-origin',headers:{'X-AquaCheck-Panel':'1','Content-Type':'application/json'},body:JSON.stringify({estado:$('puertoEstado').value,motivo:$('puertoMotivo').value.trim()})});
+        if (!resp.ok) throw Error('HTTP ' + resp.status);
+        $('puertoDialog').close(); $('statusG').textContent = 'Comprobación portuaria registrada.';
+    } catch(e) { $('puertoError').textContent = 'No se pudo guardar: ' + e.message; } finally { b.disabled = false; }
+};

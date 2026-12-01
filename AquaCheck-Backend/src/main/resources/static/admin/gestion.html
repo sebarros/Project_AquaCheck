@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>AquaChile | Gestión</title>
-  <link rel="stylesheet" href="/admin/panel.css">
-  <script defer src="/admin/gestion.js"></script>
+  <link rel="stylesheet" href="/admin/panel.css?v=23">
+  <script defer src="/admin/gestion.js?v=23"></script>
 </head>
 <body>
   <aside class="sidebar">
@@ -13,13 +13,19 @@
       <img class="brand-mark solo" src="/admin/aquachile-mark.png" alt="AquaChile">
       <div class="brand-copy">
         <span class="brand-badge">AQUACHILE</span>
-        <strong>Gestión de catálogo</strong>
+        <strong>Panel<br> administrativo</strong>
         <small>Usuarios, roles y centros</small>
-        <p>Administración de cuentas, permisos y asignaciones de operación.</p>
+        
       </div>
     </div>
-    <p class="nav-label">GESTIÓN</p>
-    <a class="gestion-link" href="/admin">← Volver a faenas</a>
+    <p class="nav-label">MÓDULOS</p>
+    <nav aria-label="Módulos administrativos">
+      <a class="nav-module" href="/admin?modulo=faenas" data-module="faenas">Faenas e historial</a>
+      <a class="nav-module" href="/admin?modulo=buzos" data-module="buzos">Buzos</a>
+      <a class="nav-module" href="/admin?modulo=alertas" data-module="alertas">Alertas</a>
+      <a class="nav-module" href="/admin/gestion.html?modulo=usuarios" data-module="usuarios">Usuarios</a>
+      <a class="nav-module" href="/admin/gestion.html?modulo=centros" data-module="centros">Centros</a>
+    </nav>
     <section class="sidebar-card">
       <span class="footer-label">Configuración</span>
       <strong>Usuarios y centros</strong>
@@ -30,17 +36,17 @@
     <header class="hero-header">
       <div>
         <p class="eyebrow">AQUACHILE · ADMINISTRACIÓN</p>
-        <h1>Usuarios y centros</h1>
+        <h1 id="gestionTitle">Usuarios y centros</h1>
         <p class="muted">Gestiona cuentas individuales, permisos y asignaciones para la operación.</p>
       </div>
       <button id="refreshG" class="primary">Actualizar</button>
     </header>
     <p id="statusG" role="status"></p>
-    <section class="surface surface-main">
+    <section class="surface surface-main" id="usersModule">
       <div class="toolbar"><h2>Usuarios</h2><button class="primary" id="newUser">+ Crear cuenta</button></div>
       <div class="scroll" id="users"></div>
     </section>
-    <section class="surface surface-main">
+    <section class="surface surface-main" id="centersModule">
       <div class="toolbar"><h2>Centros</h2><button class="primary" id="newCenter">+ Nuevo centro</button></div>
       <div class="scroll" id="centers"></div>
     </section>
@@ -51,6 +57,17 @@
       <div id="fields" class="diver-fields"></div>
       <p id="formError" role="alert" class="error"></p>
       <div class="diver-actions"><button id="cancelG" type="button">Cancelar</button><button class="primary" type="submit">Guardar</button></div>
+    </form>
+  </dialog>
+  <dialog id="puertoDialog" class="diver-dialog">
+    <form id="puertoForm">
+      <h2>Comprobación portuaria</h2><p id="puertoCentro"></p><p id="puertoActual"></p>
+      <p>Consulta la información oficial de <a href="https://sitport.directemar.cl/#/general" target="_blank" rel="noopener noreferrer">SITPORT</a> antes de registrar el estado. No es una consulta automática.</p>
+      <div class="diver-fields">
+        <label class="wide">Estado<select id="puertoEstado" required><option value="">Seleccionar</option><option value="SIN_RESTRICCION">Sin restricción</option><option value="RESTRINGIDO">Restringido</option><option value="DESCONOCIDO">Desconocido</option></select></label>
+        <label class="wide">Referencia de la consulta<textarea id="puertoMotivo" required minlength="8" maxlength="1000" rows="3"></textarea></label>
+      </div><p id="puertoError" role="alert"></p>
+      <div class="diver-actions"><button type="button" id="cancelPuerto">Cancelar</button><button type="submit" class="primary">Guardar comprobación</button></div>
     </form>
   </dialog>
 </body>

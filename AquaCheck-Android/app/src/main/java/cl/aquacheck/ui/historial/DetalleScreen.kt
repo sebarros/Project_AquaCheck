@@ -62,6 +62,7 @@ import cl.aquacheck.model.Participante
 import cl.aquacheck.model.PreChequeo
 import cl.aquacheck.model.Rol
 import cl.aquacheck.ui.components.AquaCard
+import cl.aquacheck.ui.components.FolioFaena
 import cl.aquacheck.ui.components.AquaTopBar
 import cl.aquacheck.ui.components.BotonPrimario
 import cl.aquacheck.ui.components.BotonSecundario
@@ -109,34 +110,18 @@ fun DetalleScreen(
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
         if (registro != null) PieAcciones(Modifier.navigationBarsPadding()) {
-            if (rol == Rol.SUPERVISOR && !registro.cerrado && registro.remotoId.isBlank()) {
-                BotonPrimario("Continuar pre-chequeo", onClick = onContinuar)
-            } else if (rol == Rol.SUPERVISOR && registro.cerrado && registro.syncEstado == "SINCRONIZADO" && !registro.postCompletado) {
-                if (registro.confirmacionesAst == "EQUIPO_CONFIRMADO_V5" && registro.faseOperacion != "POST_PENDIENTE") {
-                    BotonPrimario(if (registro.faseOperacion == "EN_EJECUCION") "Registrar fin de operación" else "Registrar inicio de operación", onClick = { vm.cambiarFaseOperacion(registro.faseOperacion != "EN_EJECUCION") }, cargando = state.exportando)
-                    BotonSecundario("Registrar bitácora de una operación ya realizada", onClick = onPostChequeo)
-                } else BotonPrimario("Registrar post-chequeo", onClick = onPostChequeo)
-            }
-            if (registro.remotoId.isNotBlank() && registro.syncEstado in setOf("POR_AUTORIZAR", "RECHAZADA",
-                    "BLOQUEADO", "SINCRONIZADO")) BotonSecundario("Consultar revisión en línea", onClick = { onRemoto(registro.remotoId) })
-            if (rol == Rol.SUPERVISOR && registro.syncEstado == "ERROR") BotonPrimario("Reintentar sincronización",
-                onClick = vm::reintentarSync)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            val autorizada = registro.cerrado && registro.syncEstado == "SINCRONIZADO"
+            if (autorizada) {
+                if (rol == Rol.SUPERVISOR && !registro.postCompletado) BotonPrimario("Registrar post-chequeo", onClick = onPostChequeo)
+                BotonSecundario(if (state.exportando) "Generando…" else "Descargar", onClick = { descargando = true }, icono = Icons.Default.Download, habilitado = !state.exportando)
+            } else {
                 if (rol == Rol.SUPERVISOR && !registro.cerrado && registro.remotoId.isBlank()) {
-                    TextButton(onClick = { eliminando = true }, modifier = Modifier.weight(1f)) {
-                        Text("Eliminar borrador", color = MaterialTheme.colorScheme.error)
-                    }
+                    BotonPrimario("Continuar pre-chequeo", onClick = onContinuar)
+                    TextButton(onClick = { eliminando = true }) { Text("Eliminar borrador", color = MaterialTheme.colorScheme.error) }
                 }
-                if (registro.cerrado && registro.syncEstado == "SINCRONIZADO") {
-                    BotonSecundario(
-                        if (state.exportando) "Generando…" else "Descargar chequeo",
-                        onClick = { descargando = true },
-                        icono = Icons.Default.Download,
-                        habilitado = !state.exportando,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-                BotonSecundario("Volver al inicio", onClick = onInicio, modifier = Modifier.weight(1f))
+                if (registro.remotoId.isNotBlank() && registro.syncEstado in setOf("POR_AUTORIZAR", "RECHAZADA", "BLOQUEADO")) BotonSecundario("Consultar revisión en línea", onClick = { onRemoto(registro.remotoId) })
+                if (rol == Rol.SUPERVISOR && registro.syncEstado == "ERROR") BotonPrimario("Reintentar sincronización", onClick = vm::reintentarSync)
+                BotonSecundario("Volver al inicio", onClick = onInicio)
             }
         }
         }
@@ -157,8 +142,7 @@ fun DetalleScreen(
         ) {
             item {
                 AquaCard(fondo = MaterialTheme.colorScheme.primaryContainer, espacio = 6.dp) {
-                    Text("FOLIO AC-%05d".format(registro.id), style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary)
+                    FolioFaena(if (registro.remotoId.isNotBlank()) "AC-${registro.remotoId.take(8).uppercase()}" else "AC-%05d".format(registro.id))
                     Text(registro.centro, style = MaterialTheme.typography.headlineSmall)
                     Text(registro.tipoFaena.ifBlank { "Faena en preparación" }, style = MaterialTheme.typography.titleMedium)
                     HorizontalDivider()
@@ -173,6 +157,17 @@ fun DetalleScreen(
                         Insignia(it.etiqueta, it.color())
                         Text(it.indicacion, style = MaterialTheme.typography.bodySmall, color = it.color())
                     } ?: Insignia("Borrador", Gris)
+                }
+            }
+            if (registro.cerrado && registro.syncEstado == "SINCRONIZADO" && !registro.postCompletado && rol == Rol.SUPERVISOR) item {
+                AquaCard(espacio = 6.dp) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        IconoCirculo(Icons.Outlined.CalendarMonth, MaterialTheme.colorScheme.primary, tamano = 42.dp)
+                        Column(Modifier.weight(1f)) {
+                            Text("Siguiente paso: post-chequeo", style = MaterialTheme.typography.titleMedium)
+                            Text("Registra las inmersiones reales y las observaciones de cierre al finalizar la operación.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
                 }
             }
             item {
@@ -209,7 +204,7 @@ fun DetalleScreen(
             if (seccion == "buzos") items(state.participantes, key = { "buzo_${it.id}" }) { BuzoResumen(it,
                     registro.profundidad) }
             item {
-                SeccionDetalle("Checklist DPR-24", "${state.items.size} puntos de revisión", seccion == "check") { alternar("check") }
+                SeccionDetalle("Checklist y evidencias", "${state.items.size} verificaciones", seccion == "check") { alternar("check") }
             }
             if (seccion == "check") {
                 state.items.groupBy { it.participanteId to it.categoria }.forEach {
@@ -222,11 +217,9 @@ fun DetalleScreen(
                     items(lista, key = { it.id }) { ItemResumen(it) { foto -> fotoAmpliada = foto } }
                 }
             }
-            item {
-                SeccionDetalle("Evidencia fotográfica", "Fotografías generales del registro", seccion == "fotos") { alternar("fotos") }
-            }
-            if (seccion == "fotos") item {
+            if (seccion == "check") item {
                 AquaCard {
+                    Text("Fotografías generales", style = MaterialTheme.typography.titleMedium)
                     EvidenciaFila("Equipo de buceo", registro.fotoEquipo) { fotoAmpliada = it }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     EvidenciaFila("Buzos equipados", registro.fotoBuzos) { fotoAmpliada = it }
@@ -234,8 +227,8 @@ fun DetalleScreen(
                     EvidenciaFila("Check pre-buceo firmado", registro.fotoCheck) { fotoAmpliada = it }
                 }
             }
-            if (seccion == "fotos" && registro.remotoId.isNotBlank()) item {
-                cl.aquacheck.ui.components.ComparacionEvidencia(registro.remotoId)
+            if (seccion == "check" && registro.remotoId.isNotBlank()) item {
+                cl.aquacheck.ui.components.ComparacionEvidencia(registro.remotoId, soloReferencias = true)
             }
             if (registro.postCompletado && registro.postObservacion.isNotBlank()) {
                 item {
@@ -326,7 +319,7 @@ private fun Cabecera(r: PreChequeo) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(r.centro, style = MaterialTheme.typography.titleLarge)
-                Text("Folio AC-%05d".format(r.id), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                
             }
             val resultado = r.resultado
             if (resultado != null) Insignia(resultado.etiqueta, resultado.color()) else Insignia("Borrador",
